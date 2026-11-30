@@ -17,6 +17,7 @@ import { JamDialog } from "./features/jam/JamDialog";
 import { jamRoom } from "./features/jam/room";
 import { useJam } from "./features/jam/useJam";
 import { HelpDialog } from "./features/help/HelpDialog";
+import { SettingsDialog } from "./features/settings/SettingsDialog";
 import type { RemoteInfo } from "./lib/api";
 import { formatShort } from "./lib/format";
 import { Icon } from "./ui/Icon";
@@ -43,6 +44,7 @@ export default function App() {
   const [jamOpen, setJamOpen] = useState(false);
   const jam = useJam();
   const [helpOpen, setHelpOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [remote, setRemote] = useState<RemoteInfo | null>(null);
 
   const showError = useCallback((e: unknown) => setToast({ kind: "error", text: String(e) }), []);
@@ -303,6 +305,9 @@ export default function App() {
           level={recorder.level}
           onToggle={recorder.toggle}
         />
+        <button className="help-btn" onClick={() => setSettingsOpen(true)} title={t("settings.buttonHint")}>
+          <Icon name="settings" /> {t("settings.button")}
+        </button>
         <button className="help-btn" onClick={() => setHelpOpen(true)} title={t("help.open")}>
           <Icon name="help" /> {t("help.button")}
         </button>
@@ -413,6 +418,7 @@ export default function App() {
 
 
       {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
+      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
       {jamOpen && <JamDialog onClose={() => setJamOpen(false)} onError={showError} />}
       {phoneOpen && <PhoneDialog info={remote} setInfo={setRemote} onClose={() => setPhoneOpen(false)} onError={showError} />}
 

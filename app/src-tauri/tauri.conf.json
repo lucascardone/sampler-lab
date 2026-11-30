@@ -51,11 +51,6 @@
     "resources": {
       "resources/engine/": "engine/",
       "resources/bin/": "bin/"
-    },
-    "windows": {
-      "nsis": {
-        "installerHooks": "./windows/hooks.nsh"
-      }
     }
   }
 }

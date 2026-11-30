@@ -69,7 +69,13 @@ function answer(cmd: string, args: Record<string, unknown>): unknown {
     case "engine_hardware":
       return { gpu: null, driver: null, recommended: "cpu" };
     case "midi_sync":
-      return [];
+      return [{ name: "Arturia KeyLab Essential 61 MIDI In", connected: true, error: null }];
+    case "songs_list":
+      return [
+        { id: (song as { uid?: string } | null)?.uid ?? "", title: (song as { title?: string } | null)?.title ?? "", modified: Date.now(), open: true },
+        { id: "s2", title: "Tema para el cumple", modified: Date.now() - 86400000, open: false },
+        { id: "s3", title: "", modified: Date.now() - 5 * 86400000, open: false },
+      ];
     case "fx_presets_load":
       return [];
     case "remote_status":

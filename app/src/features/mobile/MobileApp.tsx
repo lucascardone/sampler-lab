@@ -25,6 +25,7 @@ import {
   channelNotes,
   clearRow,
   mixOf,
+  patternChannels,
   setMix,
   setNotes,
   setStep,
@@ -159,7 +160,9 @@ export function MobileApp() {
   const pattern: Pattern = song.patterns.find((p) => p.id === song.currentPatternId) ?? song.patterns[0];
   const bars = pattern.steps / STEPS_PER_BAR;
   const curBar = Math.min(bar, bars - 1);
-  const channel: Channel | undefined = song.channels.find((c) => c.id === chId) ?? song.channels[0];
+  // The pattern's own sounds (each pattern has its list).
+  const shown = patternChannels(song, pattern);
+  const channel: Channel | undefined = shown.find((c) => c.id === chId) ?? shown[0];
   const playStep = head?.patterns[pattern.id] ?? null;
   const pos = head ? `${Math.floor(head.songStep / STEPS_PER_BAR) + 1}.${Math.floor((head.songStep % STEPS_PER_BAR) / STEPS_PER_BEAT) + 1}` : "1.1";
 
@@ -178,7 +181,7 @@ export function MobileApp() {
   // Pads light up when the beat plays them, so you can see what's sounding.
   const seqLit = new Set<string>();
   if (playStep !== null) {
-    for (const ch of song.channels) {
+    for (const ch of shown) {
       if (stepVelocity(pattern, ch.id, playStep) > 0 || channelNotes(pattern, ch.id).some((n) => n.start === playStep)) seqLit.add(ch.id);
     }
   }
@@ -301,7 +304,7 @@ export function MobileApp() {
               </div>
             )}
             <div className="m-pads">
-              {song.channels.map((ch) => (
+              {shown.map((ch) => (
                 <button
                   key={ch.id}
                   className={`m-pad ${lit.has(ch.id) ? "hit" : seqLit.has(ch.id) && !ch.mute ? "beat" : ""} ${ch.mute ? "muted" : ""}`}
@@ -327,7 +330,7 @@ export function MobileApp() {
         {tab === "steps" && channel && (
           <section className="m-steps-view">
             <div className="m-chips" ref={chipsRef}>
-              {song.channels.map((ch) => (
+              {shown.map((ch) => (
                 <button
                   key={ch.id}
                   className={ch.id === channel.id ? "on" : ""}

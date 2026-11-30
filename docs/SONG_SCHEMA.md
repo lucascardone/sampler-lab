@@ -6,9 +6,16 @@ guarda: el formato lo define `app/src/features/studio/song.ts`, que también la 
 cargarla (`normalizeSong`: completa campos faltantes, acota rangos y descarta referencias
 rotas).
 
+**Mis canciones** (v9): la canción abierta es siempre `songs/current.json`; las demás
+esperan en `songs/saved/<uid>.json`, con el mismo formato. Abrir otra las intercambia
+(`src-tauri/src/songs.rs`). «Guardar como archivo .json…» escribe este mismo JSON donde
+elija el usuario; «Importar» lo lee, lo valida con `normalizeSong` y le da un `uid` nuevo.
+
 ```jsonc
 {
-  "version": 8,
+  "version": 9,
+  "uid": "slz3k9a1b2",        // identificador en "Mis canciones" (letras, números, - y _; "" = todavía no tiene)
+  "title": "Mi tema",         // nombre en "Mis canciones" ("" = sin nombre; hasta 80 caracteres)
   "bpm": 120,                 // 20–300
   "swing": 0,                 // 0 = recto, 1 = tresillo (atrasa cada segunda semicorchea 1/3 de paso)
   "masterVolume": 0.8,        // ganancia lineal 0–1.25
@@ -69,12 +76,21 @@ rotas).
       // Volumen, paneo y efectos de cada canal EN ESTE PATRÓN (v8): el bombo de un patrón
       // puede tener reverb y el de otro no. `fx` tiene la misma forma que el de los canales.
       // Canal sin entrada = volumen 0.8, centro, sin efectos.
-      "mix": { "ch1": { "volume": 0.8, "pan": 0, "fx": { "reverb": 0.3, "...": "…" } } }
+      "mix": { "ch1": { "volume": 0.8, "pan": 0, "fx": { "reverb": 0.3, "...": "…" } } },
+      // Los sonidos que muestra ESTE patrón (v9), ids de `channels`. Quitar un sonido de un
+      // patrón no toca los otros. Un canal que no está en ningún patrón ni tiene clips de
+      // audio se borra de la canción. Un canal con pasos o notas en el patrón siempre está.
+      "channels": ["ch1", "ch2", "ch3"]
     }
   ],
   // Línea de tiempo (modo Canción): pistas y clips. Tiempos en pasos (16 = 1 compás).
   // mute / solo: silenciar la pista o dejarla sola (solo gana sobre mute; solo en modo Canción).
   "tracks": [{ "id": "trk2", "name": "Pista 1", "mute": false, "solo": false }],
+  // Repeticiones (v9, modo Canción): esos compases suenan `times` veces seguidas antes de
+  // seguir. start/end en pasos, compases enteros (end no incluido: 48–112 = compases 4 a 7),
+  // times 2–16, ordenadas y sin pisarse. La línea de tiempo no cambia: la reproducción y la
+  // exportación "despliegan" la canción (song.ts `playSegments`).
+  "loops": [{ "id": "loop9", "start": 48, "end": 112, "times": 4 }],
   "clips": [
     // Un patrón; si el clip es más largo que el patrón, el patrón se repite.
     // gain 0–1.5, fadeIn/fadeOut en pasos (lineales), muted.
@@ -154,6 +170,14 @@ Si el sample o su archivo original ya no existen, el canal queda en silencio y m
 - **8, sin cambio de versión** (nov. 2026): `glide` opcional por nota del piano roll (pasos,
   0–128). Las notas sin el campo suenan derechas como siempre; una versión vieja de la app
   ignora el campo.
+- **9** (nov. 2026): `loops` (repeticiones de compases; una canción sin el campo no tiene
+  ninguna; las inválidas o encimadas se descartan), `channels` por patrón (cada patrón tiene su lista de sonidos) y `uid` +
+  `title` de la canción ("Mis canciones"). Al cargar una v8 (patrones sin `channels`), cada
+  patrón muestra todos los sonidos, como antes; sin `uid`/`title` quedan vacíos (al guardarla
+  aparte en "Mis canciones" recibe un `uid`). Un sonido nuevo se suma solo al patrón
+  abierto; uno puesto directo en la línea de tiempo no entra en ningún patrón. Una versión
+  vieja de la app ignora los campos nuevos (y mostraría todos los sonidos en todos los
+  patrones).
 
 ## Time-stretch
 
