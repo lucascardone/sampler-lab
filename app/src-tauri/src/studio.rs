@@ -23,7 +23,7 @@ pub struct SongState {
     note: Mutex<Option<String>>,
 }
 
-fn read_json(path: &Path) -> Option<serde_json::Value> {
+pub fn read_json(path: &Path) -> Option<serde_json::Value> {
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
 }
 

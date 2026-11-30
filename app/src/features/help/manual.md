@@ -66,6 +66,21 @@ Cuando termina, escuchás cada parte con solo y mute, y **Guardar como sample** 
 
 **Exportar WAV** guarda el sample elegido (o solo la parte marcada). **Exportar todos** guarda todos los samples en una carpeta. El formato recomendado es WAV PCM 24 bit; mono sirve para bombos, bajos y voces.
 
+## Mis canciones
+
+Tocá el botón con el nombre de tu canción (arriba a la izquierda del Estudio) para abrir **Mis canciones**. La canción abierta se guarda sola mientras trabajás, y al abrir la app seguís donde estabas.
+
+- **Nueva canción**: empieza una canción vacía. La que tenías queda guardada en la lista.
+- **Guardar una copia**: hace una copia de la canción y te deja trabajando en la copia (la original queda como estaba).
+- **Abrir**: vuelve a una canción de la lista.
+- **⋯** al lado de cada una: **Renombrar** o **Borrar**. La canción abierta no se puede borrar: abrí otra primero.
+- **Guardar como archivo .json…**: guarda la canción en la carpeta que elijas, como un archivo .json. Sirve de copia de seguridad o para pasarla a otra compu.
+- **Importar archivo .json…**: trae una canción guardada así, la suma a la lista y la abre.
+
+Las repeticiones (**Repetir**) viajan dentro de la canción.
+
+Los samples que recortaste no viajan dentro del archivo: en otra compu esos sonidos aparecen con un aviso. Mientras tocás con otros en una sala no se puede cambiar de canción.
+
 ## La pantalla del Estudio
 
 - **Izquierda, la barra de paneles**: tres botones fijos. **Sonidos** muestra la biblioteca, **Patrones** la lista de patrones de la canción (con cuántos hay), y **Ocultar** esconde el panel para que el editor tenga más lugar (**Mostrar** lo vuelve a abrir). Tocar el botón del panel que ya está abierto también lo oculta. La app se acuerda de cómo lo dejaste.
@@ -74,7 +89,7 @@ Cuando termina, escuchás cada parte con solo y mute, y **Guardar como sample** 
   - Los paquetes empiezan cerrados. Los grandes se ordenan solos en carpetas: **Instrumentos** primero y después una carpeta por tipo de sonido (Baterías, Bajos, Efectos…) o por las carpetas que trae el paquete. Al abrir un paquete ves su licencia y su autor.
   - Las listas largas muestran 40 sonidos y un botón **Mostrar más**.
   - El botón de las dos flechitas (al lado de Actualizar) **cierra todas las carpetas**. La app se acuerda de qué dejaste abierto.
-- **Arriba, transporte**: reproducir/parar, la pantalla con la posición y el **BPM** (escribís el número y Enter), modo **Patrón** o **Canción**, swing, metrónomo y deshacer.
+- **Arriba, transporte**: el botón con el nombre de tu canción (abre **Mis canciones**), reproducir/parar, la pantalla con la posición y el **BPM** (escribís el número y Enter), modo **Patrón** o **Canción**, swing, metrónomo y deshacer.
 - **Panel Patrones**: todos tus patrones, uno abajo del otro, con su color y su largo. Un clic elige cuál editar (queda resaltado); un puntito verde marca los que están sonando y el ícono de canción, los que ya pusiste en la canción. **Nuevo patrón** crea uno; **⋯** lo duplica, lo pone en la canción, lo renombra o lo borra.
 - **Centro, editor**: arriba dice qué patrón estás editando (el menú con su color: también sirve para cambiar de patrón con el panel oculto) y abajo la grilla de pasos (o el piano roll).
 - **Abajo, canción**: la línea de tiempo donde ordenás los patrones. La línea entre el editor y la canción se arrastra para darle más lugar a uno u otro.
@@ -87,8 +102,10 @@ Cada sonido tiene un color, y lo mantiene en todos lados.
 1. Tocá los cuadraditos de la grilla para poner golpes. Arrastrá para pintar varios. **Clic derecho** cambia la intensidad.
 2. **Espacio** para escuchar. Cambiá el BPM y el swing mientras suena.
 3. **M** silencia un sonido, **S** lo deja solo. El deslizador es su volumen en este patrón.
-4. Para usar tus samples, agregalos desde la biblioteca con **+**: aparecen como una fila más.
-5. **+** al lado del patrón (o **Nuevo patrón** en el panel Patrones) crea uno nuevo; el botón de copiar lo duplica para hacer una variación. **Largo** (botones 1, 2, 4, 8) cambia la cantidad de compases. Un patrón nuevo arranca con el mismo volumen y paneo que el que estabas editando, pero sin efectos; uno duplicado se lleva todo.
+4. Para usar tus samples, agregalos desde la biblioteca con **+**: aparecen como una fila más, en el patrón que estás editando.
+5. **+** al lado del patrón (o **Nuevo patrón** en el panel Patrones) crea uno nuevo; el botón de copiar lo duplica para hacer una variación. **Largo** (botones 1, 2, 4, 8) cambia la cantidad de compases. Un patrón nuevo arranca con los mismos sonidos, el mismo volumen y paneo que el que estabas editando, pero sin golpes ni efectos; uno duplicado se lleva todo.
+
+**Cada patrón tiene sus propios sonidos.** Si en el inspector tocás **Quitar de este patrón**, el sonido sale solo de ese patrón: los otros patrones no cambian. Para usar en este patrón un sonido que está en otro, tocá **Traer sonido** abajo de la grilla y elegilo (llega con el mismo volumen y efectos que tenía allá). Si un sonido no queda en ningún patrón ni en la línea de tiempo, se borra de la canción. Borrar un patrón también se lleva los sonidos que solo usaba él.
 
 ## Melodías y acordes
 
@@ -120,6 +137,17 @@ Tus samples también se tocan en distintas notas, como en un sampler. Para que q
 - Cada pista tiene **M** (silenciarla) y **S** (escuchar solo esa). Lo que está en una pista silenciada se ve apagado.
 - Para varias a la vez: marcá el cuadradito de cada pista (o el de **Pistas**, arriba, para todas). Aparece una barra con **Silenciar**, **Solo estas** y **Quitar selección**. **Que suene todo** saca el silencio y el solo de todas las pistas.
 - **⋯** al lado de una pista la renombra o la borra.
+
+## Repetir compases
+
+Para que una parte del tema suene varias veces seguidas sin copiar clips (por ejemplo, del compás 4 al 7, cuatro veces):
+
+1. Poné la marca **▼** de la regla en el compás donde empieza (clic en la regla).
+2. Tocá **Repetir** en la barra de la canción. Aparece una franja **×2** abajo de la regla, sobre esos compases.
+3. En la barra que se abre elegí **Del compás** y **al** (los dos incluidos: al lado dice cuántos compases son) y cuántas **Veces** suena: **×2**, **×3**, **×4**, **×8**, o escribí otro número (hasta 16).
+4. **Quitar repetición** la borra; la **✕** cierra la barra. Para cambiarla después, tocá la franja.
+
+Las repeticiones suenan en modo **Canción** y en lo que exportes (WAV, pistas y MIDI): el tema dura más, pero los clips no se mueven. Mientras suena, la franja dice por qué vuelta va («2 de 4»). Dos repeticiones no se pueden pisar: si armás una encima de otra, la nueva reemplaza a la vieja.
 
 ## Volumen y fades de un clip
 
@@ -176,6 +204,13 @@ Los **instrumentos** (ícono de piano) suenan naturales en todas las notas: usal
 
 Con el **⋯** de cada paquete lo renombrás o lo borrás (va a la papelera). Si tu canción usaba ese paquete, te avisa antes.
 
+**Quedarte solo con los sonidos que usás:**
+
+- Cada sonido de un paquete también tiene su **⋯**: **Renombrar** o **Borrar** (va a la papelera).
+- Para borrar varios de una vez: **⋯** del paquete → **Elegir sonidos para borrar…**. Marcá los que no querés (tocá ▶ para escucharlos; arriba podés buscar por nombre y **Marcar todos** o **Marcar los que se ven**) y tocá **Borrar**. Los que tu canción usa dicen **en tu canción**.
+- Si tu canción usaba alguno, te avisa antes: esos sonidos se quedan mudos. Si borrás todos, se borra el paquete entero.
+- Un archivo que comparte otro sonido del paquete (por ejemplo, una grabación que también usa un instrumento) no se borra, así lo que te queda sigue sonando.
+
 **Créditos**: si tu canción usa sonidos de paquetes, en **Exportar** aparece **Créditos (.txt)** con la lista de autores, lista para pegar en la descripción del tema.
 
 ¿Y SoundCloud, YouTube o Spotify? No se puede bajar de ahí: sus condiciones lo prohíben. Si el artista habilitó la descarga, bajá el archivo y abrilo; o grabá lo que suena en tu PC.
@@ -200,8 +235,13 @@ Si un loop está a otro BPM que tu canción, elegí su sonido y en el inspector,
 Tocá el botón **MIDI** (arriba) para abrir **Teclado y controles MIDI**:
 
 - **Aparatos**: los que están enchufados. Destildá uno para no usarlo. Si dice «No se pudo abrir», cerrá el otro programa que lo esté usando y tocá **Buscar de nuevo**.
-- **Perillas y botones**: en **Manejar** elegí qué querés mover (Tempo, Swing, Volumen general, Play / Stop, Grabar, o el volumen, la reverb o el delay de un sonido). Tocá **Asignar** y mové la perilla, el fader o el botón del aparato. Listo: queda guardado en esta compu.
-- El volumen, la reverb y el delay de un sonido cambian en el patrón que estás editando, como en el panel de la derecha.
+- **Perillas y botones**, en tres pasos:
+  1. **Elegí el sonido**: **General** (tempo, swing, volumen general, Play / Stop, Grabar) o uno de tus sonidos. Primero están los del patrón abierto; abajo, los de otros patrones.
+  2. **Elegí qué mover**: de un sonido están agrupados en Mezcla (Volumen, Paneo, Ancho), Ecualizador (Graves, Medios, Agudos), Filtro (Corte, Resonancia, Movimiento), Color (Distorsión, Modulación, Compresión) y Espacio (Reverb, Delay). Los que ya tienen perilla muestran su número.
+  3. Tocá **Asignar a «…»** y mové la perilla, el fader o el botón del aparato. Listo: queda guardado en esta compu.
+- **Perillas asignadas**: abajo, agrupadas por sonido, con el número de perilla y el aparato.
+- Lo de un sonido cambia en el patrón que estás editando, como en el panel de la derecha.
+- Si el efecto estaba apagado, al mover la perilla se prende solo: el **Corte**, la **Resonancia** y el **Movimiento** prenden el filtro pasa-bajos, la **Distorsión** prende la saturación y la **Modulación** el chorus. Si ya habías elegido otro tipo (por ejemplo pasa-altos), se respeta.
 - Para sacar una perilla, tocá el tachito al lado. Cada vuelta de perilla se deshace de una vez con Ctrl+Z.
 
 ## Tocar con amigos
@@ -250,6 +290,10 @@ Por internet todo tarda un poco más: Reproducir puede arrancar un instante desp
 - **MIDI**: las notas, para usar otros instrumentos.
 
 En modo **Patrón** se exporta el patrón; en modo **Canción**, el tema entero. **Con cola** deja sonar el final; **Largo exacto** corta justo, ideal para loops.
+
+## Ajustes: el color de la app
+
+El botón **Ajustes** (arriba) abre los ajustes de la app en esta compu. En **Color de la app** elegí el color de los botones principales y de lo elegido: Naranja, Amarillo, Verde, Turquesa, Celeste, Violeta, Rosa, Rojo u **Otro color…** (cualquiera). Se ve al instante y queda guardado. Si elegís un color muy oscuro, la app lo aclara un poco para que se lea bien. **Volver al naranja** deja el de siempre.
 
 ## Atajos de teclado
 

@@ -1,16 +1,20 @@
 // The song timeline: tracks where pattern clips and audio clips (your samples, as-is)
 // are placed, moved, stretched and deleted. Each track has M (silenciar) and S (solo);
 // its checkbox picks it, and a bar acts on every picked track at once.
+// Under the ruler, "Repetir" brackets: bars that play several times in a row (song.ts
+// `Loop`). "Repetir compases" adds one at the start marker; clicking a bracket edits it.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   STEPS_PER_BAR,
   STEPS_PER_BEAT,
   addClip,
+  addLoop,
   addTrack,
   audibleTracks,
   clipLevel,
   removeClip,
+  removeLoop,
   removeTrack,
   renameTrack,
   setTracksMix,
@@ -18,7 +22,10 @@ import {
   stepSeconds,
   trackName,
   updateClip,
+  updateLoop,
+  MAX_LOOP_TIMES,
   type Clip,
+  type Loop,
   type Song,
   type Track,
 } from "./song";
@@ -26,6 +33,8 @@ import type { SongStore } from "./useSong";
 import { ItemMenu, RenameInput } from "../../ui/ItemMenu";
 import { Picker } from "../../ui/Picker";
 import { Segmented } from "../../ui/Segmented";
+import { Icon, IconButton } from "../../ui/Icon";
+import { NumberField } from "../../ui/NumberField";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { padColor, patternColor } from "./colors";
 
@@ -33,6 +42,10 @@ const LANE_H = 36;
 const HEAD_W = 176;
 const ZOOMS = [2, 4, 8, 12]; // px per step
 const SNAPS = [STEPS_PER_BAR, STEPS_PER_BEAT, 1];
+/** Quick choices for how many times a stretch plays (any 2..16 can be typed). */
+const TIMES = [2, 3, 4, 8];
+/** Bars a new repeat covers. */
+const NEW_LOOP_BARS = 4;
 
 /** What a click on an empty spot places: a pattern or a channel's sound as audio. */
 export type Brush = { kind: "pattern"; patternId: string } | { kind: "audio"; channelId: string };
@@ -41,6 +54,8 @@ interface Props {
   song: Song;
   /** Song step sounding now (null when stopped or not in song mode). */
   playStep: number | null;
+  /** The repeat sounding now and which time through, if any. */
+  playRepeat: { loopId: string; pass: number } | null;
   startStep: number;
   setStartStep: (s: number) => void;
   update: SongStore["update"];
@@ -58,6 +73,7 @@ type Drag = { kind: "move" | "resize" | "fadeIn" | "fadeOut"; id: string; x0: nu
 export function Timeline({
   song,
   playStep,
+  playRepeat,
   startStep,
   setStartStep,
   update,
@@ -72,6 +88,8 @@ export function Timeline({
   const [zoom, setZoom] = useState(4);
   const [snap, setSnap] = useState(STEPS_PER_BAR);
   const [renaming, setRenaming] = useState<string | null>(null);
+  /** Repeat being edited (its bar shows under the toolbar). */
+  const [loopId, setLoopId] = useState<string | null>(null);
   /** Tracks picked with their checkbox (ids; ones that no longer exist are ignored). */
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const lanesRef = useRef<HTMLDivElement>(null);
@@ -203,6 +221,20 @@ export function Timeline({
   };
 
   const audioChannels = song.channels.filter((c) => c.sound.kind === "sample");
+
+  // ---- repeats ----
+  const editing = song.loops.find((l) => l.id === loopId) ?? null;
+  const barOf = (step: number) => Math.floor(step / STEPS_PER_BAR) + 1;
+  /** A new repeat at the start marker: 4 bars (less if another repeat comes first), twice. */
+  const addRepeat = () => {
+    const start = Math.floor(startStep / STEPS_PER_BAR) * STEPS_PER_BAR;
+    const next = song.loops.find((l) => l.start > start)?.start ?? Infinity;
+    const end = Math.min(start + NEW_LOOP_BARS * STEPS_PER_BAR, next);
+    const id = `loop${song.nextId}`; // the id addLoop is about to assign
+    update((s) => addLoop(s, start, end, 2));
+    setLoopId(id);
+  };
+  const setLoop = (l: Loop, patch: Partial<Omit<Loop, "id">>) => update((s) => updateLoop(s, l.id, patch), `loop-${l.id}`);
   const brushValue = brush.kind === "pattern" ? `p:${brush.patternId}` : `a:${brush.channelId}`;
 
   return (
@@ -241,6 +273,9 @@ export function Timeline({
         <button className="link" onClick={() => update((s) => addTrack(s, trackName(s.tracks.length + 1)))}>
           {t("timeline.addTrack")}
         </button>
+        <button className="link" onClick={addRepeat} title={t("timeline.addRepeatHint")}>
+          <Icon name="repeat" /> {t("timeline.addRepeat")}
+        </button>
         <div className="spacer" />
         {song.tracks.some((tr) => tr.mute || tr.solo) && (
           <button className="link" onClick={() => setMix(song.tracks, { mute: false, solo: false })} title={t("timeline.allOnHint")}>
@@ -267,6 +302,65 @@ export function Timeline({
             <button className="link" onClick={() => setPicked(new Set())}>
               {t("timeline.unpick")}
             </button>
+          </div>
+        )}
+
+        {editing && (
+          <div className="tl-selbar tl-loopbar" role="group" aria-label={t("timeline.repeatEdit")}>
+            <strong>
+              <Icon name="repeat" /> {t("timeline.repeat")}
+            </strong>
+            <label className="tb-field">
+              {t("timeline.repeatFrom")}
+              <NumberField
+                className="bar-field"
+                aria-label={t("timeline.repeatFrom")}
+                value={barOf(editing.start)}
+                min={1}
+                max={999}
+                onCommit={(b) => {
+                  const len = editing.end - editing.start;
+                  setLoop(editing, { start: (b - 1) * STEPS_PER_BAR, end: (b - 1) * STEPS_PER_BAR + len });
+                }}
+              />
+            </label>
+            <label className="tb-field">
+              {t("timeline.repeatTo")}
+              <NumberField
+                className="bar-field"
+                aria-label={t("timeline.repeatTo")}
+                value={barOf(editing.end - 1)}
+                min={barOf(editing.start)}
+                max={999}
+                onCommit={(b) => setLoop(editing, { end: b * STEPS_PER_BAR })}
+              />
+            </label>
+            <span className="muted small">{t("timeline.repeatBars", { count: (editing.end - editing.start) / STEPS_PER_BAR })}</span>
+            <span className="tb-field">
+              {t("timeline.repeatTimes")}
+              <Segmented
+                label={t("timeline.repeatTimes")}
+                value={TIMES.includes(editing.times) ? editing.times : -1}
+                options={TIMES.map((n) => ({ value: n, label: `×${n}` }))}
+                onChange={(n) => setLoop(editing, { times: n })}
+              />
+              <NumberField
+                className="bar-field"
+                aria-label={t("timeline.repeatTimesOther")}
+                title={t("timeline.repeatTimesOther")}
+                value={editing.times}
+                min={2}
+                max={MAX_LOOP_TIMES}
+                onCommit={(n) => setLoop(editing, { times: n })}
+              />
+            </span>
+            <button className="danger" onClick={() => {
+              update((s) => removeLoop(s, editing.id));
+              setLoopId(null);
+            }}>
+              <Icon name="trash" /> {t("timeline.repeatRemove")}
+            </button>
+            <IconButton icon="x" tone="ghost" label={t("timeline.repeatDone")} onClick={() => setLoopId(null)} />
           </div>
         )}
 
@@ -302,6 +396,31 @@ export function Timeline({
               <i className="tl-start" style={{ left: startStep * px }} />
             </div>
           </div>
+          {song.loops.length > 0 && (
+            <div className="tl-loops-row">
+              <div className="tl-corner tl-loops-label">
+                <Icon name="repeat" size={14} /> {t("timeline.repeats")}
+              </div>
+              <div className="tl-loops" style={{ width }}>
+                {song.loops.map((l) => {
+                  const now = playRepeat?.loopId === l.id ? playRepeat.pass : 0;
+                  return (
+                    <button
+                      key={l.id}
+                      className={`tl-loop ${loopId === l.id ? "selected" : ""} ${now ? "playing" : ""}`}
+                      style={{ left: l.start * px, width: Math.max(16, (l.end - l.start) * px - 1) }}
+                      title={t("timeline.repeatHint", { from: barOf(l.start), to: barOf(l.end - 1), count: l.times })}
+                      aria-label={t("timeline.repeatHint", { from: barOf(l.start), to: barOf(l.end - 1), count: l.times })}
+                      aria-pressed={loopId === l.id}
+                      onClick={() => setLoopId(loopId === l.id ? null : l.id)}
+                    >
+                      <span>{now ? t("timeline.repeatPass", { pass: now, count: l.times }) : `×${l.times}`}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div
             ref={lanesRef}
             className="tl-lanes"

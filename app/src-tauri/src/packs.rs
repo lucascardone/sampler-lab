@@ -475,6 +475,101 @@ fn scan_folder(dir: &Path, limited: bool) -> CmdResult<(Vec<String>, u64)> {
     Ok((out, bytes))
 }
 
+// ---------------------------------------------------------------------------
+// Deleting / renaming single sounds of a pack
+// ---------------------------------------------------------------------------
+
+/// The files (relative, "/"-separated) one item needs: a one-shot its audio file; an
+/// instrument its `.sfz`, the `.sfz` files it includes and every recording it plays.
+/// `texts`: every `.sfz` of the pack by lowercase path.
+pub fn item_files(it: &PackItem, texts: &HashMap<String, &str>) -> Vec<String> {
+    if let Some(f) = &it.file {
+        return vec![f.clone()];
+    }
+    let Some(sfz) = &it.sfz else { return Vec::new() };
+    let dir = sfz.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_string());
+    let mut out = vec![sfz.clone()];
+    if let Some(text) = texts.get(&sfz.to_lowercase()) {
+        let mut included = HashSet::new();
+        let full = expand_sfz(text, &dir, texts, &mut included);
+        out.extend(included);
+        out.extend(sfz_samples(&full).iter().filter_map(|s| join_inside(&dir, s)));
+    }
+    out
+}
+
+/// Take items out of a pack: the pack without them, and the files that can go (the ones
+/// no remaining item uses: two sounds may share a file, instruments share recordings).
+/// Hidden items count as remaining, so songs that use them keep working.
+pub fn remove_items(pack: &Pack, ids: &HashSet<String>, sfz_texts: &[(String, String)]) -> CmdResult<(Pack, Vec<String>)> {
+    if !pack.items.iter().any(|i| ids.contains(&i.id)) {
+        return Err(err("Ese sonido ya no está en el paquete"));
+    }
+    let texts: HashMap<String, &str> = sfz_texts.iter().map(|(p, t)| (p.to_lowercase(), t.as_str())).collect();
+    let (gone, kept): (Vec<&PackItem>, Vec<&PackItem>) = pack.items.iter().partition(|i| ids.contains(&i.id));
+    let keep: HashSet<String> = kept.iter().flat_map(|i| item_files(i, &texts)).map(|f| f.to_lowercase()).collect();
+    let mut seen = HashSet::new();
+    let files: Vec<String> = gone
+        .iter()
+        .flat_map(|i| item_files(i, &texts))
+        .filter(|f| !keep.contains(&f.to_lowercase()) && seen.insert(f.to_lowercase()))
+        .collect();
+    let mut next = pack.clone();
+    next.items = kept.into_iter().cloned().collect();
+    Ok((next, files))
+}
+
+fn read_pack(dir: &Path) -> CmdResult<Pack> {
+    serde_json::from_slice(&std::fs::read(dir.join("pack.json")).map_err(|_| err("Ese paquete no existe"))?).map_err(err)
+}
+
+/// Send paths to the Recycle Bin (or delete them if there's no bin).
+fn to_trash(paths: &[PathBuf]) -> CmdResult<()> {
+    if paths.is_empty() || trash::delete_all(paths).is_ok() {
+        return Ok(());
+    }
+    for p in paths {
+        let r = if p.is_dir() { std::fs::remove_dir_all(p) } else { std::fs::remove_file(p) };
+        if let Err(e) = r {
+            if p.exists() {
+                return Err(err(format!("No se pudo borrar {}: {e}", p.display())));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Delete some sounds of a pack (files to the Recycle Bin). If no sound is left to show,
+/// the whole pack goes. Songs that used them still open (the sounds show as missing).
+pub fn delete_items_in(root: &Path, id: &str, ids: &HashSet<String>) -> CmdResult<()> {
+    if !valid_pack_id(id) {
+        return Err(err("Ese paquete no existe"));
+    }
+    let dir = root.join(id);
+    let pack = read_pack(&dir)?;
+    let (files, _) = scan_folder(&dir, false)?;
+    let (next, gone) = remove_items(&pack, ids, &read_sfz_texts(&dir, &files))?;
+    if next.items.iter().all(|i| i.hidden) {
+        return to_trash(&[dir]);
+    }
+    // The list first: even if a file can't be removed, the sound is gone from the library.
+    write_pack_json(&dir, &next)?;
+    let paths: Vec<PathBuf> = gone.iter().filter_map(|f| safe_relative(f)).map(|r| dir.join(r)).filter(|p| p.is_file()).collect();
+    to_trash(&paths)
+}
+
+pub fn rename_item_in(root: &Path, id: &str, item: &str, name: &str) -> CmdResult<()> {
+    let name = name.trim();
+    if !valid_pack_id(id) || name.is_empty() {
+        return Err(err("Poné un nombre"));
+    }
+    let dir = root.join(id);
+    let mut pack = read_pack(&dir)?;
+    let it = pack.items.iter_mut().find(|i| i.id == item).ok_or_else(|| err("Ese sonido ya no está en el paquete"))?;
+    it.name = name.chars().take(120).collect();
+    write_pack_json(&dir, &pack)
+}
+
 fn now_iso() -> String {
     chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string()
 }
@@ -567,6 +662,24 @@ pub async fn pack_delete(app: AppHandle, id: String) -> CmdResult<Vec<PackView>>
     if trash::delete(&dir).is_err() {
         std::fs::remove_dir_all(&dir).map_err(|e| err(format!("No se pudo borrar el paquete: {e}")))?;
     }
+    Ok(list_packs(&root))
+}
+
+/// Delete single sounds of a pack (to the Recycle Bin). Returns every pack.
+#[tauri::command]
+pub async fn pack_delete_items(app: AppHandle, id: String, items: Vec<String>) -> CmdResult<Vec<PackView>> {
+    let root = packs_root(&app)?;
+    let ids: HashSet<String> = items.into_iter().collect();
+    tauri::async_runtime::spawn_blocking(move || delete_items_in(&root, &id, &ids).map(|_| list_packs(&root)))
+        .await
+        .map_err(err)?
+}
+
+/// Rename one sound of a pack (what the library shows; songs keep using it by id).
+#[tauri::command]
+pub async fn pack_rename_item(app: AppHandle, id: String, item: String, name: String) -> CmdResult<Vec<PackView>> {
+    let root = packs_root(&app)?;
+    rename_item_in(&root, &id, &item, &name)?;
     Ok(list_packs(&root))
 }
 
@@ -709,6 +822,76 @@ mod tests {
         // Written back, so it's done once.
         let saved: Pack = serde_json::from_slice(&std::fs::read(dir.join("pack.json")).unwrap()).unwrap();
         assert_eq!(saved, pack);
+    }
+
+    /// A pack on disk: two one-shots sharing nothing, a third sharing a file with the
+    /// first, and an instrument with an include and two recordings (one also a one-shot).
+    fn pack_on_disk(root: &Path) -> Pack {
+        let dir = root.join("mio");
+        for f in ["a.wav", "b.wav", "pno/c4.wav", "pno/e4.wav"] {
+            std::fs::create_dir_all(dir.join(f).parent().unwrap()).unwrap();
+            std::fs::write(dir.join(f), b"RIFF").unwrap();
+        }
+        std::fs::write(dir.join("pno/piano.sfz"), "#include \"common.sfz\"\n<region> sample=c4.wav key=60\n<region> sample=e4.wav key=64\n").unwrap();
+        std::fs::write(dir.join("pno/common.sfz"), "<control> default_path=\n").unwrap();
+        let one = |id: &str, f: &str| PackItem { id: id.into(), name: id.into(), kind: "oneshot".into(), file: Some(f.into()), sfz: None, category: "other".into(), credit: None, hidden: false };
+        let pack = Pack {
+            version: PACK_VERSION,
+            id: "mio".into(),
+            name: "Mío".into(),
+            author: String::new(),
+            license: "own".into(),
+            license_url: None,
+            source_url: None,
+            origin: "folder".into(),
+            installed_at: String::new(),
+            items: vec![
+                one("a", "a.wav"),
+                one("b", "b.wav"),
+                one("a-otra-vez", "a.wav"),
+                one("e4", "pno/e4.wav"),
+                PackItem { id: "piano".into(), name: "Piano".into(), kind: "instrument".into(), file: None, sfz: Some("pno/piano.sfz".into()), category: "keys".into(), credit: None, hidden: false },
+            ],
+            plan: PLAN_VERSION,
+        };
+        write_pack_json(&dir, &pack).unwrap();
+        pack
+    }
+
+    #[test]
+    fn deleting_sounds_keeps_files_others_still_use() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        pack_on_disk(r);
+        let set = |ids: &[&str]| ids.iter().map(|s| s.to_string()).collect::<HashSet<_>>();
+        // "a" shares its file with "a-otra-vez": the sound goes, the file stays.
+        delete_items_in(r, "mio", &set(&["a", "b"])).unwrap();
+        let pack = read_pack(&r.join("mio")).unwrap();
+        assert_eq!(pack.items.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["a-otra-vez", "e4", "piano"]);
+        assert!(r.join("mio/a.wav").exists());
+        assert!(!r.join("mio/b.wav").exists());
+        // The piano goes: its .sfz, its include and c4 go; e4 stays (a one-shot uses it).
+        delete_items_in(r, "mio", &set(&["piano"])).unwrap();
+        assert!(!r.join("mio/pno/piano.sfz").exists());
+        assert!(!r.join("mio/pno/common.sfz").exists());
+        assert!(!r.join("mio/pno/c4.wav").exists());
+        assert!(r.join("mio/pno/e4.wav").exists());
+        // Unknown ids and bad pack ids are refused.
+        assert!(delete_items_in(r, "mio", &set(&["nada"])).is_err());
+        assert!(delete_items_in(r, "../mio", &set(&["e4"])).is_err());
+        // The last sounds: the whole pack goes.
+        delete_items_in(r, "mio", &set(&["a-otra-vez", "e4"])).unwrap();
+        assert!(!r.join("mio").exists());
+    }
+
+    #[test]
+    fn renaming_a_sound() {
+        let root = tempfile::tempdir().unwrap();
+        pack_on_disk(root.path());
+        rename_item_in(root.path(), "mio", "b", "  Bombo gordo ").unwrap();
+        assert_eq!(read_pack(&root.path().join("mio")).unwrap().items[1].name, "Bombo gordo");
+        assert!(rename_item_in(root.path(), "mio", "b", " ").is_err());
+        assert!(rename_item_in(root.path(), "mio", "nada", "x").is_err());
     }
 
     #[test]

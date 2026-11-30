@@ -10,7 +10,7 @@ import { Picker } from "../../ui/Picker";
 import { Segmented } from "../../ui/Segmented";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
-import { api, type Analysis, type LibrarySession, type PackInfo } from "../../lib/api";
+import { api, type Analysis, type LibrarySession, type PackInfo, type PackItem } from "../../lib/api";
 import { PacksDialog } from "../packs/PacksDialog";
 import { creditsText, songCredits } from "../packs/credits";
 import { type ExportSettings } from "../export/ExportOptions";
@@ -28,6 +28,8 @@ import { songToMidi } from "./smf";
 import { useLiveInput } from "./useLiveInput";
 import { useMidi } from "./useMidi";
 import { MidiButton, MidiDialog, targetLabel } from "./MidiDialog";
+import { SongButton, SongsDialog } from "./SongsDialog";
+import { PackCleanDialog } from "./PackCleanDialog";
 import { PianoRoll } from "./PianoRoll";
 import { StepGrid } from "./StepGrid";
 import { Timeline, type Brush } from "./Timeline";
@@ -42,6 +44,9 @@ import {
   duplicatePattern,
   effectiveMode,
   removeChannel,
+  removeChannelFrom,
+  playIndexOf,
+  patternChannels,
   removeClip,
   removePattern,
   setNotes,
@@ -88,7 +93,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
 ) {
   const { t } = useTranslation();
   const engine = studioEngine();
-  const { song, update, undo, redo, replace, canUndo, canRedo } = useSong(onError);
+  const { song, update, undo, redo, replace, canUndo, canRedo, flush, reset } = useSong(onError);
 
   // The phone saved the song (studio in phone mode): load its version.
   useEffect(() => {
@@ -118,6 +123,9 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
   const hushed = useMemo(() => (inRoom && song ? hushedChannels(song, mine, jam.hush) : NO_CHANNELS), [inRoom, song, mine, jam.hush]);
   const [jamDialog, setJamDialog] = useState(false);
   const [midiDialog, setMidiDialog] = useState(false);
+  const [songsDialog, setSongsDialog] = useState(false);
+  /** Pack whose sounds are being picked for deleting. */
+  const [cleanPackId, setCleanPackId] = useState<string | null>(null);
   const [metronome, setMetronome] = useState(false);
   const [tail, setTail] = useState(true);
   const [exportOpen, setExportOpen] = useState(false);
@@ -229,6 +237,45 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
     }
   };
 
+  /** Song sounds that play these items of a pack. */
+  const usersOf = (packId: string, itemIds: Set<string>) =>
+    song?.channels.filter((c) => usesPack(c, packId) && "itemId" in c.sound && itemIds.has(c.sound.itemId)).map((c) => c.name) ?? [];
+
+  /** Delete sounds of a pack (to the Recycle Bin), after saying which song sounds go silent. */
+  const deletePackItems = async (pack: PackInfo, ids: string[], label: string): Promise<boolean> => {
+    const users = usersOf(pack.id, new Set(ids));
+    const last = pack.items.filter((i) => !i.hidden && !ids.includes(i.id)).length === 0;
+    const msg = [
+      label,
+      last ? t("packs.items.lastOnes", { name: pack.name }) : "",
+      users.length ? t("packs.deleteUsed", { count: users.length, names: users.join(", ") }) : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    if (!(await ask(msg, { kind: "warning", title: t("app.title"), okLabel: t("items.delete"), cancelLabel: t("items.cancel") }))) return false;
+    try {
+      setPacks(await api.packDeleteItems(pack.id, ids));
+      onInfo(last ? t("packs.deleted", { name: pack.name }) : t("packs.items.deleted", { count: ids.length }));
+      return true;
+    } catch (e) {
+      onError(e);
+      return false;
+    }
+  };
+
+  const renamePackItem = async (pack: PackInfo, item: PackItem, name: string) => {
+    try {
+      setPacks(await api.packRenameItem(pack.id, item.id, name));
+      // Song sounds still called by the old name follow along (like renamed samples).
+      update((s) => ({
+        ...s,
+        channels: s.channels.map((c) => (usesPack(c, pack.id) && "itemId" in c.sound && c.sound.itemId === item.id && c.name === item.name ? { ...c, name } : c)),
+      }));
+    } catch (e) {
+      onError(e);
+    }
+  };
+
   const usesSample = (c: Channel, sessionId: string, sampleId: string) =>
     c.sound.kind === "sample" && c.sound.sessionId === sessionId && c.sound.sampleId === sampleId;
 
@@ -290,19 +337,19 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
   const togglePlay = useCallback(() => {
     if (inRoom) {
       const st = room.get().transport;
-      room.requestTransport({ playing: !st.playing, mode, patternId: song?.currentPatternId ?? "", fromStep: mode === "song" ? startStep : 0 });
+      room.requestTransport({ playing: !st.playing, mode, patternId: song?.currentPatternId ?? "", fromStep: mode === "song" && song ? playIndexOf(song, startStep) : 0 });
       return;
     }
     if (engine.isPlaying()) engine.stop();
-    else engine.play(mode === "song" ? startStep : 0).catch(onError);
-  }, [engine, onError, mode, startStep, inRoom, room, song?.currentPatternId]);
+    else engine.play(mode === "song" && song ? playIndexOf(song, startStep) : 0).catch(onError);
+  }, [engine, onError, mode, startStep, inRoom, room, song]);
 
   /** Pattern or song mode: for everybody when in a room. */
   const setMode = (m: PlayMode) => {
     setModeState(m);
     if (inRoom) {
       const st = room.get().transport;
-      room.requestTransport({ playing: st.playing, mode: m, patternId: st.patternId || (song?.currentPatternId ?? ""), fromStep: m === "song" ? startStep : 0 });
+      room.requestTransport({ playing: st.playing, mode: m, patternId: st.patternId || (song?.currentPatternId ?? ""), fromStep: m === "song" && song ? playIndexOf(song, startStep) : 0 });
     }
   };
 
@@ -381,7 +428,8 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
         (c) => c.sound.kind === "sample" && c.sound.sessionId === sound.sessionId && c.sound.sampleId === sound.sampleId,
       );
       if (!ch) {
-        next = addChannel(s, sound, name);
+        // Placed on the timeline: it doesn't show up in a pattern.
+        next = addChannel(s, sound, name, false);
         ch = next.channels[next.channels.length - 1];
         isNew = true;
       }
@@ -463,7 +511,8 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
   const live = useLiveInput({
     active,
     engine,
-    channels: song?.channels ?? [],
+    // Pads play the sounds of the pattern you're on, in order.
+    channels: song && livePattern ? patternChannels(song, livePattern) : [],
     pattern: livePattern,
     rollChannel: song?.channels.find((c) => c.id === rollId),
     recording,
@@ -492,20 +541,26 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
   const bar = head ? Math.floor(head.songStep / STEPS_PER_BAR) + 1 : 1;
   const beat = head ? Math.floor((head.songStep % STEPS_PER_BAR) / STEPS_PER_BEAT) + 1 : 1;
 
+  /** Out of this pattern only; a sound that isn't in it (an audio-clip sound) goes everywhere. */
   const removeCh = async (ch: Channel) => {
-    if (await ask(t("studio.removeChannelConfirm", { name: ch.name }), { kind: "warning", title: t("app.title") })) {
-      update((s) => removeChannel(s, ch.id));
+    const here = pattern.channels.includes(ch.id);
+    const msg = here
+      ? t("studio.removeChannelConfirm", { name: ch.name, pattern: pattern.name })
+      : t("studio.removeChannelAllConfirm", { name: ch.name });
+    if (await ask(msg, { kind: "warning", title: t("app.title") })) {
+      update((s) => (here ? removeChannelFrom(s, pattern.id, ch.id) : removeChannel(s, ch.id)));
       setSelection(null);
       if (rollId === ch.id) setRollId(null);
     }
   };
+  const inPattern = patternChannels(song, pattern);
   /** The piano roll opens on the selected channel, or the first melodic one. */
   const openRoll = () => {
     const ch =
       selectedChannel ??
-      song.channels.find((c) => channelNotes(pattern, c.id).length > 0) ??
-      song.channels.find((c) => c.sound.kind !== "builtin") ??
-      song.channels[0];
+      inPattern.find((c) => channelNotes(pattern, c.id).length > 0) ??
+      inPattern.find((c) => c.sound.kind !== "builtin") ??
+      inPattern[0];
     if (!ch) return;
     setSelection({ kind: "channel", id: ch.id });
     setRollId(ch.id);
@@ -692,10 +747,26 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
         onGetMore={() => setPacksOpen(true)}
         onPackRename={renamePack}
         onPackDelete={deletePack}
+        onPackItemRename={renamePackItem}
+        onPackItemDelete={(pk, it) => deletePackItems(pk, [it.id], t("packs.items.deleteConfirm", { name: it.name, pack: pk.name }))}
+        onPackClean={(pk) => setCleanPackId(pk.id)}
         roomName={guestLibrary ? jam.roomName : undefined}
       />
         }
       />
+      {cleanPackId && packs.some((p) => p.id === cleanPackId) && (() => {
+        const pk = packs.find((p) => p.id === cleanPackId)!;
+        const used = new Set(song?.channels.filter((c) => usesPack(c, pk.id) && "itemId" in c.sound).map((c) => (c.sound as { itemId: string }).itemId));
+        return (
+          <PackCleanDialog
+            pack={pk}
+            used={used}
+            onPreview={(s) => engine.preview(s).catch(onError)}
+            onDelete={(ids) => deletePackItems(pk, ids, t("packs.items.deleteManyConfirm", { count: ids.length, pack: pk.name }))}
+            onClose={() => setCleanPackId(null)}
+          />
+        );
+      })()}
       {packsOpen && (
         <PacksDialog
           packs={packs}
@@ -720,8 +791,24 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
         />
         {jamDialog && <JamDialog onClose={() => setJamDialog(false)} onError={onError} />}
         {midiDialog && <MidiDialog song={song} midi={midi} onClose={() => setMidiDialog(false)} />}
+        {songsDialog && (
+          <SongsDialog
+            song={song}
+            store={{ update, flush, reset }}
+            inRoom={inRoom}
+            onBeforeSwitch={() => {
+              if (engine.isPlaying()) engine.stop();
+              setSelection(null);
+              setRollId(null);
+            }}
+            onInfo={onInfo}
+            onError={onError}
+            onClose={() => setSongsDialog(false)}
+          />
+        )}
         {/* ---- transport ---- */}
         <div className="transport-bar" role="toolbar" aria-label={t("studio.transport")}>
+          <SongButton title={song.title} onClick={() => setSongsDialog(true)} />
           <button className="play-btn primary" onClick={togglePlay} title={t("studio.playHint")} aria-pressed={playing}>
             <Icon name={playing ? "stop" : "play"} /> {playing ? t("studio.stop") : t("studio.play")}
           </button>
@@ -877,6 +964,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
           <Timeline
             song={song}
             playStep={songMode && head ? head.songStep : null}
+            playRepeat={songMode ? (head?.repeat ?? null) : null}
             startStep={startStep}
             setStartStep={(st) => {
               setStartStep(st);

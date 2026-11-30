@@ -25,6 +25,10 @@ interface Props {
   onGetMore: () => void;
   onPackRename: (id: string, name: string) => void;
   onPackDelete: (pack: PackInfo) => void;
+  onPackItemRename: (pack: PackInfo, item: PackItem, name: string) => void;
+  onPackItemDelete: (pack: PackInfo, item: PackItem) => void;
+  /** "Elegir sonidos para borrar…": the pack's sounds with checkboxes. */
+  onPackClean: (pack: PackInfo) => void;
   /**
    * "Tocar juntos" guest: these are the sounds of the host's PC (whose room it is).
    * They can be used, not renamed, deleted or added to.
@@ -104,7 +108,24 @@ export function LibraryPanel(props: Props) {
 
   const item = ({ key, sound, name, icon, title }: Row) => {
     const sample = sound.kind === "sample" ? sound : null;
-    const editKey = sample ? `${sample.sessionId}/${sample.sampleId}` : "";
+    // A sound of an installed pack: it can be renamed and deleted too.
+    const packed = sound.kind === "pack" || sound.kind === "instrument" ? sound : null;
+    const pk = packed ? packs.find((p) => p.id === packed.packId) : undefined;
+    const pit = packed && pk ? pk.items.find((i) => i.id === packed.itemId) : undefined;
+    const editKey = sample ? `${sample.sessionId}/${sample.sampleId}` : packed ? `item:${packed.packId}/${packed.itemId}` : "";
+    if (pk && pit && editing === editKey)
+      return (
+        <li key={key} className="lib-renaming">
+          <Icon name={icon} size={14} />
+          <RenameInput
+            value={name}
+            onDone={(n) => {
+              setEditing(null);
+              if (n) props.onPackItemRename(pk, pit, n);
+            }}
+          />
+        </li>
+      );
     if (sample && editing === editKey)
       return (
         <li key={key} className="lib-renaming">
@@ -138,6 +159,9 @@ export function LibraryPanel(props: Props) {
             onRename={() => setEditing(editKey)}
             onDelete={() => onDelete(sample.sessionId, sample.sampleId, name)}
           />
+        )}
+        {pk && pit && !props.roomName && (
+          <ItemMenu name={name} onRename={() => setEditing(editKey)} onDelete={() => props.onPackItemDelete(pk, pit)} />
         )}
       </li>
     );
@@ -210,7 +234,14 @@ export function LibraryPanel(props: Props) {
           <span className="item-name">{pk.name}</span>
           <span className="lib-count">{visibleItems(pk.items).length}</span>
         </button>
-        {!props.roomName && <ItemMenu name={pk.name} onRename={() => setEditing(key)} onDelete={() => props.onPackDelete(pk)} />}
+        {!props.roomName && (
+          <ItemMenu
+            name={pk.name}
+            actions={[{ icon: "eraser", label: t("packs.clean.open"), onClick: () => props.onPackClean(pk) }]}
+            onRename={() => setEditing(key)}
+            onDelete={() => props.onPackDelete(pk)}
+          />
+        )}
       </div>
     );
   };

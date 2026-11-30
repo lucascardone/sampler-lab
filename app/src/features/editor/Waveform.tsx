@@ -7,6 +7,7 @@ import WaveSurfer from "wavesurfer.js";
 import RegionsPlugin, { type Region } from "wavesurfer.js/dist/plugins/regions.esm.js";
 import TimelinePlugin from "wavesurfer.js/dist/plugins/timeline.esm.js";
 import type { TimeRange } from "../../lib/api";
+import { accentAlpha } from "../../lib/theme";
 
 export interface WaveformHandle {
   togglePlay: () => void;
@@ -32,7 +33,8 @@ interface Props {
   height?: number;
 }
 
-const SELECTION_COLOR = "rgba(255, 183, 77, 0.22)";
+/** The selection is the app colour (Ajustes), see-through. */
+const selectionColor = () => accentAlpha(0.22);
 const MARKER_COLOR = "rgba(120, 180, 255, 0.12)";
 const MARKER_PREFIX = "marker-";
 const EPS = 1e-4;
@@ -71,7 +73,7 @@ export const Waveform = forwardRef<WaveformHandle, Props>(function Waveform(
       } else if (r) {
         r.setOptions({ start: sel.start, end: sel.end });
       } else {
-        selRegionRef.current = regions.addRegion({ start: sel.start, end: sel.end, color: SELECTION_COLOR });
+        selRegionRef.current = regions.addRegion({ start: sel.start, end: sel.end, color: selectionColor() });
       }
     } finally {
       syncing.current = false;
@@ -124,7 +126,7 @@ export const Waveform = forwardRef<WaveformHandle, Props>(function Waveform(
     });
     wsRef.current = ws;
     regionsRef.current = regions;
-    regions.enableDragSelection({ color: SELECTION_COLOR });
+    regions.enableDragSelection({ color: selectionColor() });
 
     const report = (r: Region) => {
       if (syncing.current || isMarker(r)) return;

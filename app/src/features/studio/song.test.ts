@@ -36,6 +36,18 @@ import {
   mixStrips,
   setMix,
   stripKey,
+  addChannelTo,
+  channelsNotIn,
+  moveChannel,
+  newSongUid,
+  patternChannels,
+  removeChannelFrom,
+  SONG_UID,
+  addLoop,
+  updateLoop,
+  removeLoop,
+  songStepAt,
+  playIndexOf,
   type DrumNames,
   type Song,
 } from "./song";
@@ -665,5 +677,159 @@ describe("glide (piano-roll notes that slide in)", () => {
     ];
     const n = normalizeSong(raw)!;
     expect(n.patterns[0].notes[id].map((x) => x.glide)).toEqual([undefined, 128, undefined]);
+  });
+});
+
+describe("each pattern has its own sounds (song v9)", () => {
+  const song = () => newSong(names);
+  it("removing a sound from one pattern leaves it in the others", () => {
+    let s = song();
+    const kick = s.channels[0].id;
+    const p1 = s.currentPatternId;
+    s = setStep(s, p1, kick, 0, 1);
+    s = addPattern(s, "B");
+    const p2 = s.currentPatternId;
+    s = setStep(s, p2, kick, 4, 1);
+    // A new pattern starts with the sounds of the one you were on.
+    expect(s.patterns[1].channels).toEqual(s.patterns[0].channels);
+    s = removeChannelFrom(s, p2, kick);
+    expect(patternChannels(s, s.patterns[1]).map((c) => c.id)).not.toContain(kick);
+    expect(s.patterns[1].rows[kick]).toBeUndefined();
+    expect(s.channels.some((c) => c.id === kick)).toBe(true);
+    expect(stepVelocity(s.patterns[0], kick, 0)).toBe(1);
+    // Out of the last pattern too: nothing uses it, so it leaves the song.
+    s = removeChannelFrom(s, p1, kick);
+    expect(s.channels.some((c) => c.id === kick)).toBe(false);
+  });
+
+  it("a new sound goes to the open pattern only; it can be brought to another", () => {
+    let s = addPattern(song(), "B");
+    const p2 = s.currentPatternId;
+    s = { ...s, currentPatternId: s.patterns[0].id };
+    s = addChannel(s, { kind: "synth", preset: "bass" }, "Bajo");
+    const bass = s.channels[s.channels.length - 1].id;
+    s = setMix(s, s.patterns[0].id, bass, { volume: 0.5 });
+    expect(s.patterns[0].channels).toContain(bass);
+    expect(s.patterns[1].channels).not.toContain(bass);
+    expect(channelsNotIn(s, s.patterns[1]).map((c) => c.id)).toEqual([bass]);
+    s = addChannelTo(s, p2, bass);
+    expect(s.patterns[1].channels[s.patterns[1].channels.length - 1]).toBe(bass);
+    // It sounds the same as where it came from.
+    expect(mixOf(s, p2, bass).volume).toBe(0.5);
+  });
+
+  it("a timeline-only sound is in no pattern; writing steps shows it", () => {
+    let s = addChannel(song(), { kind: "synth", preset: "pad" }, "Colchón", false);
+    const pad = s.channels[s.channels.length - 1].id;
+    expect(s.patterns[0].channels).not.toContain(pad);
+    s = setStep(s, s.patterns[0].id, pad, 2, 1);
+    expect(s.patterns[0].channels).toContain(pad);
+  });
+
+  it("deleting a pattern takes the sounds only it used", () => {
+    let s = addPattern(song(), "B");
+    s = addChannel(s, { kind: "synth", preset: "lead" }, "Lead");
+    const lead = s.channels[s.channels.length - 1].id;
+    s = removePattern(s, s.currentPatternId);
+    expect(s.channels.some((c) => c.id === lead)).toBe(false);
+    expect(s.channels).toHaveLength(6);
+  });
+
+  it("moving a sound keeps every pattern list in song order", () => {
+    let s = song();
+    const [a, b] = s.channels.map((c) => c.id);
+    s = moveChannel(s, b, -1);
+    expect(s.patterns[0].channels.slice(0, 2)).toEqual([b, a]);
+  });
+
+  it("a v8 song shows every sound in every pattern, and has no name yet", () => {
+    const s = song();
+    const old = JSON.parse(JSON.stringify({ ...s, version: 8 }));
+    for (const p of old.patterns) delete p.channels;
+    delete old.uid;
+    delete old.title;
+    const n = normalizeSong(old)!;
+    expect(n.patterns[0].channels).toEqual(s.channels.map((c) => c.id));
+    expect(n.uid).toBe("");
+    expect(n.title).toBe("");
+  });
+
+  it("a listed id that's gone is dropped; a bad uid is cleared", () => {
+    const s = song();
+    const raw = JSON.parse(JSON.stringify({ ...s, uid: "../evil", title: "Mi tema" }));
+    raw.patterns[0].channels = ["nope", s.channels[1].id];
+    const n = normalizeSong(raw)!;
+    expect(n.patterns[0].channels).toEqual([s.channels[1].id]);
+    expect(n.uid).toBe("");
+    expect(n.title).toBe("Mi tema");
+    expect(SONG_UID.test(newSongUid())).toBe(true);
+  });
+});
+
+describe("repeats (Repetir)", () => {
+  // 10 bars of song: one pattern clip per bar on track 1.
+  const song10 = () => {
+    let s = newSong(names);
+    s = { ...s, clips: [] };
+    for (let b = 0; b < 10; b++) s = place(s, s.patterns[0].id, b);
+    return s;
+  };
+  const bar = (n: number) => (n - 1) * 16;
+
+  it("bars 4 to 8 four times: the song gets 12 bars longer and goes on after", () => {
+    // "From bar 4 to 8" = bars 4, 5, 6 and 7 (the loop ends where bar 8 starts).
+    const s = addLoop(song10(), bar(4), bar(8), 4);
+    expect(playLength(s, "song")).toBe(160 + 3 * 64);
+    expect(songStepAt(s, bar(4)).step).toBe(bar(4));
+    // Second time through: back at bar 4, playback jumped.
+    expect(songStepAt(s, bar(8))).toMatchObject({ step: bar(4), jumped: true });
+    // After the fourth time: bar 8 of the timeline.
+    expect(songStepAt(s, bar(4) + 4 * 64)).toMatchObject({ step: bar(8), jumped: false });
+    expect(playIndexOf(s, bar(9))).toBe(bar(9) + 3 * 64);
+    expect(playIndexOf(s, bar(5))).toBe(bar(5));
+  });
+
+  it("loops are whole bars, 2 to 16 times, and never overlap", () => {
+    let s = addLoop(song10(), 3, 70, 1);
+    expect(s.loops[0]).toMatchObject({ start: 0, end: 64, times: 2 });
+    s = addLoop(s, bar(3), bar(6), 40);
+    // The new one replaces the one it overlaps.
+    expect(s.loops).toHaveLength(1);
+    expect(s.loops[0]).toMatchObject({ start: bar(3), end: bar(6), times: 16 });
+    s = addLoop(s, bar(7), bar(9), 2);
+    expect(s.loops.map((l) => l.start)).toEqual([bar(3), bar(7)]);
+    const id = s.loops[1].id;
+    s = updateLoop(s, id, { times: 3 });
+    expect(s.loops[1].times).toBe(3);
+    s = removeLoop(s, id);
+    expect(s.loops).toHaveLength(1);
+  });
+
+  it("an audio clip spanning the loop end is cut at each jump and picks up again", async () => {
+    let s = addChannel(song10(), { kind: "sample", sessionId: "a", sampleId: "b" }, "Voz", false);
+    const ch = s.channels[s.channels.length - 1].id;
+    // Bars 2 to 7 (80 steps); the loop is bars 4-5, twice.
+    s = addClip(s, { kind: "audio", channelId: ch, trackId: s.tracks[1].id, start: bar(2), length: 80 });
+    s = addLoop(s, bar(4), bar(6), 2);
+    const first = eventsAt(s, "song", bar(2)).hits.find((h) => h.channelId === ch)!;
+    expect(first.length).toBe(64); // until the jump back to bar 4
+    const again = eventsAt(s, "song", bar(6)).hits.find((h) => h.channelId === ch)!;
+    // Last time through: it plays on to the clip's end.
+    expect(again).toMatchObject({ skip: 32, length: 48 });
+    // A pattern hit in the second pass shows the timeline position.
+    expect(eventsAt(s, "song", bar(6)).pos.songStep).toBe(bar(4));
+  });
+
+  it("old songs load with no repeats; bad ones are fixed", () => {
+    const raw = JSON.parse(JSON.stringify(song10()));
+    delete raw.loops;
+    expect(normalizeSong(raw)!.loops).toEqual([]);
+    raw.loops = [{ id: "loop1", start: 16, end: 8, times: 3 }, { id: "loop2", start: 32, end: 64, times: 99 }, null];
+    expect(normalizeSong(raw)!.loops).toEqual([{ id: "loop2", start: 32, end: 64, times: 16 }]);
+  });
+
+  it("pattern mode ignores repeats", () => {
+    const s = addLoop(song10(), 0, 32, 4);
+    expect(playLength(s, "pattern")).toBe(16);
   });
 });
