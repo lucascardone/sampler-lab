@@ -3,15 +3,37 @@
 // The user picks a target ("Tempo", "Eco de Bombo"…), moves a knob and they're linked
 // ("Aprender"). Links are per device + controller number and live on this PC (they
 // describe the hardware, not the song). Pure: the hook in useMidi.ts does the I/O.
-import { mixOf, setMix, type Song } from "./song";
+import { mixOf, setMix, type ChannelFx, type ChannelMix, type Song } from "./song";
+
+/**
+ * What a knob can move on one sound, in the order the dialog lists them. Each maps to a
+ * value of the sound's mix in the pattern being edited, with its range.
+ */
+export const CHANNEL_KNOBS = {
+  volume: { min: 0, max: 1, step: 0.01 },
+  pan: { min: -1, max: 1, step: 0.02 },
+  low: { min: -12, max: 12, step: 0.5 },
+  mid: { min: -12, max: 12, step: 0.5 },
+  high: { min: -12, max: 12, step: 0.5 },
+  cutoff: { min: 0, max: 1, step: 0.005 },
+  resonance: { min: 0, max: 1, step: 0.01 },
+  move: { min: 0, max: 1, step: 0.01 },
+  driveAmount: { min: 0, max: 1, step: 0.01 },
+  modAmount: { min: 0, max: 1, step: 0.01 },
+  comp: { min: 0, max: 1, step: 0.01 },
+  width: { min: 0, max: 2, step: 0.02 },
+  reverb: { min: 0, max: 1, step: 0.01 },
+  delay: { min: 0, max: 1, step: 0.01 },
+} as const;
+export type ChannelKnob = keyof typeof CHANNEL_KNOBS;
+export const CHANNEL_KNOB_KINDS = Object.keys(CHANNEL_KNOBS) as ChannelKnob[];
+const isChannelKnob = (k: string): k is ChannelKnob => k in CHANNEL_KNOBS;
 
 export type MidiTarget =
   | { kind: "bpm" }
   | { kind: "swing" }
   | { kind: "master" }
-  | { kind: "volume"; channelId: string }
-  | { kind: "reverb"; channelId: string }
-  | { kind: "delay"; channelId: string }
+  | { kind: ChannelKnob; channelId: string }
   | { kind: "play" }
   | { kind: "record" };
 
@@ -38,7 +60,7 @@ export function targetKey(t: MidiTarget): string {
 
 export function parseTargetKey(key: string): MidiTarget | null {
   const [kind, channelId] = key.split(":");
-  if (kind === "volume" || kind === "reverb" || kind === "delay") return channelId ? { kind, channelId } : null;
+  if (isChannelKnob(kind)) return channelId ? { kind, channelId } : null;
   if (kind === "bpm" || kind === "swing" || kind === "master" || kind === "play" || kind === "record") return { kind };
   return null;
 }
@@ -98,18 +120,34 @@ export function applyKnob(song: Song, target: MidiTarget, value: number): Song |
       const masterVolume = round(v, 0.01);
       return masterVolume === song.masterVolume ? null : { ...song, masterVolume };
     }
-    case "volume":
-    case "reverb":
-    case "delay": {
+    case "play":
+    case "record":
+      return null;
+    default: {
       if (!targetExists(song, target)) return null;
       const scope = song.currentPatternId || null;
-      const m = mixOf(song, scope, target.channelId);
-      const x = round(v, 0.01);
-      if (target.kind === "volume") return x === m.volume ? null : setMix(song, scope, target.channelId, { volume: x });
-      if (m.fx[target.kind] === x) return null;
-      return setMix(song, scope, target.channelId, { fx: { ...m.fx, [target.kind]: x } });
+      const patch = knobPatch(mixOf(song, scope, target.channelId), target.kind, v);
+      return patch ? setMix(song, scope, target.channelId, patch) : null;
     }
-    default:
-      return null;
   }
+}
+
+/**
+ * The mix change for a sound knob at `v` (0..1), or null if nothing changes. Moving an
+ * effect that's switched off turns it on with the usual type (Corte → pasa-bajos,
+ * Distorsión → saturación, Modulación → chorus), so the knob is always heard.
+ */
+export function knobPatch(m: ChannelMix, kind: ChannelKnob, v: number): Partial<ChannelMix> | null {
+  const r = CHANNEL_KNOBS[kind];
+  const x = Math.max(r.min, Math.min(r.max, round(r.min + v * (r.max - r.min), r.step)));
+  // Tidy floats (0.1 + 0.2 …) so equal positions compare equal.
+  const val = Math.round(x * 1000) / 1000;
+  if (kind === "volume") return val === m.volume ? null : { volume: val };
+  if (kind === "pan") return val === m.pan ? null : { pan: val };
+  const fx: ChannelFx = { ...m.fx, [kind]: val };
+  if ((kind === "cutoff" || kind === "resonance" || kind === "move") && fx.filter === "off") fx.filter = "low";
+  if (kind === "driveAmount" && fx.drive === "off") fx.drive = "soft";
+  if (kind === "modAmount" && fx.mod === "off") fx.mod = "chorus";
+  const same = (Object.keys(fx) as (keyof ChannelFx)[]).every((k) => fx[k] === m.fx[k]);
+  return same ? null : { fx };
 }

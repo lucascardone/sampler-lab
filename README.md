@@ -71,7 +71,7 @@ Escaneás un QR y el celu se vuelve pads y grilla de pasos, conectado a la misma
 
 ### Y además
 
-Teclado o controlador MIDI (se conecta solo, con perillas asignables) · exportar a WAV, por
+Teclado o controlador MIDI (se conecta solo, con perillas asignables también para los efectos) · varias canciones guardadas y archivos .json · exportar a WAV, por
 pistas (stems) o MIDI · deshacer en todo · se guarda solo · manual completo adentro de la app.
 
 ## Descargar e instalar

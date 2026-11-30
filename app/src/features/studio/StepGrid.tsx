@@ -4,11 +4,15 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../ui/Icon";
+import { Picker } from "../../ui/Picker";
 import type { SoundStatus } from "./engine";
 import { padColor } from "./colors";
 import {
   DEFAULT_MIX,
   STEPS_PER_BAR,
+  addChannelTo,
+  channelsNotIn,
+  patternChannels,
   STEPS_PER_BEAT,
   channelNotes,
   fxActive,
@@ -89,6 +93,10 @@ export function StepGrid({ song, pattern, playStep, update, status, selectedId, 
       playStep === i ? "now" : "",
     ].join(" ");
 
+  // Each pattern shows its own sounds; the others can be brought in.
+  const shown = patternChannels(song, pattern);
+  const missing = channelsNotIn(song, pattern);
+
   return (
     <div className="step-grid" role="grid" aria-label={t("studio.channels")}>
       <div className="grid-row ruler" aria-hidden="true">
@@ -101,8 +109,8 @@ export function StepGrid({ song, pattern, playStep, update, status, selectedId, 
           ))}
         </div>
       </div>
-      {song.channels.length === 0 && <p className="empty-hint">{t("studio.noChannels")}</p>}
-      {song.channels.map((ch) => {
+      {shown.length === 0 && <p className="empty-hint">{t("studio.noChannels")}</p>}
+      {shown.map((ch) => {
         const st = status(ch);
         const notes = channelNotes(pattern, ch.id).length > 0;
         const set = (patch: Partial<Channel>, key?: string) => update((s) => updateChannel(s, ch.id, patch), key);
@@ -190,6 +198,21 @@ export function StepGrid({ song, pattern, playStep, update, status, selectedId, 
           </div>
         );
       })}
+      {missing.length > 0 && (
+        <div className="bring-row">
+          <Picker
+            label={t("studio.bringSound")}
+            title={t("studio.bringSoundTitle")}
+            icon="plus"
+            value={null}
+            display={t("studio.bringSound")}
+            columns={2}
+            groups={[{ options: missing.map((c) => ({ value: c.id, label: c.name, color: padColor(c.id) })) }]}
+            onPick={(id) => update((s) => addChannelTo(s, pattern.id, id))}
+          />
+          <span className="muted small">{t("studio.bringSoundHint")}</span>
+        </div>
+      )}
     </div>
   );
 }

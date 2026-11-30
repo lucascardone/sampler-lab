@@ -28,6 +28,10 @@ export interface SongStore {
    * no save back (saving it again would bounce between PC and phone forever).
    */
   replace: (raw: unknown) => void;
+  /** Write the song now (before switching to another one in "Mis canciones"). */
+  flush: () => Promise<void>;
+  /** Start working on another song (already on disk): fresh undo history, no save back. */
+  reset: (next: Song) => void;
 }
 
 export function useSong(onError: (e: unknown) => void, onSaved?: (result: unknown) => void): SongStore {
@@ -222,8 +226,24 @@ export function useSong(onError: (e: unknown) => void, onSaved?: (result: unknow
     return () => jamRoom().attach(null);
   }, [onError]);
 
+  const flush = useCallback(async () => {
+    if (current.current && jamRoom().role !== "guest") await api.songSave(current.current);
+  }, []);
+
+  const reset = useCallback((next: Song) => {
+    past.current = [];
+    future.current = [];
+    lastKey.current = undefined;
+    skipSave.current = true;
+    current.current = next;
+    setSong(next);
+    bump((n) => n + 1);
+  }, []);
+
   const inRoom = jamRoom().role !== "off";
   return {
+    flush,
+    reset,
     song,
     update,
     undo,

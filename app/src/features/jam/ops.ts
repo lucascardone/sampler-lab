@@ -25,7 +25,7 @@ export type Op =
   | { p: Seg[]; order: string[] };
 
 /** Per-person, never shared: what you're looking at, and your own id counter. */
-const LOCAL_KEYS = new Set(["currentPatternId", "nextId", "version"]);
+const LOCAL_KEYS = new Set(["currentPatternId", "nextId", "version", "uid"]);
 
 type Obj = Record<string, unknown>;
 

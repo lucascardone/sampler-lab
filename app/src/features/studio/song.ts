@@ -10,7 +10,7 @@ import { SCALES, type NoteLike, type ScaleId } from "./theory";
 
 export const STEPS_PER_BAR = 16;
 export const STEPS_PER_BEAT = 4;
-export const SONG_VERSION = 8;
+export const SONG_VERSION = 9;
 
 export type BuiltinDrum = "kick" | "snare" | "clap" | "hat" | "openHat" | "rim";
 export const BUILTIN_DRUMS: BuiltinDrum[] = ["kick", "snare", "clap", "hat", "openHat", "rim"];
@@ -217,6 +217,19 @@ export type Clip = { id: string; trackId: string; start: number; length: number 
   | { kind: "audio"; channelId: string }
 );
 
+/**
+ * "Repetir": a stretch of the song (whole bars, in steps) that plays `times` times in a
+ * row before the song goes on. Bars 4 to 8 x4 = those 4 bars sound 4 times. Loops never
+ * overlap; the timeline itself isn't changed, playback unfolds it (`playSegments`).
+ */
+export interface Loop {
+  id: string;
+  start: number;
+  end: number;
+  times: number;
+}
+export const MAX_LOOP_TIMES = 16;
+
 export interface Pattern {
   id: string;
   name: string;
@@ -231,6 +244,12 @@ export interface Pattern {
    * can have reverb and the kick of "Intro" not. Missing entry = DEFAULT_MIX.
    */
   mix: Record<string, ChannelMix>;
+  /**
+   * The sounds this pattern shows, in song order (ids of `Song.channels`). Removing a sound
+   * from one pattern leaves the others alone. A channel in no pattern and with no audio
+   * clip is deleted from the song.
+   */
+  channels: string[];
 }
 
 /**
@@ -245,6 +264,10 @@ export const MAX_GLIDE = 128;
 
 export interface Song {
   version: number;
+  /** "Mis canciones": the song's own id (file name, letters/digits/-/_; "" = not given yet). */
+  uid: string;
+  /** Its name in "Mis canciones" ("" = untitled). */
+  title: string;
   bpm: number;
   /** 0 = straight, 1 = full triplet feel. Delays every second 16th. */
   swing: number;
@@ -253,6 +276,8 @@ export interface Song {
   patterns: Pattern[];
   tracks: Track[];
   clips: Clip[];
+  /** Stretches that repeat (song mode only), sorted by start, never overlapping. */
+  loops: Loop[];
   fx: SongFx;
   /** Pattern being edited. */
   currentPatternId: string;
@@ -277,6 +302,8 @@ export const trackName = (n: number) => `Pista ${n}`;
 export function newSong(drumNames: DrumNames, patternName = "Patrón 1"): Song {
   let song: Song = {
     version: SONG_VERSION,
+    uid: "",
+    title: "",
     bpm: 120,
     swing: 0,
     masterVolume: 0.8,
@@ -284,6 +311,7 @@ export function newSong(drumNames: DrumNames, patternName = "Patrón 1"): Song {
     patterns: [],
     tracks: [],
     clips: [],
+    loops: [],
     fx: { delaySteps: 3, delayFeedback: 0.35, delayPingPong: false, reverbSize: "hall", limiter: true },
     currentPatternId: "",
     key: 9, // A minor: all white keys, a classic for beats
@@ -311,7 +339,11 @@ function genId(song: Song, prefix: string): [Song, string] {
   return [{ ...song, nextId: song.nextId + 1 }, `${prefix}${song.nextId}${idSuffix}`];
 }
 
-export function addChannel(song: Song, sound: SoundRef, name: string): Song {
+/**
+ * A new sound. It shows in the pattern being edited (`inPattern`), or in none (a sample
+ * placed straight on the timeline).
+ */
+export function addChannel(song: Song, sound: SoundRef, name: string, inPattern = true): Song {
   const [s, id] = genId(song, "ch");
   const ch: Channel = {
     id,
@@ -328,7 +360,10 @@ export function addChannel(song: Song, sound: SoundRef, name: string): Song {
     mute: false,
     solo: false,
   };
-  return { ...s, channels: [...s.channels, ch] };
+  const patterns = inPattern
+    ? s.patterns.map((p) => (p.id === s.currentPatternId ? { ...p, channels: [...p.channels, id] } : p))
+    : s.patterns;
+  return { ...s, channels: [...s.channels, ch], patterns };
 }
 
 export function updateChannel(song: Song, id: string, patch: Partial<Omit<Channel, "id">>): Song {
@@ -352,8 +387,65 @@ export function removeChannel(song: Song, id: string): Song {
       for (const [k, m] of Object.entries(p.mix)) {
         if (k !== id) mix[k] = m.fx.duckBy === id ? { ...m, fx: { ...m.fx, duckBy: null } } : m;
       }
-      return { ...p, rows, notes, mix };
+      return { ...p, rows, notes, mix, channels: p.channels.filter((c) => c !== id) };
     }),
+  };
+}
+
+/** The sounds a pattern shows, in song order. */
+export function patternChannels(song: Song, p: Pattern): Channel[] {
+  const inP = new Set(p.channels);
+  return song.channels.filter((c) => inP.has(c.id));
+}
+
+/** Sounds of the song that this pattern doesn't show (to bring them in). */
+export function channelsNotIn(song: Song, p: Pattern): Channel[] {
+  const inP = new Set(p.channels);
+  return song.channels.filter((c) => !inP.has(c.id));
+}
+
+/** True if the channel shows in some pattern or has an audio clip on the timeline. */
+export function channelUsed(song: Song, id: string): boolean {
+  return song.patterns.some((p) => p.channels.includes(id)) || song.clips.some((c) => c.kind === "audio" && c.channelId === id);
+}
+
+/**
+ * Take a sound out of one pattern: its steps, notes and mix there go, the other patterns
+ * keep it. If nothing else uses it (no pattern, no audio clip) it's removed from the song.
+ */
+export function removeChannelFrom(song: Song, patternId: string, channelId: string): Song {
+  const patterns = song.patterns.map((p) => {
+    if (p.id !== patternId) return p;
+    const rows = { ...p.rows };
+    const notes = { ...p.notes };
+    const mix = { ...p.mix };
+    delete rows[channelId];
+    delete notes[channelId];
+    delete mix[channelId];
+    return { ...p, rows, notes, mix, channels: p.channels.filter((c) => c !== channelId) };
+  });
+  const next = { ...song, patterns };
+  return channelUsed(next, channelId) ? next : removeChannel(next, channelId);
+}
+
+/**
+ * Show a sound of the song in a pattern too. It starts with the mix it has in another
+ * pattern (so it sounds the same), and empty steps.
+ */
+export function addChannelTo(song: Song, patternId: string, channelId: string): Song {
+  const ch = song.channels.find((c) => c.id === channelId);
+  const target = song.patterns.find((p) => p.id === patternId);
+  if (!ch || !target || target.channels.includes(channelId)) return song;
+  const other = song.patterns.find((p) => p.id !== patternId && p.mix[channelId]);
+  const m = other?.mix[channelId] ?? { volume: ch.volume, pan: ch.pan, fx: ch.fx };
+  const order = new Set([...target.channels, channelId]);
+  return {
+    ...song,
+    patterns: song.patterns.map((p) =>
+      p.id === patternId
+        ? { ...p, channels: song.channels.filter((c) => order.has(c.id)).map((c) => c.id), mix: { ...p.mix, [channelId]: { ...m, fx: { ...m.fx } } } }
+        : p,
+    ),
   };
 }
 
@@ -363,7 +455,10 @@ export function moveChannel(song: Song, id: string, delta: number): Song {
   if (i < 0 || j < 0 || j >= song.channels.length) return song;
   const channels = [...song.channels];
   [channels[i], channels[j]] = [channels[j], channels[i]];
-  return { ...song, channels };
+  // Pattern lists follow the song order.
+  const order = new Map(channels.map((c, k) => [c.id, k]));
+  const patterns = song.patterns.map((p) => ({ ...p, channels: [...p.channels].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0)) }));
+  return { ...song, channels, patterns };
 }
 
 // ---------------------------------------------------------------------------
@@ -379,7 +474,9 @@ export function addPattern(song: Song, name: string, steps = STEPS_PER_BAR): Son
   const from = song.patterns.find((p) => p.id === song.currentPatternId);
   const mix: Record<string, ChannelMix> = {};
   for (const [k, m] of Object.entries(from?.mix ?? {})) mix[k] = { volume: m.volume, pan: m.pan, fx: { ...NO_FX } };
-  return { ...s, patterns: [...s.patterns, { id, name, steps, rows: {}, notes: {}, mix }], currentPatternId: id };
+  // Same sounds as the pattern you were on (all of them for the first pattern).
+  const channels = from ? [...from.channels] : song.channels.map((c) => c.id);
+  return { ...s, patterns: [...s.patterns, { id, name, steps, rows: {}, notes: {}, mix, channels }], currentPatternId: id };
 }
 
 export function duplicatePattern(song: Song, id: string, name: string): Song {
@@ -389,12 +486,15 @@ export function duplicatePattern(song: Song, id: string, name: string): Song {
   const rows = Object.fromEntries(Object.entries(src.rows).map(([k, v]) => [k, [...v]]));
   const notes = Object.fromEntries(Object.entries(src.notes).map(([k, v]) => [k, v.map((n) => ({ ...n }))]));
   const mix = Object.fromEntries(Object.entries(src.mix).map(([k, m]) => [k, { ...m, fx: { ...m.fx } }]));
-  const copy = { id: newId, name, steps: src.steps, rows, notes, mix };
+  const copy = { id: newId, name, steps: src.steps, rows, notes, mix, channels: [...src.channels] };
   const i = s.patterns.indexOf(src);
   return { ...s, patterns: [...s.patterns.slice(0, i + 1), copy, ...s.patterns.slice(i + 1)], currentPatternId: newId };
 }
 
-/** Delete a pattern (and its clips in the timeline). The last pattern can't be removed. */
+/**
+ * Delete a pattern (and its clips in the timeline, and the sounds only it used). The last
+ * pattern can't be removed.
+ */
 export function removePattern(song: Song, id: string): Song {
   if (song.patterns.length <= 1) return song;
   const i = song.patterns.findIndex((p) => p.id === id);
@@ -402,7 +502,10 @@ export function removePattern(song: Song, id: string): Song {
   const patterns = song.patterns.filter((p) => p.id !== id);
   const current = song.currentPatternId === id ? patterns[Math.max(0, i - 1)].id : song.currentPatternId;
   const clips = song.clips.filter((c) => !(c.kind === "pattern" && c.patternId === id));
-  return { ...song, patterns, clips, currentPatternId: current };
+  let next: Song = { ...song, patterns, clips, currentPatternId: current };
+  // Sounds that only lived in this pattern go with it.
+  for (const ch of song.patterns[i].channels) if (!channelUsed(next, ch)) next = removeChannel(next, ch);
+  return next;
 }
 
 export function updatePattern(song: Song, id: string, patch: Partial<Pick<Pattern, "name">>): Song {
@@ -446,9 +549,16 @@ export function setStep(song: Song, patternId: string, channelId: string, step: 
       if (p.id !== patternId || step < 0 || step >= p.steps) return p;
       const row = Array.from({ length: p.steps }, (_, i) => p.rows[channelId]?.[i] ?? 0);
       row[step] = Math.max(0, Math.min(1, velocity));
-      return { ...p, rows: { ...p.rows, [channelId]: row } };
+      return { ...p, rows: { ...p.rows, [channelId]: row }, channels: listed(song, p, channelId) };
     }),
   };
+}
+
+/** The pattern's sound list with this one in it (writing a sound into a pattern shows it there). */
+function listed(song: Song, p: Pattern, channelId: string): string[] {
+  if (p.channels.includes(channelId) || !song.channels.some((c) => c.id === channelId)) return p.channels;
+  const want = new Set([...p.channels, channelId]);
+  return song.channels.filter((c) => want.has(c.id)).map((c) => c.id);
 }
 
 export function stepVelocity(p: Pattern, channelId: string, step: number): number {
@@ -597,7 +707,7 @@ export function setNotes(song: Song, patternId: string, channelId: string, notes
       const all = { ...p.notes };
       if (list.length) all[channelId] = list;
       else delete all[channelId];
-      return { ...p, rows, notes: all };
+      return { ...p, rows, notes: all, channels: list.length ? listed(song, p, channelId) : p.channels };
     }),
   };
 }
@@ -759,8 +869,115 @@ export function stepsFor(ch: Channel, seconds: number, bpm: number): number {
 }
 
 /** Steps in one pass (the loop length). */
+/** Steps one pass of what's playing lasts (repeats unfolded in song mode). */
 export function playLength(song: Song, mode: PlayMode): number {
-  return effectiveMode(song, mode) === "song" ? songLength(song) : (currentPattern(song)?.steps ?? 0);
+  if (effectiveMode(song, mode) !== "song") return currentPattern(song)?.steps ?? 0;
+  const segs = playSegments(song);
+  const last = segs[segs.length - 1];
+  return last ? last.at + (last.to - last.from) : 0;
+}
+
+// ---------------------------------------------------------------------------
+// Repeats ("Repetir")
+// ---------------------------------------------------------------------------
+
+const toBar = (x: number) => Math.round(x / STEPS_PER_BAR) * STEPS_PER_BAR;
+
+/** Keep loops valid: whole bars, at least one bar, 2..16 times, sorted, no overlaps. */
+export function cleanLoops(list: Loop[]): Loop[] {
+  const ok = list
+    .map((l) => ({ ...l, start: Math.max(0, toBar(l.start)), end: toBar(l.end), times: Math.round(Math.max(2, Math.min(MAX_LOOP_TIMES, l.times))) }))
+    .filter((l) => l.end > l.start)
+    .sort((a, b) => a.start - b.start);
+  const out: Loop[] = [];
+  for (const l of ok) if (!out.length || l.start >= out[out.length - 1].end) out.push(l);
+  return out;
+}
+
+/** A stretch of the timeline played once in the unfolded song; `at` = where it starts there. */
+export interface PlaySegment {
+  from: number;
+  to: number;
+  at: number;
+  /** Repeat number inside a loop (1 = first time), 0 = not in a loop. */
+  pass: number;
+  loopId?: string;
+}
+
+/** The song as it plays: the timeline in order, each loop written out `times` times. */
+export function playSegments(song: Song): PlaySegment[] {
+  const len = songLength(song);
+  const out: PlaySegment[] = [];
+  let pos = 0;
+  let at = 0;
+  const push = (from: number, to: number, pass: number, loopId?: string) => {
+    if (to <= from) return;
+    out.push({ from, to, at, pass, loopId });
+    at += to - from;
+  };
+  for (const l of song.loops) {
+    if (l.start >= len) break;
+    const end = Math.min(l.end, len);
+    push(pos, l.start, 0);
+    for (let k = 1; k <= l.times; k++) push(l.start, end, k, l.id);
+    pos = end;
+  }
+  push(pos, len, 0);
+  return out;
+}
+
+/**
+ * Where play position `i` (0 .. playLength) falls on the timeline: the song step, whether
+ * playback just jumped back there (a repeat starts), and how many steps go by before the
+ * next jump (audio clips are cut there, so they don't keep playing past the loop).
+ */
+export function songStepAt(song: Song, i: number): { step: number; jumped: boolean; runLeft: number; pass: number; loopId?: string } {
+  const segs = playSegments(song);
+  for (let k = 0; k < segs.length; k++) {
+    const g = segs[k];
+    const off = i - g.at;
+    if (off < 0 || off >= g.to - g.from) continue;
+    // Contiguous segments (a loop's last pass going on into the rest) are one run.
+    let run = g.to - g.from - off;
+    for (let n = k + 1; n < segs.length && segs[n].from === segs[n - 1].to; n++) run += segs[n].to - segs[n].from;
+    const jumped = off === 0 && k > 0 && segs[k - 1].to !== g.from;
+    return { step: g.from + off, jumped, runLeft: run, pass: g.pass, loopId: g.loopId };
+  }
+  return { step: i, jumped: false, runLeft: Infinity, pass: 0 };
+}
+
+/** The first play position at timeline step `step` (to start playback from a marker). */
+export function playIndexOf(song: Song, step: number): number {
+  for (const g of playSegments(song)) if (step >= g.from && step < g.to) return g.at + step - g.from;
+  return step;
+}
+
+/** The loop covering a timeline step, if any. */
+export function loopAt(song: Song, step: number): Loop | undefined {
+  return song.loops.find((l) => step >= l.start && step < l.end);
+}
+
+/** Add a repeat over [start, end) (whole bars). Loops it would overlap are replaced. */
+export function addLoop(song: Song, start: number, end: number, times: number): Song {
+  const [s, id] = genId(song, "loop");
+  const a = toBar(start);
+  const b = toBar(end);
+  const rest = song.loops.filter((l) => l.end <= a || l.start >= b);
+  return { ...s, loops: cleanLoops([...rest, { id, start: a, end: b, times }]) };
+}
+
+export function updateLoop(song: Song, id: string, patch: Partial<Omit<Loop, "id">>): Song {
+  const me = song.loops.find((l) => l.id === id);
+  if (!me) return song;
+  const next = { ...me, ...patch };
+  // Moving a loop onto another one pushes that one out (the edited one wins).
+  const others = song.loops.filter((l) => l.id !== id && (l.end <= toBar(next.start) || l.start >= toBar(next.end)));
+  const loops = cleanLoops([...others, next]);
+  return loops.some((l) => l.id === id) ? { ...song, loops } : song;
+}
+
+export function removeLoop(song: Song, id: string): Song {
+  return { ...song, loops: song.loops.filter((l) => l.id !== id) };
 }
 
 /** Channels that sound: solo wins over mute, like every DAW. */
@@ -794,6 +1011,8 @@ export interface Hit {
 export interface Position {
   songStep: number;
   patterns: Record<string, number>;
+  /** Inside a repeat: which one and which time through (1 = first). */
+  repeat?: { loopId: string; pass: number };
 }
 
 /**
@@ -806,6 +1025,11 @@ export function eventsAt(song: Song, mode: PlayMode, step: number, resume = fals
     if (!p) return { hits: [], pos: { songStep: step, patterns: {} } };
     return { hits: hitsAt(song, p, step), pos: { songStep: step, patterns: { [p.id]: step } } };
   }
+  // `step` is the position in the unfolded song; repeats map it back to the timeline.
+  const where = song.loops.length ? songStepAt(song, step) : { step, jumped: false, runLeft: Infinity, pass: 0, loopId: undefined };
+  step = where.step;
+  // Jumping back to a loop's start: audio clips pick up mid-way, like resuming.
+  resume = resume || where.jumped;
   const byId = new Map(song.patterns.map((p) => [p.id, p]));
   const chById = new Map(song.channels.map((c) => [c.id, c]));
   const hits: Hit[] = [];
@@ -826,11 +1050,13 @@ export function eventsAt(song: Song, mode: PlayMode, step: number, resume = fals
     } else if ((at === 0 || resume) && !silent) {
       const ch = chById.get(c.channelId);
       if (!ch) continue;
-      const h: Hit = { channelId: ch.id, velocity: 1, offset: 0, note: ch.rootNote, length: c.length - at, audio: true, skip: at };
+      // Cut where playback jumps back (the next repeat starts it again).
+      const h: Hit = { channelId: ch.id, velocity: 1, offset: 0, note: ch.rootNote, length: Math.min(c.length - at, where.runLeft), audio: true, skip: at };
       hits.push(clip ? { ...h, clip } : h);
     }
   }
-  return { hits, pos: { songStep: step, patterns } };
+  const repeat = where.loopId ? { loopId: where.loopId, pass: where.pass } : undefined;
+  return { hits, pos: { songStep: step, patterns, ...(repeat && { repeat }) } };
 }
 
 /** Notes triggered at one step of a pattern. Mute/solo are applied by the mixer, not here. */
@@ -904,6 +1130,14 @@ export function normalizeFx(raw: Partial<ChannelFx> | undefined): ChannelFx {
  * Make a loaded (possibly old or hand-edited) song safe to use: fill missing fields,
  * clamp ranges, drop dangling references. Returns null if it isn't a song at all.
  */
+/** What a song uid may look like (it's a file name in "Mis canciones"). */
+export const SONG_UID = /^[A-Za-z0-9_-]{1,40}$/;
+
+/** A fresh uid for "Mis canciones". */
+export function newSongUid(): string {
+  return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
 export function normalizeSong(raw: unknown): Song | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Partial<Song>;
@@ -969,7 +1203,11 @@ export function normalizeSong(raw: unknown): Song | null {
         // songs sound exactly as before.
         for (const c of channels) mix[c.id] = { volume: c.volume, pan: c.pan, fx: { ...c.fx } };
       }
-      return { id: p.id, name: String(p.name ?? ""), steps, rows, notes, mix };
+      // v8 → v9: patterns didn't have their own list; every sound showed in all of them.
+      // A sound with steps or notes here always shows (so nothing plays unseen).
+      const listed = Array.isArray(p.channels) ? new Set(p.channels.filter((c) => typeof c === "string")) : ids;
+      const channelIds = channels.map((c) => c.id).filter((c) => listed.has(c) || c in rows || c in notes);
+      return { id: p.id, name: String(p.name ?? ""), steps, rows, notes, mix, channels: channelIds };
     });
   if (!patterns.length) return null;
   const pids = new Set(patterns.map((p) => p.id));
@@ -1005,6 +1243,11 @@ export function normalizeSong(raw: unknown): Song | null {
         };
       });
   }
+  const loops = cleanLoops(
+    (Array.isArray(r.loops) ? r.loops : [])
+      .filter((l) => l && typeof l.id === "string")
+      .map((l) => ({ id: l.id, start: clamp(l.start, 0, 1e6, 0), end: clamp(l.end, 0, 1e6, 0), times: clamp(l.times, 2, MAX_LOOP_TIMES, 2) })),
+  );
   // v2 → v3: the pattern list becomes clips laid end to end on the first track.
   let migrated = 0;
   if (!tracks.length) {
@@ -1021,6 +1264,8 @@ export function normalizeSong(raw: unknown): Song | null {
   }
   return {
     version: SONG_VERSION,
+    uid: typeof r.uid === "string" && SONG_UID.test(r.uid) ? r.uid : "",
+    title: typeof r.title === "string" ? r.title.slice(0, 80) : "",
     bpm: clamp(r.bpm, 20, 300, 120),
     swing: clamp(r.swing, 0, 1, 0),
     masterVolume: clamp(r.masterVolume, 0, 1.25, 0.8),
@@ -1028,6 +1273,7 @@ export function normalizeSong(raw: unknown): Song | null {
     patterns,
     tracks,
     clips,
+    loops,
     fx: {
       delaySteps: Math.round(clamp(r.fx?.delaySteps, 1, 16, 3)),
       delayFeedback: clamp(r.fx?.delayFeedback, 0, 0.9, 0.35),
@@ -1041,7 +1287,7 @@ export function normalizeSong(raw: unknown): Song | null {
     nextId: Math.max(
       typeof r.nextId === "number" ? r.nextId : 1,
       // Never reuse an id even if nextId was lost.
-      ...[...channels, ...patterns, ...tracks, ...clips].map((x) => Number(x.id.replace(/\D/g, "")) + 1 || 1),
+      ...[...channels, ...patterns, ...tracks, ...clips, ...loops].map((x) => Number(x.id.replace(/\D/g, "")) + 1 || 1),
     ),
   };
 }

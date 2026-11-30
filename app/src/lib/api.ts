@@ -247,6 +247,16 @@ export type MidiEvent = { device: string } & (
   | { kind: "transport"; action: "play" | "stop" | "record" }
 );
 
+/** A song in "Mis canciones". */
+export interface SongEntry {
+  /** uid ("" = the open song is an old one without a uid yet). */
+  id: string;
+  title: string;
+  /** Last saved, ms since 1970. */
+  modified: number;
+  open: boolean;
+}
+
 export interface MidiDevice {
   name: string;
   connected: boolean;
@@ -383,6 +393,17 @@ export const api = {
   /** Listen to every plugged-in MIDI device except `off`; returns them all. */
   midiSync: (off: string[], retry = false) => invoke<MidiDevice[]>("midi_sync", { off, retry }),
   songLoad: () => invoke<unknown | null>("song_load"),
+  // ---- "Mis canciones" (src-tauri/src/songs.rs): the open song is always current.json ----
+  songsList: () => invoke<SongEntry[]>("songs_list"),
+  /** Put the open song away and open saved song `id` (returns it, raw). */
+  songsOpen: (id: string) => invoke<unknown>("songs_open", { id }),
+  /** Put the open song away and start this one (it must carry its uid). */
+  songsNew: (song: unknown) => invoke<void>("songs_new", { song }),
+  /** Delete a saved song (not the open one). */
+  songsDelete: (id: string) => invoke<void>("songs_delete", { id }),
+  songsRename: (id: string, title: string) => invoke<void>("songs_rename", { id, title }),
+  /** Read a song .json the user picked (raw; normalize it). */
+  songsReadFile: (path: string) => invoke<unknown>("songs_read_file", { path }),
   /** If the last load had to recover a damaged song, what happened (once). */
   songRecoveryNote: () => invoke<string | null>("song_recovery_note"),
   /** The user's effect presets (raw: validated by fxPresets.ts). */

@@ -12,6 +12,7 @@ mod packs;
 mod remote;
 pub mod project;
 pub mod recorder;
+mod songs;
 mod studio;
 
 use tauri::WindowEvent;
@@ -98,6 +99,12 @@ pub fn run() {
             studio::song_load,
             studio::song_save,
             studio::song_recovery_note,
+            songs::songs_list,
+            songs::songs_open,
+            songs::songs_new,
+            songs::songs_delete,
+            songs::songs_rename,
+            songs::songs_read_file,
             studio::fx_presets_load,
             studio::fx_presets_save,
             studio::export_song,
