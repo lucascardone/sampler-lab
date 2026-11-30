@@ -1,7 +1,7 @@
 {
   "name": "sampler-lab",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Grabá, cortá samples y hacé música. Para gente que no es productora.",
   "license": "GPL-3.0-or-later",
   "author": "Lucas Cardone",
