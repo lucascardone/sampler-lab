@@ -380,6 +380,10 @@ export const api = {
   /** To the Recycle Bin. Returns every pack. */
   packDelete: (id: string) => invoke<PackInfo[]>("pack_delete", { id }),
   packRename: (id: string, name: string) => invoke<PackInfo[]>("pack_rename", { id, name }),
+  /** Delete single sounds of a pack (to the Recycle Bin; the pack goes if none is left). Returns every pack. */
+  packDeleteItems: (id: string, items: string[]) => invoke<PackInfo[]>("pack_delete_items", { id, items }),
+  /** Rename one sound of a pack. Returns every pack. */
+  packRenameItem: (id: string, item: string, name: string) => invoke<PackInfo[]>("pack_rename_item", { id, item, name }),
   /** The catalog of free instruments (catalog.rs + online.rs). `refresh` skips the 1-day cache. */
   catalogFetch: (refresh = false) => invoke<CatalogList>("catalog_fetch", { refresh }),
   /** Search free sounds online (Openverse). `long` = loops instead of short hits. */

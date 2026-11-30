@@ -91,6 +91,8 @@ pub fn run() {
             packs::pack_import_folder,
             packs::pack_delete,
             packs::pack_rename,
+            packs::pack_delete_items,
+            packs::pack_rename_item,
             catalog::catalog_fetch,
             catalog::pack_install,
             catalog::pack_cancel,

@@ -36,6 +36,12 @@ interfaz usa los tipos de `app/src/lib/api.ts` (`PackInfo`, `PackItem`).
   listarlos (`packs::replan`). Los ítems que sobran quedan con `"hidden": true`: la
   biblioteca no los muestra, pero una canción que ya los usaba los sigue encontrando. Los
   `id` y nombres de los demás no cambian.
+- Borrar sonidos sueltos (`packs::delete_items_in`, comando `pack_delete_items`): saca los ítems
+  de `pack.json` y manda a la papelera solo los archivos que ningún ítem restante usa (un
+  one-shot: su archivo; un instrumento: su `.sfz`, sus `#include` y sus grabaciones,
+  `packs::item_files`). Los ítems `hidden` cuentan como restantes. Si no queda ningún ítem
+  visible, se borra el paquete entero. `pack_rename_item` cambia solo el `name` (las canciones
+  usan el `id`).
 - Un paquete solo guarda audio (WAV, FLAC, OGG, MP3, M4A, AIFF), instrumentos `.sfz` y
   textos de licencia. Nada se ejecuta.
 

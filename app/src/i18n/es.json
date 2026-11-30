@@ -1185,6 +1185,35 @@
       "curated": "Sampler Lab",
       "oas": "Open Audio Stack",
       "github": "GitHub"
+    },
+    "items": {
+      "deleteConfirm": "¿Mandar «{{name}}» (del paquete «{{pack}}») a la papelera?",
+      "deleteManyConfirm_one": "¿Mandar {{count}} sonido del paquete «{{pack}}» a la papelera?",
+      "deleteManyConfirm_other": "¿Mandar {{count}} sonidos del paquete «{{pack}}» a la papelera?",
+      "lastOnes": "No le quedan otros sonidos: se borra el paquete «{{name}}» entero.",
+      "deleted_one": "Borraste {{count}} sonido.",
+      "deleted_other": "Borraste {{count}} sonidos."
+    },
+    "clean": {
+      "open": "Elegir sonidos para borrar…",
+      "title": "Borrar sonidos de «{{name}}»",
+      "close": "Cerrar",
+      "lead": "Marcá los sonidos que no vas a usar y mandalos a la papelera. Los demás quedan como están. Tocá ▶ para escuchar cada uno.",
+      "search": "Buscar en el paquete",
+      "listLabel": "Sonidos del paquete",
+      "pickAll": "Marcar todos",
+      "pickShown_one": "Marcar el que se ve",
+      "pickShown_other": "Marcar los {{count}} que se ven",
+      "pickNone": "Desmarcar",
+      "instrument": "instrumento",
+      "used": "en tu canción",
+      "noMatch": "Ningún sonido coincide con la búsqueda.",
+      "none": "Marcá los que quieras borrar.",
+      "keep_one": "Te queda {{count}} sonido.",
+      "keep_other": "Te quedan {{count}} sonidos.",
+      "allGone": "No queda ninguno: se borra el paquete entero.",
+      "delete_one": "Borrar {{count}} sonido",
+      "delete_other": "Borrar {{count}} sonidos"
     }
   },
   "credits": {

@@ -10,7 +10,7 @@ import { Picker } from "../../ui/Picker";
 import { Segmented } from "../../ui/Segmented";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
-import { api, type Analysis, type LibrarySession, type PackInfo } from "../../lib/api";
+import { api, type Analysis, type LibrarySession, type PackInfo, type PackItem } from "../../lib/api";
 import { PacksDialog } from "../packs/PacksDialog";
 import { creditsText, songCredits } from "../packs/credits";
 import { type ExportSettings } from "../export/ExportOptions";
@@ -29,6 +29,7 @@ import { useLiveInput } from "./useLiveInput";
 import { useMidi } from "./useMidi";
 import { MidiButton, MidiDialog, targetLabel } from "./MidiDialog";
 import { SongButton, SongsDialog } from "./SongsDialog";
+import { PackCleanDialog } from "./PackCleanDialog";
 import { PianoRoll } from "./PianoRoll";
 import { StepGrid } from "./StepGrid";
 import { Timeline, type Brush } from "./Timeline";
@@ -123,6 +124,8 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
   const [jamDialog, setJamDialog] = useState(false);
   const [midiDialog, setMidiDialog] = useState(false);
   const [songsDialog, setSongsDialog] = useState(false);
+  /** Pack whose sounds are being picked for deleting. */
+  const [cleanPackId, setCleanPackId] = useState<string | null>(null);
   const [metronome, setMetronome] = useState(false);
   const [tail, setTail] = useState(true);
   const [exportOpen, setExportOpen] = useState(false);
@@ -229,6 +232,45 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
     try {
       setPacks(await api.packDelete(pack.id));
       onInfo(t("packs.deleted", { name: pack.name }));
+    } catch (e) {
+      onError(e);
+    }
+  };
+
+  /** Song sounds that play these items of a pack. */
+  const usersOf = (packId: string, itemIds: Set<string>) =>
+    song?.channels.filter((c) => usesPack(c, packId) && "itemId" in c.sound && itemIds.has(c.sound.itemId)).map((c) => c.name) ?? [];
+
+  /** Delete sounds of a pack (to the Recycle Bin), after saying which song sounds go silent. */
+  const deletePackItems = async (pack: PackInfo, ids: string[], label: string): Promise<boolean> => {
+    const users = usersOf(pack.id, new Set(ids));
+    const last = pack.items.filter((i) => !i.hidden && !ids.includes(i.id)).length === 0;
+    const msg = [
+      label,
+      last ? t("packs.items.lastOnes", { name: pack.name }) : "",
+      users.length ? t("packs.deleteUsed", { count: users.length, names: users.join(", ") }) : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    if (!(await ask(msg, { kind: "warning", title: t("app.title"), okLabel: t("items.delete"), cancelLabel: t("items.cancel") }))) return false;
+    try {
+      setPacks(await api.packDeleteItems(pack.id, ids));
+      onInfo(last ? t("packs.deleted", { name: pack.name }) : t("packs.items.deleted", { count: ids.length }));
+      return true;
+    } catch (e) {
+      onError(e);
+      return false;
+    }
+  };
+
+  const renamePackItem = async (pack: PackInfo, item: PackItem, name: string) => {
+    try {
+      setPacks(await api.packRenameItem(pack.id, item.id, name));
+      // Song sounds still called by the old name follow along (like renamed samples).
+      update((s) => ({
+        ...s,
+        channels: s.channels.map((c) => (usesPack(c, pack.id) && "itemId" in c.sound && c.sound.itemId === item.id && c.name === item.name ? { ...c, name } : c)),
+      }));
     } catch (e) {
       onError(e);
     }
@@ -705,10 +747,26 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
         onGetMore={() => setPacksOpen(true)}
         onPackRename={renamePack}
         onPackDelete={deletePack}
+        onPackItemRename={renamePackItem}
+        onPackItemDelete={(pk, it) => deletePackItems(pk, [it.id], t("packs.items.deleteConfirm", { name: it.name, pack: pk.name }))}
+        onPackClean={(pk) => setCleanPackId(pk.id)}
         roomName={guestLibrary ? jam.roomName : undefined}
       />
         }
       />
+      {cleanPackId && packs.some((p) => p.id === cleanPackId) && (() => {
+        const pk = packs.find((p) => p.id === cleanPackId)!;
+        const used = new Set(song?.channels.filter((c) => usesPack(c, pk.id) && "itemId" in c.sound).map((c) => (c.sound as { itemId: string }).itemId));
+        return (
+          <PackCleanDialog
+            pack={pk}
+            used={used}
+            onPreview={(s) => engine.preview(s).catch(onError)}
+            onDelete={(ids) => deletePackItems(pk, ids, t("packs.items.deleteManyConfirm", { count: ids.length, pack: pk.name }))}
+            onClose={() => setCleanPackId(null)}
+          />
+        );
+      })()}
       {packsOpen && (
         <PacksDialog
           packs={packs}

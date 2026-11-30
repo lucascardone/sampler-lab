@@ -204,6 +204,13 @@ Los **instrumentos** (ícono de piano) suenan naturales en todas las notas: usal
 
 Con el **⋯** de cada paquete lo renombrás o lo borrás (va a la papelera). Si tu canción usaba ese paquete, te avisa antes.
 
+**Quedarte solo con los sonidos que usás:**
+
+- Cada sonido de un paquete también tiene su **⋯**: **Renombrar** o **Borrar** (va a la papelera).
+- Para borrar varios de una vez: **⋯** del paquete → **Elegir sonidos para borrar…**. Marcá los que no querés (tocá ▶ para escucharlos; arriba podés buscar por nombre y **Marcar todos** o **Marcar los que se ven**) y tocá **Borrar**. Los que tu canción usa dicen **en tu canción**.
+- Si tu canción usaba alguno, te avisa antes: esos sonidos se quedan mudos. Si borrás todos, se borra el paquete entero.
+- Un archivo que comparte otro sonido del paquete (por ejemplo, una grabación que también usa un instrumento) no se borra, así lo que te queda sigue sonando.
+
 **Créditos**: si tu canción usa sonidos de paquetes, en **Exportar** aparece **Créditos (.txt)** con la lista de autores, lista para pegar en la descripción del tema.
 
 ¿Y SoundCloud, YouTube o Spotify? No se puede bajar de ahí: sus condiciones lo prohíben. Si el artista habilitó la descarga, bajá el archivo y abrilo; o grabá lo que suena en tu PC.

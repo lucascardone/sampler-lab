@@ -42,6 +42,15 @@ const session = {
 
 let song: unknown = null;
 
+// A downloaded pack, to review the library and "Elegir sonidos para borrar".
+const kit = ["Bombo seco", "Bombo 808 largo", "Caja con aro", "Palmas dobles", "Hi-hat cerrado", "Hi-hat abierto", "Shaker", "Pandereta", "Tom grave", "Crash"];
+let packs = [
+  {
+    version: 1, id: "bateria-acustica", name: "Batería acústica", author: "Ana", license: "CC0-1.0", origin: "catalog", installedAt: "", plan: 2, dir: "C:/packs/bateria-acustica",
+    items: kit.map((name, i) => ({ id: `k${i}`, name, kind: "oneshot", file: `k${i}.wav`, category: "drums" })),
+  },
+];
+
 function answer(cmd: string, args: Record<string, unknown>): unknown {
   switch (cmd) {
     case "song_load":
@@ -59,7 +68,12 @@ function answer(cmd: string, args: Record<string, unknown>): unknown {
     case "library_list":
       return [{ id: "demo", name: "Grabación del sábado", modified: Date.now() / 1000, samples: [{ id: "s1", name: "Riff de guitarra", isStem: false }, { id: "s2", name: "Voz", isStem: true }] }];
     case "packs_list":
-      return [];
+      return packs;
+    case "pack_delete_items": {
+      const ids = new Set(args.items as string[]);
+      packs = packs.map((p) => (p.id === args.id ? { ...p, items: p.items.filter((i) => !ids.has(i.id)) } : p)).filter((p) => p.items.length);
+      return packs;
+    }
     case "list_recordings":
       return [{ path: "C:/Música/rec1.wav", name: "Radio 21-11", seconds: 95, modified: Date.now() / 1000 }];
     case "recording_status":

@@ -997,3 +997,14 @@ li:hover .item-menu .icon-btn, li:focus-within .item-menu .icon-btn, .item-menu.
 .midi-bound-group li .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .midi-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 
+/* "Elegir sonidos para borrar" (PackCleanDialog) */
+.clean-tools { display: flex; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); }
+.clean-search { flex: 1; margin: 0; }
+.clean-list { list-style: none; margin: 0; padding: 0; height: min(46vh, 360px); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.clean-list li { display: flex; align-items: center; gap: var(--sp-2); padding: 2px var(--sp-2); border-radius: var(--r-sm); background: var(--surface-2); min-height: 32px; }
+.clean-list li.on { background: var(--danger-soft); }
+.clean-list .check { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--sp-2); cursor: pointer; }
+.clean-list .item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clean-used { font-size: var(--fs-xs); color: var(--accent); white-space: nowrap; }
+.clean-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-3); }
+
