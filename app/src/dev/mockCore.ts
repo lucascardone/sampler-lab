@@ -51,8 +51,73 @@ let packs = [
   },
 ];
 
+// ---- Mix: three fake tracks whose "files" are synthetic beats (WAV blobs), so the decks
+// really play in a headless browser. Tempo/offset match what mix_analyze reports.
+const MIX_TRACKS: Record<string, { bpm: number; offset: number; secs: number; root: number; key: { tonic: number; minor: boolean } }> = {
+  "C:/Musica/Atardecer.mp3": { bpm: 122, offset: 0.3, secs: 40, root: 110, key: { tonic: 9, minor: true } },
+  "C:/Musica/Ruta 40.mp3": { bpm: 124, offset: 0.1, secs: 40, root: 130.8, key: { tonic: 0, minor: false } },
+  "C:/Musica/Noche larga.flac": { bpm: 128, offset: 0.6, secs: 40, root: 92.5, key: { tonic: 6, minor: false } },
+};
+let mix: unknown = {
+  version: 1,
+  bpm: null,
+  tracks: Object.entries(MIX_TRACKS).map(([path], i) => ({ id: `t${i + 1}`, path, name: path.split("/").pop()!.replace(/\.[^.]+$/, ""), analyzed: false })),
+  transitions: {},
+  pads: [{ kind: "file", path: "C:/Musica/Atardecer.mp3", name: "Bocina" }, null, null, null, null, null, null, null],
+  nextId: 4,
+};
+const wavUrls = new Map<string, string>();
+function beatWav(path: string, factor: number): string {
+  const key = `${path}@${factor.toFixed(4)}`;
+  const hit = wavUrls.get(key);
+  if (hit) return hit;
+  const t = MIX_TRACKS[path] ?? { bpm: 120, offset: 0, secs: 20, root: 110, key: null };
+  const sr = 22050;
+  const n = Math.floor(t.secs * factor * sr);
+  const beat = (60 / t.bpm) * factor;
+  const data = new Int16Array(n);
+  for (let i = 0; i < n; i++) {
+    const s = i / sr;
+    const k = (s - t.offset * factor) / beat;
+    const inBeat = ((k % 1) + 1) % 1;
+    const tb = inBeat * beat;
+    const down = Math.floor(k) % 4 === 0;
+    let v = 0.12 * Math.sin(2 * Math.PI * t.root * s) + 0.06 * Math.sin(2 * Math.PI * t.root * 1.5 * s);
+    if (k >= 0) v += Math.sin(2 * Math.PI * 55 * tb) * Math.exp(-tb / (down ? 0.12 : 0.05)) * (down ? 0.8 : 0.4);
+    data[i] = Math.max(-1, Math.min(1, v)) * 32767;
+  }
+  const head = new DataView(new ArrayBuffer(44));
+  const str = (o: number, s: string) => [...s].forEach((c, j) => head.setUint8(o + j, c.charCodeAt(0)));
+  str(0, "RIFF"); head.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt ");
+  head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
+  head.setUint32(24, sr, true); head.setUint32(28, sr * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true);
+  str(36, "data"); head.setUint32(40, n * 2, true);
+  const url = URL.createObjectURL(new Blob([head.buffer, data.buffer], { type: "audio/wav" }));
+  wavUrls.set(key, url);
+  return url;
+}
+
 function answer(cmd: string, args: Record<string, unknown>): unknown {
   switch (cmd) {
+    case "mix_load":
+      return mix;
+    case "mix_save":
+      mix = args.mix;
+      return null;
+    case "mix_analyze": {
+      const t = MIX_TRACKS[args.path as string];
+      return t
+        ? { duration: t.secs, bpm: t.bpm, bpmAlternative: t.bpm / 2, bpmConfidence: 0.8, beatOffset: t.offset, grid: true, key: t.key, loudnessDb: -10 }
+        : { duration: 20, bpm: null, bpmAlternative: null, bpmConfidence: 0, beatOffset: 0, grid: false, key: null, loudnessDb: -12 };
+    }
+    case "mix_prepare":
+      return beatWav(args.path as string, args.factor as number);
+    case "mix_rec_begin":
+      return "C:/Música/Sampler Lab/Mix prueba.wav";
+    case "mix_rec_chunk":
+      return null;
+    case "mix_rec_end":
+      return "C:/Música/Sampler Lab/Mix prueba.wav";
     case "song_load":
       return song ?? (song = demoSong());
     case "song_save":

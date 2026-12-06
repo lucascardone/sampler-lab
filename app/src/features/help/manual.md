@@ -4,10 +4,11 @@
 
 Sampler Lab sirve para sacar pedacitos de canciones (samples) y armar música con ellos.
 
-Tiene dos pestañas, arriba a la izquierda:
+Tiene tres pestañas, arriba a la izquierda:
 
 - **Samples**: abrís o grabás audio, cortás las partes que te gustan, les ponés efectos y separás instrumentos.
 - **Estudio**: combinás esos samples con una batería y un sintetizador para hacer beats y canciones.
+- **Mix**: mezclás temas enteros uno detrás de otro, como un DJ, y tocás encima en vivo.
 
 Todo se guarda solo. Si cerrás la ventana, la app sigue en la bandeja de Windows (al lado del reloj); para salir de verdad: clic derecho en el ícono → Salir.
 
@@ -291,9 +292,70 @@ Por internet todo tarda un poco más: Reproducir puede arrancar un instante desp
 
 En modo **Patrón** se exporta el patrón; en modo **Canción**, el tema entero. **Con cola** deja sonar el final; **Largo exacto** corta justo, ideal para loops.
 
-## Ajustes: el color de la app
+## Mix: mezclar temas
+
+La pestaña **Mix** mezcla temas uno detrás de otro, como un DJ.
+
+**La forma fácil (como en Spotify):** agregá temas a la lista y tocá **Mezclar la lista** (arriba). La app arranca por el primero y pasa sola de uno al otro. Para empezar por otro tema, tocá el **▶** con su número en la lista (**Mezclar desde acá**). Mientras suena, la franja **Suena** te dice qué tema viene y en cuánto, con dos botones:
+
+- **Pasar ya**: empieza la transición al que sigue en el próximo compás.
+- **Saltar el siguiente**: el que seguía no suena; pasa al de después.
+
+**La forma a mano:** abajo de la franja hay dos **bandejas** (A y B), cada una con un tema, y en el medio el **crossfader** para pasar de una a la otra.
+
+1. **Agregá temas** a la **Lista de temas**: con **Agregar temas…** (cualquier archivo de audio), con **Desde la app** (tu canción del Estudio, tus grabaciones o tus samples) o arrastrando archivos a la ventana.
+2. La app **analiza** cada tema: su tempo (BPM), su tonalidad y dónde cae el **1** de cada compás. Tarda un segundo por tema.
+3. En cada fila, los botones **A** y **B** cargan ese tema en esa bandeja. La onda muestra una rayita en cada compás.
+4. **Reproducir** en una bandeja y después en la otra: si las dos están en **Sync**, la segunda entra pegada al mismo tiempo del compás que la primera.
+
+Las dos bandejas suenan al **Tempo de la mezcla** (arriba). Si no lo cambiás, es el del primer tema de la lista. Los temas sincronizados se estiran o se apuran para llegar a ese tempo sin cambiar de tono; al lado del nombre ves cuánto (por ejemplo **+3%**). Si pasa del 10 % se pone naranja (puede sonar un poco raro) y del 30 % rojo (va a sonar mal).
+
+Entre tema y tema de la lista ves si **combinan** sus tonalidades (verde), **más o menos** (amarillo) o **chocan** (rojo). Es una ayuda: a veces se equivoca.
+
+**Ordenar por tempo y tonalidad** acomoda la lista de más lento a más rápido, poniendo seguidos los que combinan. El menú **⋯** de cada tema tiene **Subir**, **Bajar**, **Sin sincronizar** y **Quitar de la lista** (el archivo no se borra).
+
+## Mix: los controles de cada bandeja
+
+- **Reproducir / Pausa**. Hacé clic en la onda para ir a ese lugar.
+- **Sync**: pone el tema al tempo de la mezcla y lo alinea con la otra bandeja.
+- **Loop 1, 2, 4 u 8**: repite esa cantidad de compases. **Soltar** deja seguir el tema.
+- **Volumen**.
+- **Filtro**: a la izquierda apaga los agudos (suena opaco), a la derecha apaga los graves (suena finito). Al medio no hace nada.
+- **Graves: sí / cortados**: saca el bombo y el bajo de ese tema, para que dos temas no se pisen.
+- **Más**: ecualizador (Graves, Medios, Agudos), **Eco**, y **Ritmo del tema** para arreglar lo que la app detectó mal:
+  - **Tempo**, **Mitad** y **Doble**: si el tema va a la mitad o al doble de lo que dice.
+  - **Mover el 1**: si los compases están corridos (**−1 tiempo / +1 tiempo**, o **un poquito** para ajustar fino).
+  - **Empujar** (**◂ Frenar / Apurar ▸**): si las bandejas se desfasan un poco mientras suenan.
+  - **Sin sincronizar**: para temas sin pulso fijo (bandas en vivo, ambient). Suenan a su tempo y entran con un fundido.
+
+## Mix: pasar de un tema al otro
+
+Podés mover el **crossfader** a mano, o usar sus botones **Todo A**, **Al medio** y **Todo B**.
+
+O tocá **Pasar a B** (o **Pasar a A**): la app hace la transición sola desde el próximo compás y vas viendo cómo se mueven los controles. Elegís:
+
+- **Estilo**: **Fundido**, **Cambio de graves** (el clásico de DJ), **Barrido de filtro**, **Eco y corte**, **Loop y salida** o **Corte seco**.
+- **Dura**: 1, 2, 4, 8, 16 o 32 compases.
+
+Si mientras pasa tocás cualquier control, o el botón **Tomar el control**, la transición se frena ahí y los controles quedan para vos. Cada tema de la lista guarda su transición hacia el siguiente: la cambiás con el botón que está debajo de su fila.
+
+## Mix: piloto automático
+
+**Mezclar la lista** prende el **Piloto automático** (arriba): la app carga el próximo tema de la lista en la bandeja libre, lo sincroniza y hace la transición sola cerca del final del que suena. También podés prenderlo o apagarlo con su botón mientras mezclás a mano. Podés tocar lo que quieras en el medio: el piloto te deja hacer y retoma en el próximo tema.
+
+## Mix: pads y grabar
+
+Los **Pads** de abajo a la derecha suenan encima de la mezcla. **Elegir** le pone a cada pad un archivo, un sample tuyo o un **patrón del Estudio**. Un toque y el sonido entra a tiempo con lo que suena: **Entra en** elige si espera al próximo **tiempo**, al próximo **compás**, o suena **ya**. Mientras un pad suena se ilumina, y **otro toque lo corta**. Los patrones se repiten hasta que los cortás. **Parar pads** corta todos juntos.
+
+**Grabar lo que toco** (arriba a la derecha) guarda todo lo que suena en el Mix (bandejas y pads) en un WAV, en tu carpeta de **Grabaciones**. Tocalo de nuevo para parar. **Parar todo** frena las dos bandejas y los pads.
+
+El Mix sigue sonando si te vas a otra pestaña. Si das play en el Estudio, el Mix se para (y al revés).
+
+## Ajustes: el color y el volumen de la app
 
 El botón **Ajustes** (arriba) abre los ajustes de la app en esta compu. En **Color de la app** elegí el color de los botones principales y de lo elegido: Naranja, Amarillo, Verde, Turquesa, Celeste, Violeta, Rosa, Rojo u **Otro color…** (cualquiera). Se ve al instante y queda guardado. Si elegís un color muy oscuro, la app lo aclara un poco para que se lea bien. **Volver al naranja** deja el de siempre.
+
+Para subir o bajar **solo Sampler Lab** (sin tocar el volumen de toda la compu), usá el **mezclador de volumen de Windows**: ahí la app aparece con su nombre y su ícono mientras está sonando. En **Ajustes → Volumen de la app**, el botón **Abrir el mezclador de Windows** te lleva directo. (Antes aparecía como "Microsoft Edge WebView2"; ahora se llama Sampler Lab.)
 
 ## Atajos de teclado
 

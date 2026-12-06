@@ -12,6 +12,7 @@ import { RecordButton } from "./features/recording/RecordButton";
 import { prettyName, RecordingsList } from "./features/recording/RecordingsList";
 import { useRecorder } from "./features/recording/useRecorder";
 import { StudioView, type StudioHandle } from "./features/studio/StudioView";
+import { MixView, type MixHandle } from "./features/mix/MixView";
 import { PhoneDialog } from "./features/remote/PhoneDialog";
 import { JamDialog } from "./features/jam/JamDialog";
 import { jamRoom } from "./features/jam/room";
@@ -39,7 +40,11 @@ export default function App() {
   const [dragOver, setDragOver] = useState(false);
   const viewRef = useRef<ViewHandle>(null);
   const studioRef = useRef<StudioHandle>(null);
-  const [tab, setTab] = useState<"samples" | "studio">("samples");
+  const [tab, setTab] = useState<"samples" | "studio" | "mix">("samples");
+  const mixRef = useRef<MixHandle>(null);
+  const tabNow = useRef(tab);
+  tabNow.current = tab;
+  const getSong = useCallback(() => studioRef.current?.getSong() ?? null, []);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [jamOpen, setJamOpen] = useState(false);
   const jam = useJam();
@@ -143,6 +148,11 @@ export default function App() {
       else if (p.type === "leave") setDragOver(false);
       else if (p.type === "drop") {
         setDragOver(false);
+        // On the Mix tab, dropped songs join the list.
+        if (tabNow.current === "mix") {
+          mixRef.current?.addFiles(p.paths);
+          return;
+        }
         const file = p.paths.find((f) => AUDIO_EXTENSIONS.includes(f.split(".").pop()?.toLowerCase() ?? ""));
         if (file) openPath(file);
         else if (p.paths.length) showError(t("errors.unsupportedFile"));
@@ -296,6 +306,9 @@ export default function App() {
           <button className={tab === "studio" ? "on" : ""} onClick={() => setTab("studio")}>
             {t("tabs.studio")}
           </button>
+          <button className={tab === "mix" ? "on" : ""} onClick={() => setTab("mix")}>
+            {t("tabs.mix")}
+          </button>
         </nav>
         <div className="spacer" />
         {busy && <span className="muted small">{t("status.working")}</span>}
@@ -305,24 +318,27 @@ export default function App() {
           level={recorder.level}
           onToggle={recorder.toggle}
         />
-        <button className="help-btn" onClick={() => setSettingsOpen(true)} title={t("settings.buttonHint")}>
-          <Icon name="settings" /> {t("settings.button")}
-        </button>
-        <button className="help-btn" onClick={() => setHelpOpen(true)} title={t("help.open")}>
-          <Icon name="help" /> {t("help.button")}
-        </button>
         <button className={`phone-btn ${jam.role !== "off" ? "on" : ""}`} onClick={() => setJamOpen(true)} title={t("jam.buttonHint")}>
           <Icon name="people" /> {jam.role !== "off" ? t("jam.buttonOn") : t("jam.button")}
         </button>
         <button className={`phone-btn ${remote ? "on" : ""}`} onClick={() => setPhoneOpen(true)} title={t("phone.buttonHint")}>
           <Icon name="phone" /> {remote ? t("phone.buttonOn") : t("phone.button")}
         </button>
+        {/* Quieter: things about the app, not about the music. */}
+        <span className="topbar-sep" aria-hidden="true" />
+        <button className="help-btn" onClick={() => setSettingsOpen(true)} title={t("settings.buttonHint")}>
+          <Icon name="settings" /> {t("settings.button")}
+        </button>
+        <button className="help-btn" onClick={() => setHelpOpen(true)} title={t("help.open")}>
+          <Icon name="help" /> {t("help.button")}
+        </button>
         {tab === "studio" && (
           <button className="export-btn" onClick={() => studioRef.current?.openExport()}>
             <Icon name="download" /> {t("studio.exportButton")}
           </button>
         )}
-        {tab === "samples" && (
+        {/* With nothing open, the empty screen already has a big "Abrir archivo". */}
+        {tab === "samples" && session && (
           <button onClick={pickFile} disabled={busy}>
             {session ? t("toolbar.open") : t("toolbar.openFirst")}
           </button>
@@ -339,6 +355,11 @@ export default function App() {
           onError={showError}
           onInfo={showInfo}
         />
+      </div>
+
+      {/* Also always mounted: the mix keeps playing on other tabs. */}
+      <div className="mix-host" hidden={tab !== "mix"}>
+        <MixView ref={mixRef} active={tab === "mix"} getSong={getSong} recordings={recorder.files} onError={showError} onInfo={showInfo} />
       </div>
 
       {tab !== "samples" ? null : !session ? (
@@ -418,7 +439,7 @@ export default function App() {
 
 
       {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
-      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} onError={showError} />}
       {jamOpen && <JamDialog onClose={() => setJamOpen(false)} onError={showError} />}
       {phoneOpen && <PhoneDialog info={remote} setInfo={setRemote} onClose={() => setPhoneOpen(false)} onError={showError} />}
 

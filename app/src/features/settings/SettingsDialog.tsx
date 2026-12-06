@@ -1,12 +1,13 @@
-// "Ajustes": things about this PC's app, not about a song. For now, the app's colour
-// (lib/theme.ts). Opened from the "Ajustes" button in the top bar.
+// "Ajustes": things about this PC's app, not about a song: the app's colour (lib/theme.ts)
+// and where to change only this app's volume (Windows' volume mixer, see mixer_name.rs). Opened from the "Ajustes" button in the top bar.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
+import { api } from "../../lib/api";
 import { ACCENTS, DEFAULT_ACCENT, accentVars, loadAccent, saveAccent } from "../../lib/theme";
 
-export function SettingsDialog({ onClose }: { onClose: () => void }) {
+export function SettingsDialog({ onClose, onError }: { onClose: () => void; onError: (e: unknown) => void }) {
   const { t } = useTranslation();
   const [accent, setAccent] = useState(loadAccent);
   const pick = (hex: string) => {
@@ -57,6 +58,11 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           {t("settings.colorReset")}
         </button>
       )}
+      <h3 className="settings-h">{t("settings.volume")}</h3>
+      <p className="muted small">{t("settings.volumeLead")}</p>
+      <button onClick={() => api.openVolumeMixer().catch(onError)}>
+        <Icon name="volume" /> {t("settings.volumeOpen")}
+      </button>
     </Dialog>
   );
 }

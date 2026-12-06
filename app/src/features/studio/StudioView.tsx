@@ -71,6 +71,8 @@ import { hushedChannels } from "../jam/hush";
 export interface StudioHandle {
   addSound: (sound: SoundRef, name: string) => void;
   openExport: () => void;
+  /** The song as it is now, null while it loads (the Mix uses its patterns as pads). */
+  getSong: () => Song | null;
 }
 
 interface Props {
@@ -406,7 +408,9 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
     [update, analyze, applyAnalysis],
   );
 
-  useImperativeHandle(ref, () => ({ addSound, openExport: () => setExportOpen(true) }), [addSound]);
+  const songRef = useRef(song);
+  songRef.current = song;
+  useImperativeHandle(ref, () => ({ addSound, openExport: () => setExportOpen(true), getSong: () => songRef.current }), [addSound]);
 
   /**
    * Put a sample on the timeline as an audio clip (at the start marker, on the first
@@ -838,6 +842,8 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
               {t("studio.modeSong")}
             </button>
           </span>
+          {/* Secondary controls wrap together as one block on narrow windows. */}
+          <span className="tb-group">
           <label className="tb-field" title={t("studio.swingHint")}>
             {t("studio.swing")}
             <input
@@ -853,9 +859,12 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
           </label>
           <IconButton icon="metronome" label={t("studio.metronome")} active={metronome} onClick={() => setMetronome((m) => !m)} />
           <MidiButton midi={midi} onClick={() => setMidiDialog(true)} />
+          </span>
           <div className="spacer" />
+          <span className="tb-group">
           <IconButton icon="undo" label={`${t("studio.undo")} (Ctrl+Z)`} onClick={undo} disabled={!canUndo} />
           <IconButton icon="redo" label={`${t("studio.redo")} (Ctrl+Y)`} onClick={redo} disabled={!canRedo} />
+          </span>
         </div>
 
         {/* ---- editor: steps or piano roll of the current pattern ---- */}
@@ -908,7 +917,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
                 title={rollChannel ? undefined : t("studio.rollHint")}
                 onClick={openRoll}
               >
-                <Icon name="piano" /> {rollChannel ? rollChannel.name : t("studio.viewRoll")}
+                <Icon name="piano" /> <span className="view-roll-name">{rollChannel ? t("studio.viewRollOf", { name: rollChannel.name }) : t("studio.viewRoll")}</span>
               </button>
             </div>
           </header>

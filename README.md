@@ -21,7 +21,8 @@ tema"*, pero nunca abrió un programa de música porque parecen tableros de avi�
 1. **Conseguí el audio:** arrastrá un archivo o grabá lo que está sonando en tu compu.
 2. **Cortá samples:** marcá la parte que te gusta, sumale efectos, separá la voz de la batería.
 3. **Armá el tema:** una grilla de pasos, un piano roll que te sugiere acordes y una línea de tiempo.
-4. **Sumá gente:** tocá desde el celu o con amigos, cada uno en su PC, aunque estén en otra casa.
+4. **Mezclá temas:** dos bandejas como un DJ, transiciones por compases y un piloto automático.
+5. **Sumá gente:** tocá desde el celu o con amigos, cada uno en su PC, aunque estén en otra casa.
 
 ## Lo que podés hacer
 
@@ -50,6 +51,17 @@ y transformaciones con un botón.
 - **Efectos no destructivos:** el original nunca se toca, así que todo se puede deshacer.
 - **~100 instrumentos y miles de sonidos libres** para bajar desde la app, todos con licencia
   y autor.
+
+### Mezclar temas como un DJ
+
+La pestaña **Mix** tiene dos bandejas y un crossfader. La app detecta el tempo, la tonalidad y
+dónde cae el "1" de cada tema, y los pone a tiempo con **Sync**. Con **Pasar a B** elegís cuántos
+compases dura la transición y el estilo (fundido, cambio de graves, barrido de filtro, eco, loop
+o corte), y la app mueve las perillas por vos. El **piloto automático** mezcla la lista entera
+solo. Encima tocás pads con tus samples o tus patrones del Estudio, y **Grabar lo que toco**
+guarda la sesión en un WAV.
+
+<img src="docs/img/mix.png" alt="Pestaña Mix: dos bandejas sincronizadas pasando de A a B con cambio de graves, lista de temas y pads" width="860">
 
 ### Tocar juntos
 

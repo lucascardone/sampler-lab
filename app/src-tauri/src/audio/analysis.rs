@@ -63,7 +63,7 @@ pub fn analyze(buf: &AudioBuffer) -> Analysis {
     }
 }
 
-fn mono(buf: &AudioBuffer) -> Vec<f32> {
+pub(crate) fn mono(buf: &AudioBuffer) -> Vec<f32> {
     let n = buf.num_frames();
     let ch = buf.num_channels().max(1) as f32;
     (0..n).map(|i| buf.channels.iter().map(|c| c[i]).sum::<f32>() / ch).collect()

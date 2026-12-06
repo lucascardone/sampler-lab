@@ -230,6 +230,18 @@ function exportPayload(path: string, audio: ExportAudio, format: WavFormat, chan
   return out;
 }
 
+/** What the Mix knows about a track (mix.rs `TrackAnalysis`). */
+export interface TrackAnalysis {
+  duration: number;
+  bpm: number | null;
+  bpmAlternative: number | null;
+  bpmConfidence: number;
+  beatOffset: number;
+  grid: boolean;
+  key: { tonic: number; minor: boolean } | null;
+  loudnessDb: number;
+}
+
 export interface Analysis {
   pitch: { midi: number; cents: number; hz: number; confidence: number } | null;
   key: { tonic: number; minor: boolean; confidence: number } | null;
@@ -359,6 +371,21 @@ export const api = {
   listRecordings: () => invoke<RecordingFile[]>("list_recordings"),
   setRecordingsDir: (dir: string) => invoke<RecordingStatus>("set_recordings_dir", { dir }),
   openRecordingsDir: () => invoke<void>("open_recordings_dir"),
+  // ---- Mix tab (mix.rs) ----
+  mixLoad: () => invoke<unknown>("mix_load"),
+  mixSave: (mix: unknown) => invoke<void>("mix_save", { mix }),
+  /** Tempo, key, beat grid and loudness of any audio file (cached). */
+  mixAnalyze: (path: string) => invoke<TrackAnalysis>("mix_analyze", { path }),
+  /** A cached WAV of `path` lasting `factor` × the original (stretched to the mix tempo). */
+  mixPrepare: (path: string, factor: number) => invoke<string>("mix_prepare", { path, factor }),
+  /** Where to render the Studio song so it can join the mix. */
+  mixSongPath: () => invoke<string>("mix_song_path"),
+  mixRecBegin: (sampleRate: number) => invoke<string>("mix_rec_begin", { sampleRate }),
+  /** Interleaved little-endian f32 stereo frames. */
+  mixRecChunk: (bytes: Uint8Array) => invoke<void>("mix_rec_chunk", bytes),
+  mixRecEnd: () => invoke<string>("mix_rec_end"),
+  /** Windows' per-app volume mixer, where the app has its own "Sampler Lab" slider. */
+  openVolumeMixer: () => invoke<void>("open_volume_mixer"),
   /** Renames the file; sessions that use it follow along. Returns the new list. */
   renameRecording: (path: string, name: string) => invoke<RecordingFile[]>("rename_recording", { path, name }),
   /** To the Recycle Bin. Returns the new list. */

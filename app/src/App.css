@@ -320,9 +320,11 @@ button.record.on .rec-dot { animation: pulse 1.2s ease-in-out infinite; }
 .transport-bar {
   display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0;
   padding: 6px var(--sp-2); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-lg);
-  overflow-x: auto;
+  /* Wraps to a second line on narrow windows instead of hiding controls behind a scrollbar. */
+  flex-wrap: wrap; row-gap: 6px;
 }
 .play-btn { min-width: 112px; justify-content: center; }
+.tb-group { display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: nowrap; }
 .tb-field { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); white-space: nowrap; }
 .tb-field input, .tb-field select { color: var(--text); }
 .tb-field input[type="range"] { width: 60px; }
@@ -790,7 +792,11 @@ button.record.on .rec-dot { animation: pulse 1.2s ease-in-out infinite; }
 .phone-warn { margin: 0; color: var(--accent); }
 
 /* manual */
-.help-btn { font-weight: 600; }
+/* Ajustes / Ayuda: labelled like the rest, but quieter (no frame until hovered). */
+.help-btn { border-color: transparent; background: none; color: var(--text-muted); }
+.help-btn:hover:not(:disabled) { color: var(--text); }
+.topbar-sep { width: 1px; height: 22px; background: var(--border-strong); }
+.view-roll-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dialog:has(.help) { width: min(960px, 94vw); height: min(680px, 88vh); display: flex; flex-direction: column; }
 .help { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px 1fr; gap: var(--sp-4); }
 .help-nav { overflow-y: auto; padding-right: var(--sp-2); border-right: 1px solid var(--border); }
@@ -1008,3 +1014,160 @@ li:hover .item-menu .icon-btn, li:focus-within .item-menu .icon-btn, .item-menu.
 .clean-used { font-size: var(--fs-xs); color: var(--accent); white-space: nowrap; }
 .clean-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-3); }
 
+
+/* ---- Mix tab (features/mix) ---------------------------------------------------
+   Two decks like a small DJ controller: A wears the accent (amber), B the info blue,
+   so a glance tells which side is which — on the decks, the crossfader and the list. */
+.mix-host { flex: 1; display: flex; min-height: 0; }
+.mix-host[hidden] { display: none; }
+.mix-view { flex: 1; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2); min-width: 0; min-height: 0; }
+.mix-bar {
+  display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; row-gap: 6px; flex-shrink: 0;
+  padding: 6px var(--sp-2); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-lg);
+}
+.mix-bar input[type="number"] { width: 70px; }
+.mix-bar .rec-on { border-color: var(--danger); color: var(--danger); background: var(--danger-soft); }
+
+.mix-decks { display: grid; grid-template-columns: minmax(0, 1fr) 236px minmax(0, 1fr); gap: var(--sp-2); flex-shrink: 0; }
+.mix-deck {
+  --deck: var(--accent);
+  display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0;
+  padding: var(--sp-2) var(--sp-3) var(--sp-3); background: var(--surface-1);
+  border: 1px solid var(--border); border-top: 3px solid color-mix(in srgb, var(--deck) 55%, var(--border)); border-radius: var(--r-lg);
+}
+/* Deck B re-tints everything "accent" inside it (sliders, toggles, focus) to its blue. */
+.mix-deck.deck-b { --deck: var(--info); --accent: var(--info); --accent-soft: color-mix(in srgb, var(--info) 16%, transparent); --accent-text: var(--bg); }
+.mix-deck.is-playing { border-top-color: var(--deck); }
+.mix-deck-head { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.deck-badge {
+  flex-shrink: 0; width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-md);
+  font-weight: 800; color: var(--bg); background: var(--deck);
+}
+.deck-title { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.deck-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-lg); }
+.deck-meta { display: flex; gap: var(--sp-1); flex-wrap: wrap; font-size: var(--fs-xs); margin-top: 2px; }
+.deck-time { white-space: nowrap; }
+.chip-info.stretch-noticeable { border-color: var(--accent); color: var(--accent); }
+.chip-info.stretch-bad { border-color: var(--danger); color: var(--danger); }
+.mix-deck-empty { margin: var(--sp-4) 0; text-align: center; }
+.mix-deck-status { margin: 0; }
+.error-text { color: var(--danger); }
+.mix-wave {
+  width: 100%; height: 72px; display: block; cursor: pointer;
+  background: var(--groove); border-radius: var(--r-md); box-shadow: inset 0 1px 3px var(--shade);
+}
+.mix-deck-row { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.mix-deck-knobs { display: flex; flex-direction: column; gap: 2px; }
+.deck-play { min-width: 118px; justify-content: center; }
+.mix-deck .deck-play.primary { background: var(--deck); border-color: var(--deck); color: var(--bg); }
+.mix-deck .toggle.active { background: color-mix(in srgb, var(--deck) 22%, transparent); border-color: var(--deck); color: var(--text); }
+.mix-deck .toggle.danger-toggle.active { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+.mix-more { width: 340px; }
+.mix-more-body { display: flex; flex-direction: column; gap: var(--sp-1); }
+.mix-more-body h4 { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); }
+.mix-more-body h4:first-child { margin-top: 0; }
+.mix-more-body p { margin: 0; }
+.mix-more-row { display: flex; align-items: center; gap: var(--sp-1); flex-wrap: wrap; }
+.mix-more-row .field-label { width: 84px; color: var(--text-muted); font-size: var(--fs-sm); }
+.mix-more-row input[type="number"] { width: 72px; }
+.mix-more-row button { padding: 4px var(--sp-2); font-size: var(--fs-sm); }
+
+/* centre: crossfader in a groove + "Pasar a…" */
+.mix-center {
+  display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2); justify-content: center;
+  padding: var(--sp-3); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-lg);
+}
+.xfader { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2); background: var(--groove); border-radius: var(--r-md); }
+.xfader input[type="range"] { flex: 1; }
+.xf-end { font-weight: 800; }
+.deck-a-ink { color: var(--accent); }
+.deck-b-ink { color: var(--info); }
+.xf-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-1); }
+.xf-quick button { justify-content: center; padding: 4px; font-size: var(--fs-sm); }
+.pass-btn { justify-content: center; padding: 10px; font-size: var(--fs-lg); }
+.transition-editor { display: flex; flex-direction: column; gap: var(--sp-1); }
+.transition-editor .picker-btn { width: 100%; justify-content: space-between; }
+.mix-transition-run { display: flex; flex-direction: column; gap: var(--sp-2); }
+.mix-transition-run .progress span { transition: none; }
+
+/* bottom: list + pads */
+.mix-bottom { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: var(--sp-2); }
+.mix-list .pane-head { flex-wrap: wrap; row-gap: 6px; overflow-x: visible; }
+.mix-empty { padding: var(--sp-5) var(--sp-4); text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
+.mix-empty p { margin: 0; max-width: 520px; }
+.mix-empty > p:first-child { font-size: var(--fs-lg); font-weight: 600; }
+.mix-tracks { list-style: none; margin: 0; padding: var(--sp-1) var(--sp-2); }
+.mix-track { display: flex; align-items: center; gap: var(--sp-2); padding: 4px var(--sp-2); border-radius: var(--r-md); }
+.mix-tracks li.on-deck .mix-track { background: var(--surface-2); }
+.mix-tracks li.deck-a .mix-track { box-shadow: inset 3px 0 0 var(--accent); }
+.mix-tracks li.deck-b .mix-track { box-shadow: inset 3px 0 0 var(--info); }
+.mix-track-n { width: 20px; text-align: right; font-size: var(--fs-sm); }
+.mix-track-name { flex: 1 1 auto; min-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.mix-track-info { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-tag { font-size: var(--fs-xs); font-weight: 700; padding: 1px 6px; border-radius: 999px; }
+.deck-tag.deck-a { background: var(--accent-soft); color: var(--accent); }
+.deck-tag.deck-b { background: color-mix(in srgb, var(--info) 18%, transparent); color: var(--info); }
+.deck-load { width: 30px; height: 28px; padding: 0; justify-content: center; font-weight: 800; }
+.mix-join { display: flex; align-items: center; gap: var(--sp-2); padding: 2px var(--sp-2) 2px 36px; font-size: var(--fs-sm); }
+.mix-join-btn .picker-btn { min-height: 26px; padding: 2px var(--sp-2); font-size: var(--fs-sm); color: var(--text-muted); border-style: dashed; }
+.compat { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); white-space: nowrap; }
+.compat i { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+.compat-good i { background: var(--success); }
+.compat-ok i { background: var(--accent); }
+.compat-clash i { background: var(--danger); }
+.menu-list { display: flex; flex-direction: column; gap: 2px; min-width: 220px; max-height: 360px; overflow-y: auto; }
+.menu-list button { justify-content: flex-start; border-color: transparent; background: none; text-align: left; }
+.menu-list button:hover:not(:disabled) { background: var(--surface-3); }
+.menu-list button.danger { color: var(--danger); }
+.menu-list h4 { margin: var(--sp-2) var(--sp-2) 2px; font-size: var(--fs-xs); color: var(--text-muted); font-weight: 600; }
+.menu-list p { margin: 0 var(--sp-2); }
+
+.mix-pads .pads-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); padding: var(--sp-2); }
+.mix-pad { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mix-pad .pad-hit {
+  width: 100%; height: 58px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 2px;
+  padding: 6px var(--sp-2); border-radius: var(--r-md); background: var(--surface-3); border: 1px solid var(--border-strong);
+  text-align: left; overflow: hidden;
+}
+.mix-pad .pad-hit span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; font-size: var(--fs-sm); font-weight: 600; }
+.mix-pad .pad-hit:active { background: var(--accent); color: var(--accent-text); }
+.mix-pad.pad-empty .pad-hit { background: transparent; border-style: dashed; justify-content: center; align-items: center; }
+.mix-pad.looping .pad-hit { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 12px var(--accent-soft); }
+.pad-choose, .pad-choose .picker-btn { width: 100%; }
+.pad-choose .picker-btn { justify-content: center; min-height: 26px; padding: 2px; font-size: var(--fs-xs); }
+.pad-choose .picker-btn > svg:last-child { display: none; } /* no room for the chevron */
+.pads-hint { margin: 0 var(--sp-2) var(--sp-2); }
+
+@media (max-width: 1100px) {
+  .mix-decks { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .mix-center { grid-column: 1 / -1; grid-row: 2; flex-direction: row; flex-wrap: wrap; }
+  .mix-center .xfader { flex: 1 1 260px; }
+  /* Short/narrow windows: the whole tab scrolls instead of squeezing the list to nothing. */
+  .mix-view { overflow-y: auto; }
+  .mix-bottom { flex: none; grid-template-columns: 1fr; }
+  .mix-bottom > .pane { min-height: 300px; }
+}
+@media (max-height: 820px) and (min-width: 1101px) {
+  .mix-view { overflow-y: auto; }
+  .mix-bottom { flex: 1 0 300px; }
+}
+
+/* Mix, the easy way: "Mezclar la lista", the "Ahora suena" strip, ▶ per track, sounding pads. */
+.mix-bar .mix-go { padding-inline: var(--sp-4); }
+.now-playing {
+  display: flex; align-items: center; gap: var(--sp-3); flex-shrink: 0;
+  padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 70%); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+.now-playing > svg { color: var(--accent); flex-shrink: 0; }
+.now-text { display: flex; flex-direction: column; min-width: 0; }
+.now-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mix-track-play {
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  width: 42px; height: 28px; padding: 0; color: var(--text-muted);
+}
+.mix-track-play svg { color: var(--accent); }
+.mix-track-play:hover:not(:disabled) { border-color: var(--accent); color: var(--text); }
+.mix-pad.sounding .pad-hit { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--surface-3)); }
+.mix-pads .pane-head { flex-wrap: wrap; row-gap: 6px; overflow-x: visible; }
+.mix-deck .toggle.danger-toggle.active { background: color-mix(in srgb, var(--danger) 10%, var(--surface-1)); }

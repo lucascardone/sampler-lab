@@ -7,6 +7,8 @@ mod jam;
 mod jam_net;
 mod library;
 mod midi;
+mod mix;
+mod mixer_name;
 mod online;
 mod packs;
 mod remote;
@@ -34,8 +36,12 @@ pub fn run() {
         .manage(midi::MidiState::default())
         .manage(remote::RemoteState::default())
         .manage(jam::JamState::default())
+        .manage(mix::MixState::default())
         .setup(|app| {
             capture::setup_tray(app.handle())?;
+            // Show up as "Sampler Lab" (not "Microsoft Edge WebView2") in Windows' volume mixer.
+            let name = app.config().product_name.clone().unwrap_or_else(|| "Sampler Lab".into());
+            mixer_name::start(name);
             Ok(())
         })
         // Closing the window keeps the app in the tray (so recording keeps working).
@@ -112,6 +118,15 @@ pub fn run() {
             studio::export_song,
             studio::save_file,
             midi::midi_sync,
+            mixer_name::open_volume_mixer,
+            mix::mix_load,
+            mix::mix_save,
+            mix::mix_analyze,
+            mix::mix_prepare,
+            mix::mix_song_path,
+            mix::mix_rec_begin,
+            mix::mix_rec_chunk,
+            mix::mix_rec_end,
             remote::remote_start,
             remote::remote_stop,
             remote::remote_status,
@@ -136,6 +151,7 @@ pub fn run() {
                 remote::shutdown(app);
                 jam::shutdown(app);
                 capture::shutdown(app);
+                mix::shutdown(app);
                 engine::shutdown(app);
             }
         });
