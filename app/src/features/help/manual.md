@@ -190,7 +190,7 @@ Elegí un sonido y en el inspector, sección **Efectos**.
 
 Lo básico, siempre a la vista:
 
-- **Ecualizador**: una curva con tres puntos, **Graves**, **Medios** y **Agudos**. Arrastrá un punto para arriba para subir esa zona o para abajo para sacarla; la línea muestra cómo queda el sonido. Atrás, mientras suena (o cuando tocás **Escuchar**), se ve el sonido moviéndose: así ves dónde tiene fuerza y qué estás sacando. **Doble clic** en un punto lo vuelve a 0 y **Dejar plano** vuelve los tres. También podés elegir un punto con **Tab** y moverlo con las flechas.
+- **Ecualizador**: una curva con tres puntos, **Graves**, **Medios** y **Agudos**. Arrastrá para arriba o para abajo sobre la zona que querés cambiar (no hace falta agarrar justo el punto): para arriba la subís, para abajo la sacás, y la línea muestra cómo queda el sonido. Abajo de cada punto ves cuánto la cambiaste. Con **Shift** apretado se mueve más despacio, para ajustar fino. Atrás, mientras suena (o cuando tocás **Escuchar**), se ve el sonido moviéndose: así ves dónde tiene fuerza y qué estás sacando. **Doble clic** en un punto lo vuelve a 0 y **Dejar plano** vuelve los tres. También podés elegir un punto con **Tab** y moverlo con las flechas.
 - **Compresión**: empareja el volumen.
 - **Reverb** y **Delay**: cuánto ambiente y eco le das. El delay va al tempo.
 

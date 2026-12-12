@@ -647,7 +647,7 @@
     "high": "Agudos",
     "dbHint": "Subí o bajá esa zona de frecuencias.",
     "eq": "Ecualizador",
-    "eqHint": "Arrastrá los puntos para subir o sacar graves, medios y agudos. Doble clic en un punto: vuelve a 0.",
+    "eqHint": "Arrastrá hacia arriba o abajo sobre la zona que quieras cambiar. Doble clic en un punto lo vuelve a 0.",
     "eqFlat": "Dejar plano",
     "eqFlatHint": "Vuelve graves, medios y agudos a 0 dB.",
     "eqSilent": "Dale play o tocá «Escuchar» para ver el sonido acá",
