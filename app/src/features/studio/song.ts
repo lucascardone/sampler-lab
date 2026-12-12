@@ -737,6 +737,94 @@ export function stepsToNotes(song: Song, patternId: string, channelId: string): 
 }
 
 // ---------------------------------------------------------------------------
+// Bar clipboard (step grid: copy / paste / clear one bar of every sound)
+// ---------------------------------------------------------------------------
+
+/** One bar of a pattern, every sound of it: steps or notes (note times from the bar start). */
+export interface BarClip {
+  rows: Record<string, number[]>;
+  notes: Record<string, Note[]>;
+}
+
+export const barCount = (p: Pattern) => Math.max(1, Math.round(p.steps / STEPS_PER_BAR));
+
+/** Copy bar `bar` (from 0) of a pattern: each sound's steps, or its notes cut at the bar's end. */
+export function copyBar(p: Pattern, bar: number): BarClip {
+  const s0 = bar * STEPS_PER_BAR;
+  const s1 = s0 + STEPS_PER_BAR;
+  const clip: BarClip = { rows: {}, notes: {} };
+  for (const ch of p.channels) {
+    const own = channelNotes(p, ch);
+    if (own.length) {
+      clip.notes[ch] = own
+        .filter((n) => n.start >= s0 && n.start < s1)
+        .map((n) => ({ ...n, start: n.start - s0, length: Math.min(n.length, s1 - n.start) }));
+    } else {
+      clip.rows[ch] = Array.from({ length: STEPS_PER_BAR }, (_, i) => p.rows[ch]?.[s0 + i] ?? 0);
+    }
+  }
+  return clip;
+}
+
+/** An empty bar for every sound of the pattern: pasting it clears that bar. */
+export function emptyBar(p: Pattern): BarClip {
+  return { rows: Object.fromEntries(p.channels.map((ch) => [ch, Array(STEPS_PER_BAR).fill(0)])), notes: {} };
+}
+
+/**
+ * Put a copied bar over bar `bar` of a pattern. Each sound in the clip gets exactly what was
+ * copied there (its old content in that bar goes); sounds not in the clip are left alone.
+ * Steps pasted onto a sound that uses the piano roll here become notes at its root note,
+ * and notes pasted onto a steps sound switch it to notes (its other steps kept as notes).
+ */
+export function pasteBar(song: Song, patternId: string, bar: number, clip: BarClip): Song {
+  const p0 = song.patterns.find((p) => p.id === patternId);
+  if (!p0 || bar < 0 || bar >= barCount(p0)) return song;
+  const s0 = bar * STEPS_PER_BAR;
+  const s1 = s0 + STEPS_PER_BAR;
+  let out = song;
+  for (const id of new Set([...Object.keys(clip.rows), ...Object.keys(clip.notes)])) {
+    const ch = song.channels.find((c) => c.id === id);
+    if (!ch) continue;
+    const p = out.patterns.find((x) => x.id === patternId)!;
+    const clipNotes = clip.notes[id];
+    if (clipNotes || channelNotes(p, id).length) {
+      const add = clipNotes ?? (clip.rows[id] ?? []).flatMap((v, i) => (v > 0 ? [{ start: i, length: 1, pitch: ch.rootNote, velocity: v }] : []));
+      const keep = displayNotes(p, ch)
+        .filter((n) => n.start < s0 || n.start >= s1)
+        .map((n) => (n.start < s0 && n.start + n.length > s0 ? { ...n, length: s0 - n.start } : n));
+      out = setNotes(out, patternId, id, [...keep, ...add.map((n) => ({ ...n, start: n.start + s0 }))]);
+    } else {
+      const src = clip.rows[id];
+      out = {
+        ...out,
+        patterns: out.patterns.map((x) => {
+          if (x.id !== patternId) return x;
+          const row = Array.from({ length: x.steps }, (_, i) => (i >= s0 && i < s1 ? Math.max(0, Math.min(1, src[i - s0] ?? 0)) : (x.rows[id]?.[i] ?? 0)));
+          return { ...x, rows: { ...x.rows, [id]: row }, channels: listed(out, x, id) };
+        }),
+      };
+    }
+  }
+  return out;
+}
+
+/** Make every bar of the pattern a copy of bar `bar`. */
+export function repeatBar(song: Song, patternId: string, bar: number): Song {
+  const p = song.patterns.find((x) => x.id === patternId);
+  if (!p || bar < 0 || bar >= barCount(p)) return song;
+  const clip = copyBar(p, bar);
+  let out = song;
+  for (let b = 0; b < barCount(p); b++) if (b !== bar) out = pasteBar(out, patternId, b, clip);
+  return out;
+}
+
+/** True if the bar has nothing in it for any sound. */
+export function barEmpty(clip: BarClip): boolean {
+  return Object.values(clip.rows).every((r) => r.every((v) => v === 0)) && Object.values(clip.notes).every((n) => n.length === 0);
+}
+
+// ---------------------------------------------------------------------------
 // Timeline
 // ---------------------------------------------------------------------------
 

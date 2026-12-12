@@ -1,7 +1,7 @@
 // The step sequencer (channel rack): one compact row per channel — name, mute, solo,
 // volume (in this pattern) — and one cell per 16th note. Everything else about a channel lives in the
 // inspector (select the channel by clicking its name).
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../ui/Icon";
 import { Picker } from "../../ui/Picker";
@@ -11,6 +11,12 @@ import {
   DEFAULT_MIX,
   STEPS_PER_BAR,
   addChannelTo,
+  barCount,
+  barEmpty,
+  copyBar,
+  emptyBar,
+  pasteBar,
+  repeatBar,
   channelsNotIn,
   patternChannels,
   STEPS_PER_BEAT,
@@ -20,6 +26,7 @@ import {
   setStep,
   stepVelocity,
   updateChannel,
+  type BarClip,
   type Channel,
   type Pattern,
   type Song,
@@ -32,7 +39,12 @@ const CELL = 22;
 const GAP = 3;
 const BAR_GAP = 6;
 
+/** The copied bar: module-level so it survives switching patterns (paste into another one). */
+let barClip: BarClip | null = null;
+
 interface Props {
+  /** The studio is the visible tab (keyboard shortcuts only then). */
+  active: boolean;
   song: Song;
   pattern: Pattern;
   /** Step of this pattern that's sounding, or null. */
@@ -52,7 +64,7 @@ interface Props {
 /** Width of the steps area, so a channel's mini piano roll lines up with the steps. */
 const stepsWidth = (steps: number) => steps * (CELL + GAP) - GAP + Math.max(0, steps / STEPS_PER_BAR - 1) * BAR_GAP;
 
-export function StepGrid({ song, pattern, playStep, update, status, selectedId, onSelect, onOpenRoll, marks, hushed }: Props) {
+export function StepGrid({ active, song, pattern, playStep, update, status, selectedId, onSelect, onOpenRoll, marks, hushed }: Props) {
   const { t } = useTranslation();
   // Paint stroke: the value being painted, applied to every cell the pointer enters.
   const stroke = useRef<{ value: number; key: string } | null>(null);
@@ -62,6 +74,50 @@ export function StepGrid({ song, pattern, playStep, update, status, selectedId, 
     window.addEventListener("pointerup", end);
     return () => window.removeEventListener("pointerup", end);
   }, []);
+
+  // The picked bar (ruler number clicked): copy / paste / repeat / clear act on it.
+  const [picked, setPicked] = useState<{ pid: string; bar: number } | null>(null);
+  const bar = picked && picked.pid === pattern.id && picked.bar < barCount(pattern) ? picked.bar : null;
+  const [, setClipTick] = useState(0);
+  const pickBar = (b: number | null) => setPicked(b === null ? null : { pid: pattern.id, bar: b });
+
+  const copy = () => {
+    if (bar === null) return;
+    barClip = copyBar(pattern, bar);
+    setClipTick((n) => n + 1);
+  };
+  const paste = () => {
+    if (bar === null || !barClip) return;
+    const clip = barClip;
+    update((s) => pasteBar(s, pattern.id, bar, clip));
+  };
+  const repeat = () => bar !== null && update((s) => repeatBar(s, pattern.id, bar));
+  const clear = () => bar !== null && update((s) => pasteBar(s, pattern.id, bar, emptyBar(pattern)));
+
+  // Shortcuts while a bar is picked (capture phase, before the studio's own keys).
+  const keys = useRef({ copy, paste, clear, pickBar });
+  keys.current = { copy, paste, clear, pickBar };
+  useEffect(() => {
+    if (!active || bar === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      if (mod && k === "c") keys.current.copy();
+      else if (mod && k === "v") keys.current.paste();
+      else if (mod && k === "x") {
+        keys.current.copy();
+        keys.current.clear();
+      } else if (!mod && (e.key === "Delete" || e.key === "Backspace")) keys.current.clear();
+      else if (e.key === "Escape") keys.current.pickBar(null);
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [active, bar]);
 
   const paint = (ch: string, step: number, value: number, key: string) =>
     update((s) => setStep(s, pattern.id, ch, step, value), key);
@@ -91,6 +147,7 @@ export function StepGrid({ song, pattern, playStep, update, status, selectedId, 
       Math.floor(i / STEPS_PER_BEAT) % 2 ? "odd-beat" : "",
       i % STEPS_PER_BAR === 0 && i > 0 ? "bar-start" : "",
       playStep === i ? "now" : "",
+      bar !== null && Math.floor(i / STEPS_PER_BAR) === bar ? "in-bar" : "",
     ].join(" ");
 
   // Each pattern shows its own sounds; the others can be brought in.
@@ -102,10 +159,21 @@ export function StepGrid({ song, pattern, playStep, update, status, selectedId, 
       <div className="grid-row ruler" aria-hidden="true">
         <div className="ch-info" />
         <div className="steps">
-          {steps.map((i) => (
-            <span key={i} className={cellClass(i) + " ruler-cell"}>
-              {i % STEPS_PER_BAR === 0 ? <b>{i / STEPS_PER_BAR + 1}</b> : i % STEPS_PER_BEAT === 0 ? (i % STEPS_PER_BAR) / STEPS_PER_BEAT + 1 : ""}
-            </span>
+          {Array.from({ length: barCount(pattern) }, (_, b) => (
+            <button
+              key={b}
+              className={`ruler-bar ${bar === b ? "picked" : ""}`}
+              aria-pressed={bar === b}
+              aria-label={t("studio.barSel.pick", { n: b + 1 })}
+              title={t("studio.barSel.pickHint")}
+              onClick={() => pickBar(bar === b ? null : b)}
+            >
+              {steps.slice(b * STEPS_PER_BAR, (b + 1) * STEPS_PER_BAR).map((i) => (
+                <span key={i} className={cellClass(i) + " ruler-cell"}>
+                  {i % STEPS_PER_BAR === 0 ? <b>{i / STEPS_PER_BAR + 1}</b> : i % STEPS_PER_BEAT === 0 ? (i % STEPS_PER_BAR) / STEPS_PER_BEAT + 1 : ""}
+                </span>
+              ))}
+            </button>
           ))}
         </div>
       </div>
@@ -198,6 +266,31 @@ export function StepGrid({ song, pattern, playStep, update, status, selectedId, 
           </div>
         );
       })}
+      {shown.length > 0 &&
+        (bar !== null ? (
+          <div className="tl-selbar sg-selbar" role="group" aria-label={t("studio.barSel.picked", { n: bar + 1 })}>
+            <strong>{t("studio.barSel.picked", { n: bar + 1 })}</strong>
+            <button onClick={copy} title={t("studio.barSel.copyHint")}>
+              <Icon name="copy" /> {t("studio.barSel.copy")}
+            </button>
+            <button onClick={paste} disabled={!barClip} title={barClip ? t("studio.barSel.pasteHint") : t("studio.barSel.pasteNone")}>
+              <Icon name="paste" /> {t("studio.barSel.paste")}
+            </button>
+            {barCount(pattern) > 1 && (
+              <button onClick={repeat} title={t("studio.barSel.repeatHint")}>
+                <Icon name="repeat" /> {t("studio.barSel.repeat")}
+              </button>
+            )}
+            <button className="danger" onClick={clear} disabled={barEmpty(copyBar(pattern, bar))} title={t("studio.barSel.clearHint")}>
+              <Icon name="trash" /> {t("studio.barSel.clear")}
+            </button>
+            <button className="link" onClick={() => pickBar(null)}>
+              {t("studio.barSel.unpick")}
+            </button>
+          </div>
+        ) : (
+          <p className="muted small sg-hint">{t("studio.barSel.hint")}</p>
+        ))}
       {missing.length > 0 && (
         <div className="bring-row">
           <Picker
