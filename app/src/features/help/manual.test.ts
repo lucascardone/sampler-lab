@@ -38,6 +38,12 @@ describe("manual", () => {
     for (const word of ["Elegir todas", "Copiar", "Pegar", "Duplicar", "Fuerza", "Borrar", "Quitar selección", "Ctrl+clic"]) expect(sec!.body).toContain(word);
   });
 
+  it("explains bar copy and the EQ curve with the words the UI shows", () => {
+    const sec = (title: string) => parseManual(md)[0].sections.find((s) => s.title === title)!.body;
+    for (const word of ["Copiar", "Pegar", "Repetir en todo el patrón", "Vaciar", "Quitar selección"]) expect(sec("Hacer un beat")).toContain(word);
+    for (const word of ["Ecualizador", "Graves", "Medios", "Agudos", "Dejar plano", "Escuchar"]) expect(sec("Efectos y mezcla")).toContain(word);
+  });
+
   it("explains playing from different homes with the words the UI shows", () => {
     const home = parseManual(md)[0].sections.find((s) => s.title === "Tocar desde distintas casas");
     expect(home).toBeDefined();

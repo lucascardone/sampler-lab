@@ -1022,3 +1022,43 @@ li:hover .item-menu .icon-btn, li:focus-within .item-menu .icon-btn, .item-menu.
 .clean-used { font-size: var(--fs-xs); color: var(--accent); white-space: nowrap; }
 .clean-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-3); }
 
+
+/* Step grid: ruler bars are buttons (pick a bar to copy / paste / repeat / clear it). */
+.ruler-bar {
+  display: flex; gap: 3px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; min-height: 24px; align-items: stretch;
+}
+.ruler-bar + .ruler-bar { margin-left: 6px; }
+.ruler-bar .ruler-cell { height: 24px; line-height: 24px; cursor: pointer; }
+.ruler-bar .step.bar-start { margin-left: 0; }
+.ruler-bar:hover:not(:disabled) { background: var(--surface-3); border: 0; }
+.ruler-bar.picked { background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.ruler-bar.picked .ruler-cell b { color: var(--accent); }
+.step.in-bar:not(.ruler-cell) { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+.sg-selbar { margin-top: var(--sp-2); border: 1px solid var(--accent); border-radius: var(--r-md); position: sticky; left: var(--sp-2); bottom: 0; z-index: 2; width: max-content; background: color-mix(in srgb, var(--accent) 14%, var(--surface-1)); }
+.sg-selbar .icon-svg { vertical-align: -3px; }
+.sg-hint { margin: var(--sp-2) 0 0; padding: 2px var(--sp-1); position: sticky; left: var(--sp-1); bottom: 0; z-index: 2; width: max-content; background: var(--surface-1); border-radius: var(--r-sm); }
+
+/* "Ecualizador que se ve": curve + draggable points over the live spectrum (EqCurve.tsx). */
+.eq-curve { display: flex; flex-direction: column; gap: var(--sp-1); margin-bottom: var(--sp-2); }
+.eq-head { display: flex; align-items: center; justify-content: space-between; min-height: 24px; font-size: var(--fs-sm); color: var(--text-muted); }
+.eq-box {
+  position: relative; width: 100%; border-radius: var(--r-md); overflow: hidden;
+  background: var(--surface-2); border: 1px solid var(--border); --spec: rgba(120, 190, 255, 0.28);
+}
+.eq-box canvas, .eq-box svg { position: absolute; inset: 0; display: block; }
+.eq-box svg { touch-action: none; }
+.eq-grid { stroke: var(--border); stroke-width: 1; }
+.eq-zero { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.6; }
+.eq-area { fill: var(--accent-soft); }
+.eq-line { fill: none; stroke: var(--accent); stroke-width: 2; }
+.eq-handle { cursor: ns-resize; outline: none; }
+.eq-hit { fill: transparent; }
+.eq-dot { fill: var(--surface-1); stroke: var(--accent); stroke-width: 2.5; transition: r 0.1s; }
+.eq-handle.moved .eq-dot { fill: var(--accent); }
+.eq-handle:hover .eq-dot, .eq-handle.active .eq-dot { r: 9; }
+.eq-handle:focus-visible .eq-dot { stroke: var(--text); stroke-width: 3; }
+.eq-label { fill: var(--text); font-size: 11px; font-weight: 600; pointer-events: none; paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; }
+.eq-silent {
+  position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; pointer-events: none;
+  font-size: var(--fs-xs); color: var(--text-muted);
+}

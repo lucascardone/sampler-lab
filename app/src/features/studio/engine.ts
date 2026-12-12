@@ -288,6 +288,10 @@ export class StudioEngine {
   status(sound: SoundRef): SoundStatus {
     return this.soundStatus.get(soundId(sound)) ?? { state: "loading" };
   }
+  /** Live spectrum of a channel after its EQ, in a pattern (null = its audio clips). */
+  analyser(channelId: string, scope: string | null): AnalyserNode | undefined {
+    return this.mixer.analyser(channelId, scope);
+  }
   /** Status of a channel's sound as it plays in the song (stretched if warped). */
   channelStatus(ch: Channel): SoundStatus {
     const latest = this.queued ?? this.song;

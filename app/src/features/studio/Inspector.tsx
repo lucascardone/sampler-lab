@@ -34,6 +34,7 @@ import { Slider } from "../../ui/Slider";
 import { Picker } from "../../ui/Picker";
 import { Segmented } from "../../ui/Segmented";
 import { RootNotePicker } from "./NotePickers";
+import { EqCurve } from "./EqCurve";
 
 export type Selection = { kind: "channel"; id: string } | { kind: "clip"; id: string } | null;
 
@@ -63,7 +64,6 @@ function Section({ title, children, aside }: { title: string; children: ReactNod
 
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
-const db = (v: number) => `${v > 0 ? "+" : ""}${v} dB`;
 
 /** "1 compás", "2 tiempos", "3/16". */
 export function useStepsLabel() {
@@ -95,6 +95,8 @@ interface ChannelProps {
   onDetectRoot?: () => void;
   onClearPattern: () => void;
   onRemove: () => void;
+  /** Live spectrum after the channel's EQ in a mix scope (the EQ curve draws it). */
+  analyser?: (channelId: string, scope: MixScope) => AnalyserNode | undefined;
 }
 
 function ChannelPanel(p: ChannelProps) {
@@ -288,9 +290,11 @@ function ChannelPanel(p: ChannelProps) {
         }
       >
         <FxPresetPicker song={song} ch={ch} fx={fx} onError={p.onError} />
-        <Slider label={t("fx.low")} value={ch.fx.low} min={-12} max={12} step={0.5} reset={0} format={db} hint={t("fx.dbHint")} onChange={(v) => fx({ low: v }, "low")} />
-        <Slider label={t("fx.mid")} value={ch.fx.mid} min={-12} max={12} step={0.5} reset={0} format={db} onChange={(v) => fx({ mid: v }, "mid")} />
-        <Slider label={t("fx.high")} value={ch.fx.high} min={-12} max={12} step={0.5} reset={0} format={db} onChange={(v) => fx({ high: v }, "high")} />
+        <EqCurve
+          gains={{ low: ch.fx.low, mid: ch.fx.mid, high: ch.fx.high }}
+          onChange={(patch, stroke) => fx(patch, stroke)}
+          analyser={() => p.analyser?.(ch.id, scope)}
+        />
         <Slider label={t("fx.comp")} value={ch.fx.comp} min={0} max={1} step={0.01} reset={0} format={pct} hint={t("fx.compHint")} onChange={(v) => fx({ comp: v }, "comp")} />
         <Slider label={t("fx.reverb")} value={ch.fx.reverb} min={0} max={1} step={0.01} reset={0} format={pct} hint={t("fx.reverbHint")} onChange={(v) => fx({ reverb: v }, "rev")} />
         <Slider label={t("fx.delay")} value={ch.fx.delay} min={0} max={1} step={0.01} reset={0} format={pct} hint={t("fx.delayHint")} onChange={(v) => fx({ delay: v }, "dly")} />

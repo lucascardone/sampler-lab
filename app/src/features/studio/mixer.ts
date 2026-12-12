@@ -54,6 +54,8 @@ export interface Strip {
   mod: ModFx | null;
   modType: string;
   width: WidthBlock | null;
+  /** Live spectrum after the EQ (Inspector's EQ curve); made on first look, live only. */
+  tap: AnalyserNode | null;
 }
 
 /** Every node of a strip, optional blocks included. */
@@ -62,6 +64,7 @@ function stripNodes(s: Strip): AudioNode[] {
   if (s.drive) out.push(s.drive.shaper, s.drive.post);
   if (s.filter) out.push(s.filter.filter, s.filter.osc, s.filter.depth);
   if (s.width) out.push(...s.width.nodes);
+  if (s.tap) out.push(s.tap);
   return out;
 }
 
@@ -225,7 +228,7 @@ export class Mixer {
     pan.connect(this.master);
     pan.connect(rev).connect(this.reverbIn);
     pan.connect(dly).connect(this.delayIn);
-    const s: Strip = { input, low, mid, high, comp, fader, duck, pan, rev, dly, drive: null, filter: null, mod: null, modType: "off", width: null };
+    const s: Strip = { input, low, mid, high, comp, fader, duck, pan, rev, dly, drive: null, filter: null, mod: null, modType: "off", width: null, tap: null };
     this.wire(s);
     return s;
   }
@@ -247,6 +250,7 @@ export class Mixer {
     }
     at.connect(s.low);
     at = s.high;
+    if (s.tap) s.high.connect(s.tap);
     if (s.filter) {
       at.connect(s.filter.filter);
       at = s.filter.filter;
@@ -424,6 +428,19 @@ export class Mixer {
       g.setTargetAtTime(duckFloor(amount), time, 0.004);
       g.setTargetAtTime(1, time + 0.035, 0.07);
     }
+  }
+
+  /** The live spectrum of a channel's strip right after its EQ (undefined until the strip exists). */
+  analyser(channelId: string, scope: string | null): AnalyserNode | undefined {
+    const s = this.strips.get(stripKey(channelId, scope));
+    if (!s) return undefined;
+    if (!s.tap) {
+      s.tap = this.ctx.createAnalyser();
+      s.tap.fftSize = 4096;
+      s.tap.smoothingTimeConstant = 0.8;
+      s.high.connect(s.tap);
+    }
+    return s.tap;
   }
 
   /** Where a channel's sound goes: its strip in that pattern, else its own (audio clips). */

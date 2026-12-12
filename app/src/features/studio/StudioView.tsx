@@ -930,6 +930,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
               />
             ) : (
               <StepGrid
+                active={active}
                 song={song}
                 pattern={pattern}
                 playStep={playStep}
@@ -995,6 +996,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
         channel={{
           status: (ch) => engine.channelStatus(ch),
           analysisFor,
+          analyser: (id, scope) => engine.analyser(id, scope),
           onAnalyze: () => {
             if (selectedChannel) analyze(selectedChannel.sound);
           },

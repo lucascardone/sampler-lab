@@ -104,6 +104,7 @@ Cada sonido tiene un color, y lo mantiene en todos lados.
 3. **M** silencia un sonido, **S** lo deja solo. El deslizador es su volumen en este patrón.
 4. Para usar tus samples, agregalos desde la biblioteca con **+**: aparecen como una fila más, en el patrón que estás editando.
 5. **+** al lado del patrón (o **Nuevo patrón** en el panel Patrones) crea uno nuevo; el botón de copiar lo duplica para hacer una variación. **Largo** (botones 1, 2, 4, 8) cambia la cantidad de compases. Un patrón nuevo arranca con los mismos sonidos, el mismo volumen y paneo que el que estabas editando, pero sin golpes ni efectos; uno duplicado se lleva todo.
+6. **Copiar un compás**: tocá el número del compás en la regla de arriba (1, 2, 3…). Se marca y abajo aparece una barra con **Copiar**, **Pegar**, **Repetir en todo el patrón** y **Vaciar**. Copiar se lleva ese compás de todos los sonidos; después elegí otro compás (o andá a otro patrón) y tocá **Pegar**: lo reemplaza por la copia. **Repetir en todo el patrón** hace que todos los compases queden iguales a ese. **Quitar selección** (o **Esc**) lo suelta. Atajos: **Ctrl+C**, **Ctrl+V**, **Supr** vacía.
 
 **Cada patrón tiene sus propios sonidos.** Si en el inspector tocás **Quitar de este patrón**, el sonido sale solo de ese patrón: los otros patrones no cambian. Para usar en este patrón un sonido que está en otro, tocá **Traer sonido** abajo de la grilla y elegilo (llega con el mismo volumen y efectos que tenía allá). Si un sonido no queda en ningún patrón ni en la línea de tiempo, se borra de la canción. Borrar un patrón también se lleva los sonidos que solo usaba él.
 
@@ -189,7 +190,7 @@ Elegí un sonido y en el inspector, sección **Efectos**.
 
 Lo básico, siempre a la vista:
 
-- **Graves, Medios, Agudos**: el ecualizador.
+- **Ecualizador**: una curva con tres puntos, **Graves**, **Medios** y **Agudos**. Arrastrá un punto para arriba para subir esa zona o para abajo para sacarla; la línea muestra cómo queda el sonido. Atrás, mientras suena (o cuando tocás **Escuchar**), se ve el sonido moviéndose: así ves dónde tiene fuerza y qué estás sacando. **Doble clic** en un punto lo vuelve a 0 y **Dejar plano** vuelve los tres. También podés elegir un punto con **Tab** y moverlo con las flechas.
 - **Compresión**: empareja el volumen.
 - **Reverb** y **Delay**: cuánto ambiente y eco le das. El delay va al tempo.
 
@@ -323,6 +324,7 @@ El botón **Ajustes** (arriba) abre los ajustes de la app en esta compu. En **Co
 - **Esc**: quitar la selección (también la de pistas de la canción).
 - **Supr**: borrar el clip elegido de la canción.
 - **A W S E D F T G Y H U J K**, **Z / X**: piano con el teclado (piano roll abierto).
+- En la grilla de pasos, con un compás elegido: **Ctrl+C / V** (copiar, pegar), **Supr** (vaciar) y **Esc** (soltar).
 - En el piano roll, con notas elegidas: **Ctrl+A / C / X / V / D** (elegir todas, copiar, cortar, pegar, duplicar), **Supr** (borrar), **flechas** (mover) y **Esc** (soltar).
 
 ## Si algo no funciona
