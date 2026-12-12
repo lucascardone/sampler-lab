@@ -61,6 +61,13 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M4 16V6a2 2 0 0 1 2-2h10" />
     </>
   ),
+  paste: (
+    <>
+      <rect x="6" y="5" width="12" height="16" rx="2" />
+      <path d="M9 5V3.5h6V5M9 11h6M9 15h4" />
+    </>
+  ),
+  select: <path d="M4 8V5a1 1 0 0 1 1-1h3M12 4h0M16 4h3a1 1 0 0 1 1 1v3M20 12h0M20 16v3a1 1 0 0 1-1 1h-3M12 20h0M8 20H5a1 1 0 0 1-1-1v-3M4 12h0" />,
   trash: <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" />,
   eraser: <path d="m15 4 5 5-9.5 9.5H6L3.5 16zM11 8l5 5M10 20h10" />,
   refresh: <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />,

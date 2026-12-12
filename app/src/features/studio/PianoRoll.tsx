@@ -1,16 +1,31 @@
 // Piano roll for one channel in the current pattern: draw notes and chords, insert
 // progressions in the song's key, arpeggiate. Works for samples (repitched from the
 // channel's root note), drums and the built-in synth. The "Deslizar" tool makes a note
-// glide in from the one before; "Transformar" rewrites all the notes in one click.
+// glide in from the one before; "Transformar" rewrites the notes in one click. Notes are
+// picked like files on the Windows desktop (drag a box on an empty spot, Ctrl+click) and
+// the picked ones move, copy, paste, duplicate and transform together.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../ui/Icon";
 import { Dropdown, Picker } from "../../ui/Picker";
 import { Segmented } from "../../ui/Segmented";
+import { isTextEntry } from "../../ui/keys";
 import { KeyPicker } from "./NotePickers";
 import { padColor } from "./colors";
 import { MAX_GLIDE, STEPS_PER_BAR, STEPS_PER_BEAT, displayNotes, glideFrom, setNotes, type Channel, type Note, type Pattern, type Song } from "./song";
 import { TRANSFORM_GROUPS, transformNotes, type TransformId } from "./transform";
+import {
+  cleanSelection,
+  deleteNotes,
+  duplicateNotes,
+  editSelection,
+  insertNotes,
+  moveNotes,
+  notesInRect,
+  pasteOffset,
+  setVelocity,
+  type Edit,
+} from "./noteSelection";
 import {
   PROGRESSIONS,
   arpeggiate,
@@ -44,7 +59,12 @@ const ARPS: { mode: ArpMode; rate: number }[] = [
   { mode: "upDown", rate: 1 },
 ];
 
+/** Copied notes. Module-level so a melody can be pasted into another sound or pattern. */
+let clipboard: Note[] = [];
+
 interface Props {
+  /** The studio tab is visible (keyboard shortcuts only then). */
+  active: boolean;
   song: Song;
   pattern: Pattern;
   channel: Channel;
@@ -59,16 +79,30 @@ interface Props {
   pressed: Set<number>;
 }
 
-type Drag = {
-  kind: "move" | "resize";
-  idx: number[];
-  base: Note[];
-  origin: { step: number; pitch: number };
-  key: string;
-  last: string;
-};
+type Pos = { step: number; pitch: number };
+type Drag =
+  | {
+      kind: "move" | "resize";
+      /** Notes being dragged; the one under the mouse goes first. */
+      idx: number[];
+      base: Note[];
+      origin: Pos;
+      key: string;
+      last: string;
+    }
+  | {
+      /** Pressed on an empty spot: a click puts a note, a drag becomes a selection box. */
+      kind: "pending" | "box";
+      x: number;
+      y: number;
+      pos: Pos;
+      /** Ctrl/Shift held: the box adds to the notes already picked. */
+      additive: boolean;
+      before: number[];
+    };
 
 export function PianoRoll({
+  active,
   song,
   pattern,
   channel,
@@ -92,6 +126,9 @@ export function PianoRoll({
   const scrollRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const strokes = useRef(0);
+  const [sel, setSel] = useState<number[]>([]);
+  const [box, setBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const [clipCount, setClipCount] = useState(clipboard.length);
 
   // Steps show up as notes; the first edit turns them into real notes.
   const notes = displayNotes(pattern, channel);
@@ -109,8 +146,18 @@ export function PianoRoll({
     return () => ro.disconnect();
   }, [steps]);
   const isSample = channel.sound.kind !== "synth";
+  // Indices into `notes`; anything that no longer exists (after an undo) is dropped.
+  const selected = cleanSelection(sel, notes.length);
+  const selSet = new Set(selected);
+  const selRef = useRef(selected);
+  selRef.current = selected;
+  useEffect(() => setSel([]), [pattern.id]);
 
   const setAll = (list: Note[], key?: string) => update((s) => setNotes(s, pattern.id, channel.id, list), key);
+  const apply = (ed: Edit, key?: string) => {
+    setAll(ed.notes, key);
+    setSel(ed.selected);
+  };
 
   // Scroll to where the music is (or the root note) when opening a channel, and bring
   // the roll into view.
@@ -123,13 +170,11 @@ export function PianoRoll({
   }, [channel.id, channel.rootNote]);
 
   useEffect(() => {
+    // Safety net if the grid never got the pointerup (it normally handles it in onUp).
     const end = () => {
-      const d = drag.current;
-      if (!d) return;
-      // Remember the length of the note you just drew/resized/picked, like most DAWs.
-      const n = notesRef.current[d.idx[0]];
-      if (n) setNoteLen(n.length);
+      if (!drag.current) return;
       drag.current = null;
+      setBox(null);
     };
     window.addEventListener("pointerup", end);
     return () => window.removeEventListener("pointerup", end);
@@ -141,6 +186,21 @@ export function PianoRoll({
     const pitch = Math.max(LOW, Math.min(HIGH, HIGH - Math.floor((e.clientY - r.top) / ROW_H)));
     return { step, pitch };
   };
+  /** Pointer position in grid pixels, kept inside the grid. */
+  const pxOf = (e: React.PointerEvent) => {
+    const r = gridRef.current!.getBoundingClientRect();
+    return { x: Math.max(0, Math.min(r.width - 1, e.clientX - r.left)), y: Math.max(0, Math.min(r.height - 1, e.clientY - r.top)) };
+  };
+
+  const addAt = (pos: Pos) => {
+    const length = Math.min(noteLen, steps - pos.step);
+    const pitches = tool === "chord" ? diatonicChord(pos.pitch, song.key, song.scale, chordSize, inversion) : [pos.pitch];
+    const added: Note[] = pitches
+      .filter((p) => p <= 127)
+      .map((pitch) => (tool === "glide" ? { start: pos.step, length, pitch, velocity: 0.8, glide: glideLen } : { start: pos.step, length, pitch, velocity: 0.8 }));
+    setAll([...notes, ...added], `roll-${++strokes.current}`);
+    pitches.forEach(onPreviewNote);
+  };
 
   const onDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
@@ -148,58 +208,89 @@ export function PianoRoll({
     gridRef.current?.setPointerCapture(e.pointerId);
     const pos = posOf(e);
     const key = `roll-${++strokes.current}`;
+    const additive = e.ctrlKey || e.metaKey || e.shiftKey;
     const el = (e.target as HTMLElement).closest<HTMLElement>("[data-i]");
     if (el) {
       const i = Number(el.dataset.i);
       const n = notes[i];
+      if (additive) {
+        // Ctrl+click: add the note to the selection, or take it out.
+        setSel(selSet.has(i) ? selected.filter((k) => k !== i) : [...selected, i]);
+        onPreviewNote(n.pitch);
+        return;
+      }
       if (tool === "glide") {
         // Toggle: a plain note starts gliding in; a gliding note goes back to normal.
         setAll(notes.map((m, k) => (k !== i ? m : m.glide ? withoutGlide(m) : { ...m, glide: glideLen })), key);
         onPreviewNote(n.pitch);
         return;
       }
+      // Grabbing a picked note drags all the picked ones; any other note is picked alone.
+      const group = selSet.has(i) ? selected : [i];
+      if (!selSet.has(i)) setSel([i]);
+      const idx = [i, ...group.filter((k) => k !== i)];
       const resize = e.clientX > el.getBoundingClientRect().right - 7;
-      drag.current = { kind: resize ? "resize" : "move", idx: [i], base: [n], origin: pos, key, last: "" };
+      drag.current = { kind: resize ? "resize" : "move", idx, base: idx.map((k) => notes[k]), origin: pos, key, last: "" };
       if (!resize) onPreviewNote(n.pitch);
       return;
     }
-    const length = Math.min(noteLen, steps - pos.step);
-    const pitches = tool === "chord" ? diatonicChord(pos.pitch, song.key, song.scale, chordSize, inversion) : [pos.pitch];
-    const added: Note[] = pitches
-      .filter((p) => p <= 127)
-      .map((pitch) => (tool === "glide" ? { start: pos.step, length, pitch, velocity: 0.8, glide: glideLen } : { start: pos.step, length, pitch, velocity: 0.8 }));
-    setAll([...notes, ...added], key);
-    pitches.forEach(onPreviewNote);
-    drag.current = {
-      kind: "move",
-      idx: added.map((_, k) => notes.length + k),
-      base: added,
-      origin: pos,
-      key,
-      last: "0,0",
-    };
+    const p = pxOf(e);
+    drag.current = { kind: "pending", x: p.x, y: p.y, pos, additive, before: additive ? selected : [] };
+  };
+
+  /** While dragging a box near the edge of the roll, scroll it. */
+  const autoScroll = (e: React.PointerEvent) => {
+    const sc = scrollRef.current;
+    if (!sc) return;
+    const r = sc.getBoundingClientRect();
+    const EDGE = 24;
+    if (e.clientY < r.top + EDGE) sc.scrollTop -= 12;
+    else if (e.clientY > r.bottom - EDGE) sc.scrollTop += 12;
+    if (e.clientX < r.left + 52 + EDGE) sc.scrollLeft -= 12;
+    else if (e.clientX > r.right - EDGE) sc.scrollLeft += 12;
   };
 
   const onMove = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
+    const cur0 = drag.current;
+    if (!cur0) return;
+    if (cur0.kind === "pending" || cur0.kind === "box") {
+      const d = cur0;
+      const p = pxOf(e);
+      if (d.kind === "pending" && Math.hypot(p.x - d.x, p.y - d.y) < 4) return;
+      d.kind = "box";
+      setBox({ x0: d.x, y0: d.y, x1: p.x, y1: p.y });
+      const hit = notesInRect(notesRef.current, {
+        s0: d.x / COL_W,
+        s1: p.x / COL_W,
+        p0: HIGH - Math.floor(d.y / ROW_H),
+        p1: HIGH - Math.floor(p.y / ROW_H),
+      });
+      setSel(cleanSelection([...d.before, ...hit], notesRef.current.length));
+      autoScroll(e);
+      return;
+    }
+    const d = cur0 as Extract<Drag, { kind: "move" | "resize" }>;
     const pos = posOf(e);
     const cur = notesRef.current;
     if (d.kind === "resize") {
+      // Every dragged note grows or shrinks by the same amount as the one you hold.
       const b = d.base[0];
-      const length = Math.max(1, Math.min(steps - b.start, pos.step - b.start + 1));
-      const sig = String(length);
+      const delta = Math.max(...d.base.map((n) => 1 - n.length), pos.step - (b.start + b.length - 1));
+      const sig = String(delta);
       if (sig === d.last) return;
       d.last = sig;
-      setAll(cur.map((n, i) => (i === d.idx[0] ? { ...n, length } : n)), d.key);
+      setAll(
+        cur.map((n, i) => {
+          const k = d.idx.indexOf(i);
+          return k < 0 ? n : { ...n, length: Math.max(1, Math.min(steps - d.base[k].start, d.base[k].length + delta)) };
+        }),
+        d.key,
+      );
       return;
     }
-    const minStart = Math.min(...d.base.map((n) => n.start));
-    const maxEnd = Math.max(...d.base.map((n) => n.start + n.length));
-    const ds = Math.max(-minStart, Math.min(steps - maxEnd, pos.step - d.origin.step));
-    const lo = Math.min(...d.base.map((n) => n.pitch));
-    const hi = Math.max(...d.base.map((n) => n.pitch));
-    const dp = Math.max(LOW - lo, Math.min(HIGH - hi, pos.pitch - d.origin.pitch));
+    const moved = moveNotes(d.base, d.base.map((_, k) => k), pos.step - d.origin.step, pos.pitch - d.origin.pitch, steps, LOW, HIGH).notes;
+    const ds = moved[0].start - d.base[0].start;
+    const dp = moved[0].pitch - d.base[0].pitch;
     const sig = `${ds},${dp}`;
     if (sig === d.last) return;
     const pitchMoved = !d.last.endsWith(`,${dp}`);
@@ -207,18 +298,94 @@ export function PianoRoll({
     setAll(
       cur.map((n, i) => {
         const k = d.idx.indexOf(i);
-        return k < 0 ? n : { ...d.base[k], start: d.base[k].start + ds, pitch: d.base[k].pitch + dp };
+        return k < 0 ? n : moved[k];
       }),
       d.key,
     );
     if (pitchMoved) onPreviewNote(d.base[0].pitch + dp);
   };
 
+  const onUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    setBox(null);
+    if (!d) return;
+    if (d.kind === "move" || d.kind === "resize") {
+      // Remember the length of the note you just resized/picked, like most DAWs.
+      const n = notesRef.current[d.idx[0]];
+      if (n) setNoteLen(n.length);
+      return;
+    }
+    const b = d as Extract<Drag, { kind: "pending" | "box" }>;
+    if (b.kind === "box" || b.additive) return;
+    // A plain click on an empty spot: like the desktop, it first lets go of the picked
+    // notes; with nothing picked it puts a note.
+    if (selRef.current.length) setSel([]);
+    else addAt(b.pos);
+  };
+
   const onContext = (e: React.MouseEvent) => {
     e.preventDefault();
     const el = (e.target as HTMLElement).closest<HTMLElement>("[data-i]");
-    if (el) setAll(notes.filter((_, i) => i !== Number(el.dataset.i)));
+    if (!el) return;
+    const i = Number(el.dataset.i);
+    apply({ notes: notes.filter((_, k) => k !== i), selected: selected.filter((k) => k !== i).map((k) => (k > i ? k - 1 : k)) });
   };
+
+  // Picked notes: the actions of the selection bar (and their shortcuts).
+  const selectAll = () => setSel(notes.map((_, i) => i));
+  const copy = () => {
+    clipboard = selected.map((i) => ({ ...notes[i] }));
+    setClipCount(clipboard.length);
+  };
+  const paste = () => apply(insertNotes(notes, clipboard, pasteOffset(notes, selected, clipboard), steps, LOW, HIGH));
+  const duplicate = () => apply(duplicateNotes(notes, selected, steps, LOW, HIGH));
+  const removePicked = () => apply({ notes: deleteNotes(notes, selected), selected: [] });
+  const nudge = (ds: number, dp: number) => apply(moveNotes(notes, selected, ds, dp, steps, LOW, HIGH));
+  const velStroke = useRef(0);
+  const pickedVelocity = selected.length ? selected.reduce((a, i) => a + notes[i].velocity, 0) / selected.length : 0.8;
+
+  // Shortcuts while the roll is open. Capture phase, so Supr/Esc act on the notes before
+  // the studio's own shortcuts (clip delete, back to master) and the computer piano.
+  const keyRef = useRef<(e: KeyboardEvent) => boolean>(() => false);
+  keyRef.current = (e) => {
+    if (isTextEntry(e.target) || (e.target as HTMLElement).tagName === "INPUT") return false;
+    const mod = e.ctrlKey || e.metaKey;
+    const k = e.key.toLowerCase();
+    if (mod && k === "a") {
+      selectAll();
+      return true;
+    }
+    if (mod && k === "v" && clipboard.length) {
+      paste();
+      return true;
+    }
+    if (!selected.length) return false;
+    if (mod && k === "c") copy();
+    else if (mod && k === "x") {
+      copy();
+      removePicked();
+    } else if (mod && k === "d") duplicate();
+    else if (e.key === "Delete" || e.key === "Backspace") removePicked();
+    else if (e.key === "Escape") setSel([]);
+    else if (!mod && !e.altKey && e.key === "ArrowLeft") nudge(-1, 0);
+    else if (!mod && !e.altKey && e.key === "ArrowRight") nudge(1, 0);
+    else if (!mod && !e.altKey && e.key === "ArrowUp") nudge(0, e.shiftKey ? 12 : 1);
+    else if (!mod && !e.altKey && e.key === "ArrowDown") nudge(0, e.shiftKey ? -12 : -1);
+    else return false;
+    return true;
+  };
+  useEffect(() => {
+    if (!active) return;
+    const on = (e: KeyboardEvent) => {
+      if (keyRef.current(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("keydown", on, true);
+    return () => window.removeEventListener("keydown", on, true);
+  }, [active]);
 
   const insertProgression = (index: number) => {
     setAll(
@@ -229,12 +396,17 @@ export function PianoRoll({
     const a = ARPS[index];
     setAll(arpeggiate(notes, a.rate, a.mode));
   };
+  // Transformar and octave act on the picked notes, or on all of them with none picked.
   const transform = (id: TransformId) => {
-    setAll(transformNotes(notes, id, { steps, key: song.key, scale: song.scale, glide: glideLen }));
+    const ctx = { key: song.key, scale: song.scale, glide: glideLen };
+    if (selected.length) apply(editSelection(notes, selected, steps, (g, span) => transformNotes(g, id, { ...ctx, steps: span })));
+    else setAll(transformNotes(notes, id, { ...ctx, steps }));
   };
   const octave = (d: number) => {
-    if (notes.some((n) => n.pitch + d < LOW || n.pitch + d > HIGH)) return;
-    setAll(notes.map((n) => ({ ...n, pitch: n.pitch + d })));
+    const target = selected.length ? selected.map((i) => notes[i]) : notes;
+    if (target.some((n) => n.pitch + d < LOW || n.pitch + d > HIGH)) return;
+    if (selected.length) apply(moveNotes(notes, selected, 0, d, steps, LOW, HIGH));
+    else setAll(notes.map((n) => ({ ...n, pitch: n.pitch + d })));
   };
 
   // Chord names above the grid: notes that start together and form a chord.
@@ -367,7 +539,7 @@ export function PianoRoll({
                   </div>
                 </div>
                 <div className="picker-group">
-                  <span className="picker-group-title">{t("roll.allNotes")}</span>
+                  <span className="picker-group-title">{selected.length ? t("roll.sel.pickedNotes", { count: selected.length }) : t("roll.allNotes")}</span>
                   <div className="menu-row">
                     <button disabled={!notes.length} onClick={() => octave(-12)}>
                       {t("roll.octaveDown")}
@@ -386,7 +558,9 @@ export function PianoRoll({
           <Dropdown icon="wave" display={t("roll.tf.title")} label={t("roll.tf.hint")} title={t("roll.tf.title")} panelClass="tf-panel">
             {() => (
               <>
-                <p className="muted small picker-note">{notes.length ? t("roll.tf.intro") : t("roll.tf.empty")}</p>
+                <p className="muted small picker-note">
+                  {!notes.length ? t("roll.tf.empty") : selected.length ? t("roll.tf.introPicked", { count: selected.length }) : t("roll.tf.intro")}
+                </p>
                 {TRANSFORM_GROUPS.map((g) => (
                   <div key={g.id} className="picker-group">
                     <span className="picker-group-title">{t(`roll.tf.groups.${g.id}`)}</span>
@@ -446,6 +620,8 @@ export function PianoRoll({
             }
             onPointerDown={onDown}
             onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
             onContextMenu={onContext}
           >
             {PITCHES.map((p) => (
@@ -469,7 +645,7 @@ export function PianoRoll({
                 <div
                   key={i}
                   data-i={i}
-                  className={`pr-note ${n.glide ? "glide" : ""}`}
+                  className={`pr-note ${n.glide ? "glide" : ""} ${selSet.has(i) ? "selected" : ""}`}
                   title={slides ? t("roll.glideNote", { from: noteName(slideFrom[i]), to: noteName(n.pitch) }) : noteName(n.pitch)}
                   style={{ left: n.start * COL_W, top: (HIGH - n.pitch) * ROW_H, width: n.length * COL_W - 1, height: ROW_H }}
                 >
@@ -481,15 +657,69 @@ export function PianoRoll({
                 </div>
               );
             })}
+            {box && (
+              <div
+                className="pr-marquee"
+                style={{ left: Math.min(box.x0, box.x1), top: Math.min(box.y0, box.y1), width: Math.abs(box.x1 - box.x0), height: Math.abs(box.y1 - box.y0) }}
+              />
+            )}
             {playStep !== null && <div className="pr-playhead" style={{ left: playStep * COL_W }} />}
           </div>
         </div>
       </div>
-      <p className="muted small pr-help">
-        {t("roll.help")}
-        <br />
-        {t("roll.keysHint", { note: noteName((kbOctave + 1) * 12) })}
-      </p>
+      {/* The picked notes' actions take the place of the help text (same spot, so the
+          grid never jumps while you drag a box). */}
+      {selected.length ? (
+        <div className="tl-selbar pr-selbar" role="group" aria-label={t("roll.sel.picked", { count: selected.length })}>
+          <strong>{t("roll.sel.picked", { count: selected.length })}</strong>
+          <button onClick={copy} title={t("roll.sel.copyHint")}>
+            <Icon name="copy" /> {t("roll.sel.copy")}
+          </button>
+          <button onClick={paste} disabled={!clipCount} title={t("roll.sel.pasteHint")}>
+            <Icon name="paste" /> {t("roll.sel.paste")}
+          </button>
+          <button onClick={duplicate} title={t("roll.sel.duplicateHint")}>
+            <Icon name="layers" /> {t("roll.sel.duplicate")}
+          </button>
+          <label className="pr-vel" title={t("roll.sel.velocityHint")}>
+            {t("roll.sel.velocity")}
+            <input
+              type="range"
+              min={5}
+              max={100}
+              step={1}
+              value={Math.round(pickedVelocity * 100)}
+              aria-label={t("roll.sel.velocity")}
+              onPointerDown={() => velStroke.current++}
+              onKeyDown={() => velStroke.current++}
+              onChange={(e) => setAll(setVelocity(notes, selected, Number(e.target.value) / 100), `roll-vel-${velStroke.current}`)}
+            />
+            <span className="pr-vel-val">{Math.round(pickedVelocity * 100)}%</span>
+          </label>
+          <button className="danger" onClick={removePicked} title={t("roll.sel.deleteHint")}>
+            <Icon name="trash" /> {t("roll.sel.delete")}
+          </button>
+          <button className="link" onClick={() => setSel([])}>
+            {t("roll.sel.unpick")}
+          </button>
+        </div>
+      ) : (
+        <div className="pr-help">
+          <p className="muted small">
+            {t("roll.help")}
+            <br />
+            {t("roll.keysHint", { note: noteName((kbOctave + 1) * 12) })}
+          </p>
+          <button onClick={selectAll} disabled={!notes.length} title={t("roll.sel.allHint")}>
+            <Icon name="select" /> {t("roll.sel.all")}
+          </button>
+          {clipCount > 0 && (
+            <button onClick={paste} title={t("roll.sel.pasteHere")}>
+              <Icon name="paste" /> {t("roll.sel.paste")}
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

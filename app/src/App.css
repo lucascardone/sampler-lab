@@ -460,8 +460,22 @@ button.record.on .rec-dot { animation: pulse 1.2s ease-in-out infinite; }
 .tf-group { display: flex; flex-direction: column; gap: var(--sp-1); }
 .tf-items { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-1); }
 
+/* Picked notes: a white ring around the tube; the box you drag to pick them. */
+.pr-note.selected .pr-note-body { filter: brightness(1.2); box-shadow: 0 0 0 2px #fff, 0 0 12px var(--ch, var(--accent)); }
+.pr-marquee {
+  position: absolute; pointer-events: none; z-index: 2; border: 1px dashed var(--accent); border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.pr-selbar { border-bottom: 0; border-top: 1px solid var(--accent); min-height: 44px; }
+.pr-selbar .icon-svg { vertical-align: -3px; }
+.pr-vel { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.pr-vel input { width: 96px; }
+.pr-vel-val { min-width: 3ch; font-variant-numeric: tabular-nums; color: var(--muted); }
 .pr-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--playhead); pointer-events: none; }
-.pr-help { margin: 0; padding: var(--sp-1) var(--sp-2); font-size: var(--fs-xs); border-top: 1px solid var(--border); }
+.pr-help { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-top: 1px solid var(--border); min-height: 44px; }
+.pr-help p { margin: 0; flex: 1; min-width: 0; font-size: var(--fs-xs); }
+.pr-help button { flex-shrink: 0; padding: 3px var(--sp-2); }
+.pr-help .icon-svg { vertical-align: -3px; }
 .rec-btn { color: var(--danger); }
 .rec-btn.on { background: var(--danger); color: #fff; border-color: var(--danger); animation: pulse 1s ease-in-out infinite; }
 

@@ -916,6 +916,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
             {rollChannel ? (
               <PianoRoll
                 key={rollChannel.id}
+                active={active}
                 song={song}
                 pattern={pattern}
                 channel={rollChannel}

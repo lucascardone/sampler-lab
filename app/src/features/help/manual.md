@@ -110,11 +110,11 @@ Cada sonido tiene un color, y lo mantiene en todos lados.
 ## Melodías y acordes
 
 1. Elegí un sonido (clic en su nombre) y tocá **Piano roll**.
-2. **Clic** pone una nota, **arrastrar** la mueve, el borde derecho la alarga y **clic derecho** la borra. Clic en el teclado de la izquierda la escucha.
+2. **Clic** en un lugar vacío pone una nota, **arrastrar una nota** la mueve, el borde derecho la alarga y **clic derecho** la borra. Clic en el teclado de la izquierda la escucha.
 3. **Tonalidad** (por ejemplo "La menor"): abre un tecladito para elegir la nota y la lista de escalas, cada una con cómo suena (alegre, triste, rockera…). Las notas que combinan quedan resaltadas. Con la herramienta **Acorde**, un clic pone un acorde entero que combina; al lado elegís **Tríada** o **Con séptima** y la inversión. **Largo** abre los largos de nota (de 1/16 a 2 compases), cada uno explicado.
 4. El menú **Acordes y arpegios** inserta progresiones listas (por ejemplo Am F C G), las convierte en arpegios o las sube y baja de octava.
 5. **Deslizar** (la tercera herramienta, al lado de Nota y Acorde): clic en una nota y llega deslizándose desde la nota anterior, como un bajo de sinte o un tobogán. Otro clic se lo saca. Clic en un lugar vacío pone una nota que ya se desliza. En **Llega** elegís cuánto tarda: **Rápido** (1/16), **Medio** (1/8), **Lento** (1/4) o **Toda la nota**. Las notas se ven como tubos de luz: cuando una se desliza, el tubo se curva desde la nota anterior, con un punto blanco donde arranca el deslizamiento.
-6. El menú **Transformar** cambia todas las notas del sonido en este patrón con un clic. Si no te gusta, **Deshacer** (Ctrl+Z).
+6. El menú **Transformar** cambia todas las notas del sonido en este patrón con un clic (o solo las que elegiste, si hay alguna elegida). Si no te gusta, **Deshacer** (Ctrl+Z).
 
 Lo que trae **Transformar**:
 
@@ -126,6 +126,26 @@ Lo que trae **Transformar**:
 El deslizamiento suena en la app y en el WAV exportado; el archivo MIDI exportado lleva las notas sin deslizar.
 
 Tus samples también se tocan en distintas notas, como en un sampler. Para que queden afinados, en el inspector revisá **Nota del sample** (abre un tecladito con la octava arriba) o tocá **Detectar**.
+
+## Elegir varias notas
+
+Como en el escritorio de Windows:
+
+- **Arrastrá en un lugar vacío** del piano roll: aparece un rectángulo y quedan elegidas todas las notas que toca. Las elegidas tienen un borde blanco.
+- **Elegir todas** (abajo del piano roll) elige todas las notas del sonido.
+- **Ctrl+clic** en una nota la suma a las elegidas, o la saca.
+- Un **clic en un lugar vacío** suelta la selección. Con nada elegido, ese clic pone una nota, como siempre.
+
+Con notas elegidas, abajo aparece una barra con lo que podés hacer:
+
+- **Arrastrá** cualquiera de las elegidas: se mueven todas juntas. Si estirás el borde derecho de una, se alargan todas.
+- **Copiar** y **Pegar**: lo pegado va justo después de las notas elegidas. Si no hay nada elegido, va al mismo lugar de donde lo copiaste, así podés pasar una melodía a otro sonido o a otro patrón (si ahí ya están esas mismas notas, va justo después).
+- **Duplicar**: pone una copia justo después. Lo que no entra en el patrón queda afuera: alargalo con **Largo** si hace falta.
+- **Fuerza**: qué tan fuerte suenan las elegidas (las suaves se ven más claritas).
+- **Borrar** y **Quitar selección**.
+- **Transformar** y **Octava ↑ / ↓** (en **Acordes y arpegios**) cambian solo las elegidas.
+
+Atajos: **Ctrl+A** elige todas, **Ctrl+C** copia, **Ctrl+X** corta, **Ctrl+V** pega, **Ctrl+D** duplica, **Supr** borra, las **flechas** mueven (arriba/abajo un semitono, con **Shift** una octava) y **Esc** suelta la selección.
 
 ## Armar la canción
 
@@ -303,6 +323,7 @@ El botón **Ajustes** (arriba) abre los ajustes de la app en esta compu. En **Co
 - **Esc**: quitar la selección (también la de pistas de la canción).
 - **Supr**: borrar el clip elegido de la canción.
 - **A W S E D F T G Y H U J K**, **Z / X**: piano con el teclado (piano roll abierto).
+- En el piano roll, con notas elegidas: **Ctrl+A / C / X / V / D** (elegir todas, copiar, cortar, pegar, duplicar), **Supr** (borrar), **flechas** (mover) y **Esc** (soltar).
 
 ## Si algo no funciona
 
