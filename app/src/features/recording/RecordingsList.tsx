@@ -6,6 +6,7 @@ import { ItemMenu, RenameInput } from "../../ui/ItemMenu";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api, type RecordingFile } from "../../lib/api";
 import { formatShort } from "../../lib/format";
+import { isEnglish } from "../../i18n";
 
 interface Props {
   files: RecordingFile[];
@@ -87,10 +88,11 @@ export function RecordingsList({ files, dir, busy, openPaths, onOpen, onChangeDi
   );
 }
 
-/** "Grabación 2026-11-08 14.32.05" → "8/11 14:32" (keeps custom names as they are). */
-export function prettyName(name: string): string {
-  const m = name.match(/^Grabación (\d{4})-(\d{2})-(\d{2}) (\d{2})\.(\d{2})\.(\d{2})$/);
+/** "Grabación 2026-11-08 14.32.05" (or "Recording …", see capture.rs) → "8/11 14:32" in
+ *  Spanish, "11/8 14:32" in English (keeps custom names as they are). */
+export function prettyName(name: string, english = isEnglish()): string {
+  const m = name.match(/^(?:Grabación|Recording) (\d{4})-(\d{2})-(\d{2}) (\d{2})\.(\d{2})\.(\d{2})$/);
   if (!m) return name;
   const [, , mo, d, h, mi] = m;
-  return `${Number(d)}/${Number(mo)} ${h}:${mi}`;
+  return english ? `${Number(mo)}/${Number(d)} ${h}:${mi}` : `${Number(d)}/${Number(mo)} ${h}:${mi}`;
 }

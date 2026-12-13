@@ -10,6 +10,7 @@
 // and a press anywhere grabs the closest point. While dragging, the curve is drawn from the
 // unrounded value so it moves smoothly; only the stored value snaps. Shift = fine control.
 // Each point is also a keyboard slider (arrows; Shift = bigger steps; Inicio/Supr = reset).
+import { decimalMark } from "../../lib/numfmt";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog } from "../../ui/Dialog";
@@ -60,7 +61,7 @@ const SMALL_TICKS = [100, 1000, 10000];
 const KEY_OCT = Math.pow(2, 1 / 6);
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const fmtDb = (db: number) => (db === 0 ? "0" : `${db > 0 ? "+" : "−"}${Math.abs(db).toFixed(1).replace(/\.0$/, "").replace(".", ",")}`);
+const fmtDb = (db: number) => (db === 0 ? "0" : `${db > 0 ? "+" : "−"}${decimalMark(Math.abs(db).toFixed(1).replace(/\.0$/, ""))}`);
 const isCut = (h: EqHandle): h is "lowCut" | "highCut" => h === "lowCut" || h === "highCut";
 const cutOn = (h: "lowCut" | "highCut", eq: EqSettings) => (h === "lowCut" ? eq.lowCut > EQ_CUT_OFF_LOW : eq.highCut < EQ_CUT_OFF_HIGH);
 /** What a handle sets back to on double-click / Inicio. */

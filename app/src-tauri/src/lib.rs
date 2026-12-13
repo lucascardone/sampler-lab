@@ -1,3 +1,6 @@
+// `tr!` (crate::i18n) must be declared before the modules that use it.
+#[macro_use]
+mod i18n;
 pub mod audio;
 mod capture;
 mod catalog;
@@ -54,6 +57,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             mixer_name::open_volume_mixer,
+            i18n::app_set_language,
             commands::open_audio,
             commands::add_audio,
             commands::last_session,

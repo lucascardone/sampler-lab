@@ -213,7 +213,7 @@ fn mutate(
     f: impl FnOnce(&mut OpenSession) -> CmdResult<()>,
 ) -> CmdResult<SessionView> {
     let mut guard = state.session.lock().unwrap();
-    let s = guard.as_mut().ok_or_else(|| err("No hay ninguna sesión abierta"))?;
+    let s = guard.as_mut().ok_or_else(|| err(tr!("No hay ninguna sesión abierta", "No session is open")))?;
     f(s)?;
     save(app, s)?;
     Ok(view(&s.project))
@@ -226,7 +226,7 @@ pub(crate) fn with_open_project<T>(state: &AppState, f: impl FnOnce(&Project) ->
 
 fn with_session<T>(state: &AppState, f: impl FnOnce(&mut OpenSession) -> CmdResult<T>) -> CmdResult<T> {
     let mut guard = state.session.lock().unwrap();
-    let s = guard.as_mut().ok_or_else(|| err("No hay ninguna sesión abierta"))?;
+    let s = guard.as_mut().ok_or_else(|| err(tr!("No hay ninguna sesión abierta", "No session is open")))?;
     f(s)
 }
 
@@ -252,7 +252,7 @@ pub(crate) fn edit_project(
     f: impl FnOnce(&mut Project) -> CmdResult<()>,
 ) -> CmdResult<()> {
     if !valid_session_id(session_id) {
-        return Err(err("Esa sesión no existe"));
+        return Err(err(tr!("Esa sesión no existe", "That session doesn't exist")));
     }
     {
         let mut guard = state.session.lock().unwrap();
@@ -264,7 +264,7 @@ pub(crate) fn edit_project(
         }
     }
     let file = sessions_root(app)?.join(session_id).join("project.json");
-    let json = std::fs::read(&file).map_err(|_| err("Esa sesión ya no existe"))?;
+    let json = std::fs::read(&file).map_err(|_| err(tr!("Esa sesión ya no existe", "That session doesn't exist anymore")))?;
     let mut p: Project = serde_json::from_slice(&json).map_err(err)?;
     f(&mut p)?;
     write_project(&file, &p)
@@ -383,17 +383,17 @@ pub async fn last_session(app: AppHandle) -> CmdResult<Option<LastSessionInfo>> 
 pub async fn restore_session(app: AppHandle, state: State<'_, AppState>) -> CmdResult<SessionView> {
     let dir = PathBuf::from(
         std::fs::read_to_string(last_session_pointer(&app)?)
-            .map_err(|_| err("No hay una sesión anterior"))?
+            .map_err(|_| err(tr!("No hay una sesión anterior", "There's no previous session")))?
             .trim(),
     );
-    let json = std::fs::read(dir.join("project.json")).map_err(|_| err("No se encontró la sesión anterior"))?;
+    let json = std::fs::read(dir.join("project.json")).map_err(|_| err(tr!("No se encontró la sesión anterior", "The previous session wasn't found")))?;
     let mut project: Project = serde_json::from_slice(&json).map_err(err)?;
 
     let sources: Vec<(String, PathBuf, String)> =
         project.sources.iter().map(|s| (s.id.clone(), s.path.clone(), s.name.clone())).collect();
     for (id, path, name) in sources {
         let buf = decode::decode_file(&path)
-            .map_err(|_| err(format!("No se pudo abrir \"{name}\" ({}). ¿Se movió o borró el archivo?", path.display())))?;
+            .map_err(|_| err(tr!("No se pudo abrir \"{name}\" ({}). ¿Se movió o borró el archivo?", "Couldn't open \"{name}\" ({}). Was the file moved or deleted?", path.display())))?;
         project.set_buffer(&id, buf);
     }
     let session = OpenSession { project, dir, pending_separation: HashMap::new() };
@@ -449,7 +449,7 @@ pub async fn add_effect(app: AppHandle, state: State<'_, AppState>, sample_id: S
         if let Op::Trim { range } = op
             && range.is_empty()
         {
-            return Err(err("La selección está vacía"));
+            return Err(err(tr!("La selección está vacía", "The selection is empty")));
         }
         s.project.add_effect(&sample_id, op).map(|_| ()).map_err(err)
     })
@@ -528,7 +528,7 @@ fn target_buffer(p: &Project, t: &Target) -> CmdResult<std::sync::Arc<AudioBuffe
     match (&t.sample_id, &t.source_id) {
         (Some(id), _) => Ok(std::sync::Arc::new(p.render_sample(id).map_err(err)?)),
         (None, Some(id)) => p.buffer(id).map_err(err),
-        _ => Err(err("Falta el audio de destino")),
+        _ => Err(err(tr!("Falta el audio de destino", "The target audio is missing"))),
     }
 }
 
@@ -662,14 +662,14 @@ pub async fn import_stems(state: State<'_, AppState>, sample_id: String, stems: 
         s.pending_separation
             .get(&sample_id)
             .copied()
-            .ok_or_else(|| err("No hay una separación en curso para este sample"))
+            .ok_or_else(|| err(tr!("No hay una separación en curso para este sample", "There's no separation running for this sample")))
     })?;
     let mut out = Vec::new();
     for st in stems {
         let raw_path = PathBuf::from(&st.path);
         let mut buf = decode::decode_file(&raw_path).map_err(err)?;
         Op::Trim { range: FrameRange::new(pad, pad + len) }.apply(&mut buf);
-        let dir = raw_path.parent().and_then(Path::parent).ok_or_else(|| err("Ruta inválida"))?.join("stems");
+        let dir = raw_path.parent().and_then(Path::parent).ok_or_else(|| err(tr!("Ruta inválida", "Invalid path")))?.join("stems");
         std::fs::create_dir_all(&dir).map_err(err)?;
         let path = dir.join(format!("{}.wav", safe_file_name(&st.stem)));
         write_wav(&path, &buf, WavFormat::Float32).map_err(err)?;

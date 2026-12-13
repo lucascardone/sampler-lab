@@ -244,7 +244,7 @@ pub fn open_volume_mixer() -> Result<(), String> {
         std::process::Command::new("sndvol.exe")
             .spawn()
             .map(|_| ())
-            .map_err(|_| "No se pudo abrir el mezclador de volumen de Windows".to_string())
+            .map_err(|_| tr!("No se pudo abrir el mezclador de volumen de Windows", "Couldn't open the Windows volume mixer").to_string())
     }
     #[cfg(not(windows))]
     Err("El mezclador de volumen solo existe en Windows".into())

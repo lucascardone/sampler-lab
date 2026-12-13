@@ -359,7 +359,7 @@ fn serve_peer(
         return refuse("code");
     }
     let name: String = hello.get("name").and_then(Value::as_str).unwrap_or("").trim().chars().take(24).collect();
-    let name = if name.is_empty() { "Invitado".to_string() } else { name };
+    let name = if name.is_empty() { tr!("Invitado", "Guest").to_string() } else { name };
     let id = {
         let mut map = peers.lock().unwrap();
         // Host + guests.
@@ -412,7 +412,7 @@ fn serve_peer(
                 let args = msg.get("args").cloned().unwrap_or(Value::Null);
                 let (b, w) = (backend.clone(), writer.clone());
                 std::thread::spawn(move || {
-                    let r = if GUEST_CALLS.contains(&cmd.as_str()) { b.call(&cmd, args) } else { Err(format!("\"{cmd}\" no está disponible en la sala")) };
+                    let r = if GUEST_CALLS.contains(&cmd.as_str()) { b.call(&cmd, args) } else { Err(tr!("\"{cmd}\" no está disponible en la sala", "\"{cmd}\" isn't available in the room")) };
                     let reply = match r {
                         Ok(v) => json!({ "t": "reply", "id": req, "ok": v }),
                         Err(e) => json!({ "t": "reply", "id": req, "error": e }),
@@ -456,12 +456,12 @@ pub struct Guest {
 /// Why the host refused us, in words for the user.
 pub fn refusal(reason: &str) -> String {
     match reason {
-        "code" => "El código no es ese. Fijate el número que muestra la PC que abrió la sala.".into(),
-        "wait" => "Demasiados códigos equivocados. Esperá un minuto y probá de nuevo.".into(),
-        "full" => "La sala está llena.".into(),
-        "version" => "Esa sala usa otra versión de Sampler Lab. Actualicen las dos PCs a la misma versión.".into(),
-        "closed" => "La sala se cerró.".into(),
-        _ => "La sala no aceptó la conexión.".into(),
+        "code" => tr!("El código no es ese. Fijate el número que muestra la PC que abrió la sala.", "That's not the code. Check the number shown on the PC that opened the room.").into(),
+        "wait" => tr!("Demasiados códigos equivocados. Esperá un minuto y probá de nuevo.", "Too many wrong codes. Wait a minute and try again.").into(),
+        "full" => tr!("La sala está llena.", "The room is full.").into(),
+        "version" => tr!("Esa sala usa otra versión de Sampler Lab. Actualicen las dos PCs a la misma versión.", "That room uses another version of Sampler Lab. Update both PCs to the same version.").into(),
+        "closed" => tr!("La sala se cerró.", "The room was closed.").into(),
+        _ => tr!("La sala no aceptó la conexión.", "The room didn't accept the connection.").into(),
     }
 }
 
@@ -470,22 +470,22 @@ impl Guest {
     /// once when the connection ends.
     pub fn join(addr: SocketAddr, code: &str, name: &str, on_msg: Arc<dyn Fn(Option<Value>) + Send + Sync>) -> Result<Guest, String> {
         if !reachable(addr.ip()) {
-            return Err("Solo se puede entrar a salas de tu red local o de Tailscale.".into());
+            return Err(tr!("Solo se puede entrar a salas de tu red local o de Tailscale.", "You can only join rooms on your local network or Tailscale.").into());
         }
         let stream = TcpStream::connect_timeout(&addr, Duration::from_secs(6))
-            .map_err(|_| "No encontré la sala en esa dirección. ¿Están en el mismo Wi-Fi (o con Tailscale prendido)? ¿Sigue abierta?".to_string())?;
+            .map_err(|_| tr!("No encontré la sala en esa dirección. ¿Están en el mismo Wi-Fi (o con Tailscale prendido)? ¿Sigue abierta?", "Couldn't find the room at that address. Are you on the same Wi-Fi (or with Tailscale on)? Is it still open?").to_string())?;
         let _ = stream.set_nodelay(true);
         let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
         let mut reader = stream.try_clone().map_err(|e| e.to_string())?;
         let writer = Arc::new(Mutex::new(stream));
         send_json(&writer, &json!({ "t": "hello", "v": PROTOCOL, "code": code, "name": name })).map_err(|e| e.to_string())?;
         let _ = reader.set_read_timeout(Some(Duration::from_secs(6)));
-        let (_, buf) = read_frame(&mut reader, 0).map_err(|_| "La sala no contestó.".to_string())?;
-        let first: Value = serde_json::from_slice(&buf).map_err(|_| "La sala contestó algo raro.".to_string())?;
+        let (_, buf) = read_frame(&mut reader, 0).map_err(|_| tr!("La sala no contestó.", "The room didn't answer.").to_string())?;
+        let first: Value = serde_json::from_slice(&buf).map_err(|_| tr!("La sala contestó algo raro.", "The room sent back something odd.").to_string())?;
         let peer = match first.get("t").and_then(Value::as_str) {
             Some("accepted") => first.get("peer").and_then(Value::as_u64).unwrap_or(0) as u32,
             Some("bye") => return Err(refusal(first.get("reason").and_then(Value::as_str).unwrap_or(""))),
-            _ => return Err("La sala contestó algo raro.".into()),
+            _ => return Err(tr!("La sala contestó algo raro.", "The room sent back something odd.").into()),
         };
         let _ = reader.set_read_timeout(None);
         let pending: Pending = Arc::default();
@@ -505,7 +505,7 @@ impl Guest {
                     let id = msg.get("id").and_then(Value::as_u64).unwrap_or(0) as u32;
                     if let Some(tx) = p.lock().unwrap().remove(&id) {
                         let r = match msg.get("error") {
-                            Some(e) => Err(e.as_str().unwrap_or("Error en la sala").to_string()),
+                            Some(e) => Err(e.as_str().map(str::to_string).unwrap_or_else(|| tr!("Error en la sala", "Room error"))),
                             None => Ok(msg.get("ok").cloned().unwrap_or(Value::Null)),
                         };
                         let _ = tx.send(Reply::Json(r));
@@ -533,7 +533,7 @@ impl Guest {
 
     /// Queue a message for the host (returns at once, sent in order).
     pub fn send(&self, msg: &Value) -> Result<(), String> {
-        self.out.send(msg.clone()).map_err(|_| "Se cortó la conexión con la sala.".to_string())
+        self.out.send(msg.clone()).map_err(|_| tr!("Se cortó la conexión con la sala.", "The connection to the room was lost.").to_string())
     }
 
     fn request(&self, msg: Value, raw: Option<&[u8]>, timeout: Duration) -> Result<Reply, String> {
@@ -543,11 +543,11 @@ impl Guest {
         let mut msg = msg;
         msg["id"] = json!(id);
         // Written right here (not queued) so an upload's bytes follow their header.
-        send_json(&self.stream, &msg).map_err(|_| "Se cortó la conexión con la sala.".to_string())?;
+        send_json(&self.stream, &msg).map_err(|_| tr!("Se cortó la conexión con la sala.", "The connection to the room was lost.").to_string())?;
         if let Some(bytes) = raw {
-            send_binary(&self.stream, id, bytes).map_err(|_| "Se cortó la conexión con la sala.".to_string())?;
+            send_binary(&self.stream, id, bytes).map_err(|_| tr!("Se cortó la conexión con la sala.", "The connection to the room was lost.").to_string())?;
         }
-        let r = rx.recv_timeout(timeout).map_err(|_| "La sala tardó demasiado en contestar.".to_string());
+        let r = rx.recv_timeout(timeout).map_err(|_| tr!("La sala tardó demasiado en contestar.", "The room took too long to answer.").to_string());
         self.pending.lock().unwrap().remove(&id);
         r
     }
@@ -555,24 +555,24 @@ impl Guest {
     pub fn call(&self, cmd: &str, args: Value) -> Result<Value, String> {
         match self.request(json!({ "t": "call", "cmd": cmd, "args": args }), None, Duration::from_secs(120))? {
             Reply::Json(r) => r,
-            Reply::Bytes(_) => Err("Respuesta inesperada de la sala".into()),
+            Reply::Bytes(_) => Err(tr!("Respuesta inesperada de la sala", "Unexpected answer from the room").into()),
         }
     }
 
     pub fn file(&self, path: &str) -> Result<Vec<u8>, String> {
         match self.request(json!({ "t": "file", "path": path }), None, Duration::from_secs(300))? {
             Reply::Bytes(b) => Ok(b),
-            Reply::Json(r) => Err(r.err().unwrap_or_else(|| "Respuesta inesperada de la sala".into())),
+            Reply::Json(r) => Err(r.err().unwrap_or_else(|| tr!("Respuesta inesperada de la sala", "Unexpected answer from the room").into())),
         }
     }
 
     pub fn upload(&self, name: &str, bytes: &[u8]) -> Result<Value, String> {
         if bytes.len() > MAX_UPLOAD {
-            return Err(format!("Ese sonido pesa demasiado para la sala (máximo {} MB).", MAX_UPLOAD / 1024 / 1024));
+            return Err(tr!("Ese sonido pesa demasiado para la sala (máximo {} MB).", "That sound is too big for the room ({} MB max).", MAX_UPLOAD / 1024 / 1024));
         }
         match self.request(json!({ "t": "upload", "name": name }), Some(bytes), Duration::from_secs(120))? {
             Reply::Json(r) => r,
-            Reply::Bytes(_) => Err("Respuesta inesperada de la sala".into()),
+            Reply::Bytes(_) => Err(tr!("Respuesta inesperada de la sala", "Unexpected answer from the room").into()),
         }
     }
 
@@ -586,7 +586,7 @@ impl Guest {
 
 /// Listen for room beacons for `wait`: (name, address) of each room heard.
 pub fn scan(wait: Duration) -> Result<Vec<(String, SocketAddr)>, String> {
-    let sock = UdpSocket::bind(("0.0.0.0", BEACON_PORT)).map_err(|_| "No pude buscar salas (¿hay otra ventana de Sampler Lab buscando?).".to_string())?;
+    let sock = UdpSocket::bind(("0.0.0.0", BEACON_PORT)).map_err(|_| tr!("No pude buscar salas (¿hay otra ventana de Sampler Lab buscando?).", "Couldn't look for rooms (is another Sampler Lab window looking?).").to_string())?;
     let end = Instant::now() + wait;
     let mut found: Vec<(String, SocketAddr)> = Vec::new();
     let mut buf = [0u8; 512];
@@ -637,15 +637,16 @@ pub fn add_to_room_pack(root: &Path, who: &str, file_name: &str, bytes: &[u8]) -
     use crate::packs::{Pack, PackItem};
     let file_name = crate::commands::safe_file_name(file_name.rsplit(['/', '\\']).next().unwrap_or("sonido.wav"));
     if !crate::packs::is_audio(Path::new(&file_name)) {
-        return Err(err("Ese archivo no es un sonido (WAV, FLAC, OGG, MP3 o AIFF)."));
+        return Err(err(tr!("Ese archivo no es un sonido (WAV, FLAC, OGG, MP3 o AIFF).", "That file isn't a sound (WAV, FLAC, OGG, MP3 or AIFF).")));
     }
-    let who = crate::commands::safe_file_name(if who.trim().is_empty() { "Invitado" } else { who.trim() });
+    let guest = tr!("Invitado", "Guest");
+    let who = crate::commands::safe_file_name(if who.trim().is_empty() { &guest } else { who.trim() });
     let dir = root.join(ROOM_PACK);
     std::fs::create_dir_all(dir.join(&who)).map_err(err)?;
     let mut pack: Pack = std::fs::read(dir.join("pack.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| Pack {
         version: crate::packs::PACK_VERSION,
         id: ROOM_PACK.into(),
-        name: "Sonidos de la sala".into(),
+        name: tr!("Sonidos de la sala", "Room sounds").into(),
         author: String::new(),
         license: "own".into(),
         license_url: None,
@@ -751,7 +752,7 @@ pub fn jam_default_name() -> String {
 #[tauri::command]
 pub fn jam_host_start(app: AppHandle, state: State<'_, JamState>, name: String) -> CmdResult<HostInfo> {
     if state.guest.lock().unwrap().is_some() {
-        return Err(err("Primero salí de la sala en la que estás."));
+        return Err(err(tr!("Primero salí de la sala en la que estás.", "Leave the room you're in first.")));
     }
     let mut guard = state.host.lock().unwrap();
     if let Some(h) = guard.as_ref() {
@@ -759,7 +760,7 @@ pub fn jam_host_start(app: AppHandle, state: State<'_, JamState>, name: String) 
     }
     let name: String = name.trim().chars().take(24).collect();
     let backend = Arc::new(AppHost { app: app.clone() });
-    let host = Host::start(backend, PORT, name, new_code(), true).map_err(|e| err(format!("No se pudo abrir la sala: {e}")))?;
+    let host = Host::start(backend, PORT, name, new_code(), true).map_err(|e| err(tr!("No se pudo abrir la sala: {e}", "Couldn't open the room: {e}")))?;
     let info = host_info(&host);
     *guard = Some(host);
     Ok(info)
@@ -785,7 +786,7 @@ pub async fn jam_host_internet(app: AppHandle) -> CmdResult<String> {
     }
     let (port, code) = {
         let guard = state.host.lock().unwrap();
-        let h = guard.as_ref().ok_or_else(|| err("La sala no está abierta."))?;
+        let h = guard.as_ref().ok_or_else(|| err(tr!("La sala no está abierta.", "The room isn't open.")))?;
         (h.port, h.code.clone())
     };
     let door = tauri::async_runtime::spawn_blocking(move || crate::jam_net::Door::open(port, &code)).await.map_err(err)?.map_err(err)?;
@@ -793,7 +794,7 @@ pub async fn jam_host_internet(app: AppHandle) -> CmdResult<String> {
     // The room may have closed while the door was opening.
     if state.host.lock().unwrap().is_none() {
         door.close();
-        return Err(err("La sala se cerró."));
+        return Err(err(tr!("La sala se cerró.", "The room was closed.")));
     }
     let mut slot = state.door.lock().unwrap();
     if let Some(old) = slot.replace(door) {
@@ -817,7 +818,7 @@ pub fn jam_host_status(state: State<'_, JamState>) -> Option<HostInfo> {
 #[tauri::command]
 pub fn jam_host_send(state: State<'_, JamState>, to: Option<u32>, msg: Value) -> CmdResult<()> {
     let guard = state.host.lock().unwrap();
-    let h = guard.as_ref().ok_or_else(|| err("La sala no está abierta."))?;
+    let h = guard.as_ref().ok_or_else(|| err(tr!("La sala no está abierta.", "The room isn't open.")))?;
     h.send(to, &msg);
     Ok(())
 }
@@ -834,7 +835,7 @@ pub async fn jam_scan() -> CmdResult<Vec<RoomFound>> {
 pub async fn jam_join(app: AppHandle, address: String, code: String, name: String) -> CmdResult<u32> {
     let state: State<'_, JamState> = app.state();
     if state.host.lock().unwrap().is_some() {
-        return Err(err("Tenés una sala abierta: cerrala antes de entrar a otra."));
+        return Err(err(tr!("Tenés una sala abierta: cerrala antes de entrar a otra.", "You have a room open: close it before joining another.")));
     }
     if let Some(g) = state.guest.lock().unwrap().take() {
         if let Ok(g) = Arc::try_unwrap(g) {
@@ -850,7 +851,7 @@ pub async fn jam_join(app: AppHandle, address: String, code: String, name: Strin
         *state.path.lock().unwrap() = Some(path);
         (local, invite_code)
     } else {
-        let addr = parse_address(&address).ok_or_else(|| err("Esa dirección no se entiende. Tiene que ser como 192.168.0.10, o una invitación que empiece con SL-"))?;
+        let addr = parse_address(&address).ok_or_else(|| err(tr!("Esa dirección no se entiende. Tiene que ser como 192.168.0.10, o una invitación que empiece con SL-", "That address doesn't make sense. It has to look like 192.168.0.10, or an invite that starts with SL-")))?;
         (addr, code)
     };
     let a = app.clone();
@@ -881,7 +882,7 @@ pub async fn jam_join(app: AppHandle, address: String, code: String, name: Strin
 fn current_guest(app: &AppHandle) -> CmdResult<Arc<Guest>> {
     let state: State<'_, JamState> = app.state();
     let g = state.guest.lock().unwrap().clone();
-    g.ok_or_else(|| err("No estás en una sala."))
+    g.ok_or_else(|| err(tr!("No estás en una sala.", "You're not in a room.")))
 }
 
 #[tauri::command]
@@ -928,11 +929,11 @@ pub async fn jam_guest_upload(app: AppHandle, path: String) -> CmdResult<Value> 
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<Value> {
         let p = Path::new(&path);
         if !crate::packs::is_audio(p) {
-            return Err(err("Ese archivo no es un sonido (WAV, FLAC, OGG, MP3 o AIFF)."));
+            return Err(err(tr!("Ese archivo no es un sonido (WAV, FLAC, OGG, MP3 o AIFF).", "That file isn't a sound (WAV, FLAC, OGG, MP3 or AIFF).")));
         }
         let size = std::fs::metadata(p).map_err(err)?.len() as usize;
         if size > MAX_UPLOAD {
-            return Err(err(format!("Ese sonido pesa demasiado para la sala (máximo {} MB).", MAX_UPLOAD / 1024 / 1024)));
+            return Err(err(tr!("Ese sonido pesa demasiado para la sala (máximo {} MB).", "That sound is too big for the room ({} MB max).", MAX_UPLOAD / 1024 / 1024)));
         }
         let bytes = std::fs::read(p).map_err(err)?;
         let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "sonido.wav".into());

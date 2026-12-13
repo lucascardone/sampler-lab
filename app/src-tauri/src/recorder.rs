@@ -125,7 +125,7 @@ impl Recording {
                 let _ = handle.join();
                 Err(e)
             }
-            Err(_) => Err("El dispositivo de audio no respondió".into()),
+            Err(_) => Err(tr!("El dispositivo de audio no respondió", "The audio device didn't respond").into()),
         }
     }
 
@@ -136,8 +136,8 @@ impl Recording {
     fn stop_inner(&mut self) -> Result<Finished, String> {
         let _ = self.stop_tx.send(());
         match self.handle.take() {
-            Some(h) => h.join().map_err(|_| "El grabador se cerró inesperadamente".to_string())?,
-            None => Err("La grabación ya terminó".into()),
+            Some(h) => h.join().map_err(|_| tr!("El grabador se cerró inesperadamente", "The recorder closed unexpectedly").to_string())?,
+            None => Err(tr!("La grabación ya terminó", "The recording already ended").into()),
         }
     }
 }
@@ -162,7 +162,7 @@ fn run(
         let config = device
             .default_output_config()
             .or_else(|_| device.default_input_config())
-            .map_err(|e| format!("No se pudo leer el formato de audio: {e}"))?;
+            .map_err(|e| tr!("No se pudo leer el formato de audio: {e}", "Couldn't read the audio format: {e}"))?;
         let channels = config.channels();
         let writer = RecordingWriter::create(&path, channels, config.sample_rate().0)?;
 
@@ -175,9 +175,9 @@ fn run(
             SampleFormat::I16 => build::<i16>(&device, &stream_config, tx),
             SampleFormat::I32 => build::<i32>(&device, &stream_config, tx),
             SampleFormat::U16 => build::<u16>(&device, &stream_config, tx),
-            other => return Err(format!("Formato de audio no soportado: {other}")),
+            other => return Err(tr!("Formato de audio no soportado: {other}", "Unsupported audio format: {other}")),
         }?;
-        stream.play().map_err(|e| format!("No se pudo empezar a grabar: {e}"))?;
+        stream.play().map_err(|e| tr!("No se pudo empezar a grabar: {e}", "Couldn't start recording: {e}"))?;
         Ok((stream, rx, writer))
     };
 
@@ -205,7 +205,7 @@ fn run(
                 }
             }
             Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => break Err("Se desconectó el dispositivo de audio".into()),
+            Err(RecvTimeoutError::Disconnected) => break Err(tr!("Se desconectó el dispositivo de audio", "The audio device was disconnected").into()),
         }
         if last_tick.elapsed() >= TICK {
             last_tick = Instant::now();
@@ -227,12 +227,12 @@ fn capture_device(host: &cpal::Host) -> Result<cpal::Device, String> {
     #[cfg(windows)]
     {
         // Loopback: an output device used as input records what it plays.
-        host.default_output_device().ok_or_else(|| "No hay un dispositivo de salida de audio".to_string())
+        host.default_output_device().ok_or_else(|| tr!("No hay un dispositivo de salida de audio", "There's no audio output device").to_string())
     }
     #[cfg(not(windows))]
     {
         // Linux: select the "Monitor of ..." source as default input. macOS: BlackHole.
-        host.default_input_device().ok_or_else(|| "No hay un dispositivo de entrada de audio".to_string())
+        host.default_input_device().ok_or_else(|| tr!("No hay un dispositivo de entrada de audio", "There's no audio input device").to_string())
     }
 }
 
@@ -251,7 +251,7 @@ where
             |e| eprintln!("recorder stream error: {e}"),
             None,
         )
-        .map_err(|e| format!("No se pudo abrir la captura de audio: {e}"))
+        .map_err(|e| tr!("No se pudo abrir la captura de audio: {e}", "Couldn't open audio capture: {e}"))
 }
 
 #[cfg(test)]

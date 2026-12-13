@@ -330,11 +330,13 @@ Por internet todo tarda un poco más: Reproducir puede arrancar un instante desp
 
 En modo **Patrón** se exporta el patrón; en modo **Canción**, el tema entero. **Con cola** deja sonar el final; **Largo exacto** corta justo, ideal para loops.
 
-## Ajustes: el color de la app
+## Ajustes: color, volumen e idioma
 
 El botón **Ajustes** (arriba) abre los ajustes de la app en esta compu. En **Color de la app** elegí el color de los botones principales y de lo elegido: Naranja, Amarillo, Verde, Turquesa, Celeste, Violeta, Rosa, Rojo u **Otro color…** (cualquiera). Se ve al instante y queda guardado. Si elegís un color muy oscuro, la app lo aclara un poco para que se lea bien. **Volver al naranja** deja el de siempre.
 
 Para subir o bajar **solo Sampler Lab** (sin tocar el volumen de toda la compu), usá el **mezclador de volumen de Windows**: ahí la app aparece con su nombre y su ícono mientras está sonando. En **Ajustes → Volumen de la app**, el botón **Abrir el mezclador de Windows** te lleva directo. (Antes aparecía como "Microsoft Edge WebView2"; ahora se llama Sampler Lab.)
+
+**Idioma**: **Español** o **English**. Cambia toda la app de una, también este manual, los mensajes de error y el menú del ícono de la bandeja. La primera vez, la app elige el idioma de tu Windows. Las grabaciones nuevas se llaman según el idioma elegido ("Grabación …" o "Recording …"). El celu usa el idioma de su navegador.
 
 ## Atajos de teclado
 

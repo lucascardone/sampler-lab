@@ -4,8 +4,8 @@
 import { newSong, newSongUid, normalizeSong, type DrumNames, type Song } from "./song";
 
 /** A brand-new song with its own uid. */
-export function freshSong(drumNames: DrumNames, patternName: string, title: string): Song {
-  return { ...newSong(drumNames, patternName), uid: newSongUid(), title };
+export function freshSong(drumNames: DrumNames, patternName: string, title: string, trackLabel?: (n: number) => string): Song {
+  return { ...newSong(drumNames, patternName, trackLabel), uid: newSongUid(), title };
 }
 
 /** The same music as a separate song ("Guardar una copia"). */

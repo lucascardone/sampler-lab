@@ -27,7 +27,7 @@ import "./App.css";
 type Toast = { kind: "error" | "info"; text: string };
 
 export default function App() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [session, setSession] = useState<Session | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [lastSession, setLastSession] = useState<{ name: string; samples: number } | null>(null);
@@ -49,6 +49,14 @@ export default function App() {
 
   const showError = useCallback((e: unknown) => setToast({ kind: "error", text: String(e) }), []);
   const showInfo = useCallback((text: string) => setToast({ kind: "info", text }), []);
+
+  // The Rust side words its errors and the tray menu in the UI language (i18n.rs).
+  useEffect(() => {
+    const sync = (lang: string) => void api.setLanguage(lang).catch(() => {});
+    sync(i18n.language);
+    i18n.on("languageChanged", sync);
+    return () => i18n.off("languageChanged", sync);
+  }, [i18n]);
 
   // Room notices (someone joined, left, the room closed) as toasts.
   useEffect(() => {

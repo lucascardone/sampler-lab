@@ -74,7 +74,8 @@ export function PacksDialog({ packs, onPacks, onImportFolder, onDelete, onPrevie
     try {
       onPacks(await api.packInstall(entry.id));
     } catch (e) {
-      if (!String(e).includes("cancelada")) onError(e);
+      // "Descarga cancelada" / "Download canceled" (catalog.rs): the user's own cancel.
+      if (!/cancelada|canceled/.test(String(e))) onError(e);
     } finally {
       setProgress((p) => {
         const n = { ...p };

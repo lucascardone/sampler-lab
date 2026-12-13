@@ -198,10 +198,10 @@ fn layout(app: &AppHandle) -> Result<Layout, String> {
         Some(Source::Bundled(src)) => {
             let data = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
             let project = data.join("engine");
-            sync_sources(&src, &project).map_err(|e| format!("No se pudo preparar el separador: {e}"))?;
+            sync_sources(&src, &project).map_err(|e| tr!("No se pudo preparar el separador: {e}", "Couldn't set up the separator: {e}"))?;
             Ok(Layout { project, data: Some(data), uv })
         }
-        None => Err("Esta copia de la app no trae el separador".into()),
+        None => Err(tr!("Esta copia de la app no trae el separador", "This copy of the app doesn't include the separator").into()),
     }
 }
 
@@ -391,7 +391,7 @@ pub async fn engine_setup(app: AppHandle, state: State<'_, EngineState>, variant
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| format!("No se pudo ejecutar uv: {e}"))?;
+            .map_err(|e| tr!("No se pudo ejecutar uv: {e}", "Couldn't run uv: {e}"))?;
         // uv reports progress on stderr.
         let stderr = child.stderr.take().unwrap();
         for line in BufReader::new(stderr).lines().map_while(Result::ok) {
@@ -399,7 +399,7 @@ pub async fn engine_setup(app: AppHandle, state: State<'_, EngineState>, variant
         }
         let status = child.wait().map_err(|e| e.to_string())?;
         if !status.success() {
-            return Err("La instalación del separador no terminó. Si se cortó internet, tocá Reintentar: sigue desde donde quedó.".into());
+            return Err(tr!("La instalación del separador no terminó. Si se cortó internet, tocá Reintentar: sigue desde donde quedó.", "The separator install didn't finish. If your internet dropped, click Retry: it picks up where it left off.").into());
         }
         std::fs::write(l.variant_file(), variant.group()).map_err(|e| e.to_string())
     })
@@ -431,7 +431,7 @@ pub async fn engine_start(app: AppHandle, state: State<'_, EngineState>) -> Resu
         .stdout(Stdio::piped())
         .stderr(Stdio::from(log))
         .spawn()
-        .map_err(|e| format!("No se pudo iniciar el separador: {e}"))?;
+        .map_err(|e| tr!("No se pudo iniciar el separador: {e}", "Couldn't start the separator: {e}"))?;
 
     // Wait for the {"event":"ready","port":N} line (model weights load lazily, so this
     // is just Python + torch import time).
@@ -451,7 +451,7 @@ pub async fn engine_start(app: AppHandle, state: State<'_, EngineState>) -> Resu
         .map_err(|e| e.to_string())?;
     let Ok(Some(port)) = port else {
         let _ = child.kill();
-        return Err("El separador no arrancó. Detalle en engine.log".into());
+        return Err(tr!("El separador no arrancó. Detalle en engine.log", "The separator didn't start. Details in engine.log").into());
     };
 
     let info = EngineInfo { port: port as u16, token };

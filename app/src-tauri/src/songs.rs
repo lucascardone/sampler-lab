@@ -113,10 +113,10 @@ fn make_current(dir: &Path, song: &Value) -> CmdResult<()> {
 /// Put the open song away and open saved song `id`. Returns it.
 pub fn open_in(dir: &Path, id: &str, fresh_uid: &str) -> CmdResult<Value> {
     if !valid_uid(id) {
-        return Err(err("Canción inválida"));
+        return Err(err(tr!("Canción inválida", "Invalid song")));
     }
     let path = dir.join("saved").join(format!("{id}.json"));
-    let song = read_json(&path).ok_or_else(|| err("No encontré esa canción (¿la borraste?)."))?;
+    let song = read_json(&path).ok_or_else(|| err(tr!("No encontré esa canción (¿la borraste?).", "Couldn't find that song (did you delete it?).")))?;
     stash_current(dir, fresh_uid)?;
     make_current(dir, &song)?;
     let _ = std::fs::remove_file(&path);
@@ -126,7 +126,7 @@ pub fn open_in(dir: &Path, id: &str, fresh_uid: &str) -> CmdResult<Value> {
 /// Put the open song away and start `song` (a new one, or a copy).
 pub fn new_in(dir: &Path, song: &Value, fresh_uid: &str) -> CmdResult<()> {
     if uid_of(song).is_none() {
-        return Err(err("A la canción nueva le falta su identificador."));
+        return Err(err(tr!("A la canción nueva le falta su identificador.", "The new song is missing its ID.")));
     }
     stash_current(dir, fresh_uid)?;
     make_current(dir, song)
@@ -134,34 +134,34 @@ pub fn new_in(dir: &Path, song: &Value, fresh_uid: &str) -> CmdResult<()> {
 
 pub fn delete_in(dir: &Path, id: &str) -> CmdResult<()> {
     if !valid_uid(id) {
-        return Err(err("Canción inválida"));
+        return Err(err(tr!("Canción inválida", "Invalid song")));
     }
     let path = dir.join("saved").join(format!("{id}.json"));
-    std::fs::remove_file(&path).map_err(|_| err("No pude borrar esa canción."))
+    std::fs::remove_file(&path).map_err(|_| err(tr!("No pude borrar esa canción.", "Couldn't delete that song.")))
 }
 
 pub fn rename_in(dir: &Path, id: &str, title: &str) -> CmdResult<()> {
     if !valid_uid(id) {
-        return Err(err("Canción inválida"));
+        return Err(err(tr!("Canción inválida", "Invalid song")));
     }
     let path = dir.join("saved").join(format!("{id}.json"));
-    let mut song = read_json(&path).ok_or_else(|| err("No encontré esa canción."))?;
+    let mut song = read_json(&path).ok_or_else(|| err(tr!("No encontré esa canción.", "Couldn't find that song.")))?;
     let title: String = title.trim().chars().take(80).collect();
-    song.as_object_mut().ok_or_else(|| err("Canción inválida"))?.insert("title".into(), Value::String(title));
+    song.as_object_mut().ok_or_else(|| err(tr!("Canción inválida", "Invalid song")))?.insert("title".into(), Value::String(title));
     write_atomic(&path, &song)
 }
 
 /// Read a song file the user picked ("Importar archivo .json…"). Only checks it looks
 /// like a song; the UI normalizes it (normalizeSong) and gives it a new uid.
 pub fn read_song_file(path: &Path) -> CmdResult<Value> {
-    let meta = std::fs::metadata(path).map_err(|_| err("No pude abrir ese archivo."))?;
+    let meta = std::fs::metadata(path).map_err(|_| err(tr!("No pude abrir ese archivo.", "Couldn't open that file.")))?;
     if meta.len() > 50 * 1024 * 1024 {
-        return Err(err("Ese archivo es demasiado grande para ser una canción."));
+        return Err(err(tr!("Ese archivo es demasiado grande para ser una canción.", "That file is too big to be a song.")));
     }
-    let v = read_json(path).ok_or_else(|| err("Ese archivo no es una canción de Sampler Lab (no es un .json válido)."))?;
+    let v = read_json(path).ok_or_else(|| err(tr!("Ese archivo no es una canción de Sampler Lab (no es un .json válido).", "That file isn't a Sampler Lab song (it isn't valid .json).")))?;
     let looks = v.get("channels").is_some_and(Value::is_array) && v.get("patterns").is_some_and(Value::is_array);
     if !looks {
-        return Err(err("Ese archivo .json no es una canción de Sampler Lab."));
+        return Err(err(tr!("Ese archivo .json no es una canción de Sampler Lab.", "That .json file isn't a Sampler Lab song.")));
     }
     Ok(v)
 }

@@ -1,5 +1,7 @@
-// The user manual (manual.md) split into parts ("# …": PC / phone) and sections ("## …").
+// The user manual (manual.md, English: manual.en.md) split into parts ("# …": PC / phone)
+// and sections ("## …").
 import raw from "./manual.md?raw";
+import rawEn from "./manual.en.md?raw";
 
 export interface Section {
   id: string;
@@ -42,3 +44,7 @@ export function parseManual(md: string): Part[] {
 }
 
 export const MANUAL = parseManual(raw);
+export const MANUAL_EN = parseManual(rawEn);
+
+/** The manual in the UI language. */
+export const manualFor = (lang: string) => (lang === "en" ? MANUAL_EN : MANUAL);

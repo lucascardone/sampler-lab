@@ -19,6 +19,8 @@ const TRAY_ID: &str = "main";
 pub struct CaptureState {
     recording: Mutex<Option<Recording>>,
     record_item: Mutex<Option<MenuItem<Wry>>>,
+    /// "Abrir Sampler Lab", "Abrir carpeta…", "Salir", relabelled when the language changes.
+    other_items: Mutex<Vec<MenuItem<Wry>>>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -58,7 +60,7 @@ pub fn recordings_dir(app: &AppHandle) -> Result<PathBuf, String> {
             .map_err(|e| e.to_string())?
             .join("Sampler Lab"),
     };
-    std::fs::create_dir_all(&dir).map_err(|e| format!("No se pudo crear la carpeta de grabaciones: {e}"))?;
+    std::fs::create_dir_all(&dir).map_err(|e| tr!("No se pudo crear la carpeta de grabaciones: {e}", "Couldn't create the recordings folder: {e}"))?;
     Ok(dir)
 }
 
@@ -89,17 +91,18 @@ fn recording_icon() -> Image<'static> {
 }
 
 pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
-    let record = MenuItem::with_id(app, "record", "● Grabar", true, None::<&str>)?;
-    let show = MenuItem::with_id(app, "show", "Abrir Sampler Lab", true, None::<&str>)?;
-    let folder = MenuItem::with_id(app, "folder", "Abrir carpeta de grabaciones", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Salir", true, None::<&str>)?;
+    let record = MenuItem::with_id(app, "record", record_label(false), true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", show_label(), true, None::<&str>)?;
+    let folder = MenuItem::with_id(app, "folder", folder_label(), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", quit_label(), true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&record, &sep1, &show, &folder, &sep2, &quit])?;
     *app.state::<CaptureState>().record_item.lock().unwrap() = Some(record);
+    *app.state::<CaptureState>().other_items.lock().unwrap() = vec![show, folder, quit];
 
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("Sampler Lab — clic para grabar")
+        .tooltip(idle_tooltip())
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -131,16 +134,49 @@ fn refresh_tray(app: &AppHandle, recording: Option<f64>) {
         match recording {
             Some(secs) => {
                 let _ = tray.set_icon(Some(recording_icon()));
-                let _ = tray.set_tooltip(Some(format!("Grabando {} — clic para parar", fmt_secs(secs))));
+                let _ = tray.set_tooltip(Some(tr!("Grabando {} — clic para parar", "Recording {} — click to stop", fmt_secs(secs))));
             }
             None => {
                 let _ = tray.set_icon(app.default_window_icon().cloned());
-                let _ = tray.set_tooltip(Some("Sampler Lab — clic para grabar"));
+                let _ = tray.set_tooltip(Some(idle_tooltip()));
             }
         }
     }
     if let Some(item) = app.state::<CaptureState>().record_item.lock().unwrap().as_ref() {
-        let _ = item.set_text(if recording.is_some() { "■ Parar y guardar" } else { "● Grabar" });
+        let _ = item.set_text(record_label(recording.is_some()));
+    }
+}
+
+// Tray words, in the user's language (crate::i18n).
+fn record_label(recording: bool) -> String {
+    if recording { tr!("■ Parar y guardar", "■ Stop and save") } else { tr!("● Grabar", "● Record") }
+}
+fn show_label() -> String {
+    tr!("Abrir Sampler Lab", "Open Sampler Lab")
+}
+fn folder_label() -> String {
+    tr!("Abrir carpeta de grabaciones", "Open recordings folder")
+}
+fn quit_label() -> String {
+    tr!("Salir", "Quit")
+}
+fn idle_tooltip() -> String {
+    tr!("Sampler Lab — clic para grabar", "Sampler Lab — click to record")
+}
+
+/// The language changed (crate::i18n): rewrite the tray menu and tooltip.
+pub fn relabel_tray(app: &AppHandle) {
+    let state = app.state::<CaptureState>();
+    let recording = state.recording.lock().unwrap().is_some();
+    for (item, text) in state.other_items.lock().unwrap().iter().zip([show_label(), folder_label(), quit_label()]) {
+        let _ = item.set_text(text);
+    }
+    if let Some(item) = state.record_item.lock().unwrap().as_ref() {
+        let _ = item.set_text(record_label(recording));
+    }
+    // While recording, the next tick rewrites the tooltip with the time.
+    if !recording && let Some(tray) = app.tray_by_id(TRAY_ID) {
+        let _ = tray.set_tooltip(Some(idle_tooltip()));
     }
 }
 
@@ -180,7 +216,8 @@ fn start(app: &AppHandle) -> Result<(), String> {
     if guard.is_some() {
         return Ok(());
     }
-    let name = chrono::Local::now().format("Grabación %Y-%m-%d %H.%M.%S.wav").to_string();
+    // "Grabación 2026-11-08 14.32.05.wav" / "Recording 2026-11-08 14.32.05.wav".
+    let name = chrono::Local::now().format(&tr!("Grabación %Y-%m-%d %H.%M.%S.wav", "Recording %Y-%m-%d %H.%M.%S.wav")).to_string();
     let path = recordings_dir(app)?.join(name);
     let tick_app = app.clone();
     let rec = Recording::start(path, move |t: Tick| {
@@ -321,11 +358,11 @@ fn recording_file(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
     let inside = p.parent().and_then(|d| d.canonicalize().ok()).is_some_and(|d| Some(d) == dir.canonicalize().ok());
     let wav = p.extension().is_some_and(|x| x.eq_ignore_ascii_case("wav"));
     if !inside || !wav || !p.is_file() {
-        return Err("Esa grabación ya no está en la carpeta".into());
+        return Err(tr!("Esa grabación ya no está en la carpeta", "That recording isn't in the folder anymore").into());
     }
     let current = app.state::<CaptureState>().recording.lock().unwrap().as_ref().map(|r| r.path.clone());
     if current.is_some_and(|c| crate::library::same_path(&c, &p)) {
-        return Err("Esa grabación todavía se está grabando".into());
+        return Err(tr!("Esa grabación todavía se está grabando", "That recording is still being recorded").into());
     }
     Ok(p)
 }
@@ -334,7 +371,7 @@ fn recording_file(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
 pub fn rename_wav(file: &Path, name: &str) -> Result<PathBuf, String> {
     let name = name.trim();
     if name.is_empty() {
-        return Err("Poné un nombre".into());
+        return Err(tr!("Poné un nombre", "Type a name").into());
     }
     let new = file.with_file_name(format!("{}.wav", crate::commands::safe_file_name(name)));
     if new == file {
@@ -342,9 +379,9 @@ pub fn rename_wav(file: &Path, name: &str) -> Result<PathBuf, String> {
     }
     // Same name in another case is the same file on Windows: allowed (just a case change).
     if new.exists() && !crate::library::same_path(&new, file) {
-        return Err(format!("Ya hay una grabación que se llama \"{name}\""));
+        return Err(tr!("Ya hay una grabación que se llama \"{name}\"", "There's already a recording called \"{name}\""));
     }
-    std::fs::rename(file, &new).map_err(|e| format!("No se pudo renombrar: {e}"))?;
+    std::fs::rename(file, &new).map_err(|e| tr!("No se pudo renombrar: {e}", "Couldn't rename: {e}"))?;
     Ok(new)
 }
 
@@ -373,7 +410,7 @@ pub fn recording_usage(app: AppHandle, path: String) -> Result<usize, String> {
 #[tauri::command]
 pub fn delete_recording(app: AppHandle, path: String) -> Result<Vec<RecordingFile>, String> {
     let file = recording_file(&app, &path)?;
-    trash::delete(&file).map_err(|e| format!("No se pudo mandar a la papelera: {e}"))?;
+    trash::delete(&file).map_err(|e| tr!("No se pudo mandar a la papelera: {e}", "Couldn't move it to the Recycle Bin: {e}"))?;
     list_recordings(app)
 }
 

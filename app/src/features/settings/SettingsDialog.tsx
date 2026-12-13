@@ -1,5 +1,6 @@
-// "Ajustes": things about this PC's app, not about a song: the app's colour (lib/theme.ts)
-// and where to change only this app's volume (Windows' volume mixer, see mixer_name.rs).
+// "Ajustes": things about this PC's app, not about a song: the app's colour (lib/theme.ts),
+// where to change only this app's volume (Windows' volume mixer, see mixer_name.rs) and the
+// language (i18n/index.ts).
 // Opened from the "Ajustes" button in the top bar.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +8,8 @@ import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { api } from "../../lib/api";
 import { ACCENTS, DEFAULT_ACCENT, accentVars, loadAccent, saveAccent } from "../../lib/theme";
+import { LANGS, currentLang, setLang } from "../../i18n";
+import { Segmented } from "../../ui/Segmented";
 
 export function SettingsDialog({ onClose, onError }: { onClose: () => void; onError: (e: unknown) => void }) {
   const { t } = useTranslation();
@@ -59,6 +62,16 @@ export function SettingsDialog({ onClose, onError }: { onClose: () => void; onEr
           {t("settings.colorReset")}
         </button>
       )}
+      <h3 className="settings-h">{t("settings.language")}</h3>
+      <p className="muted small">{t("settings.languageLead")}</p>
+      <div className="settings-lang">
+        <Segmented
+          label={t("settings.language")}
+          value={currentLang()}
+          options={LANGS.map((l) => ({ value: l, label: t(`settings.languages.${l}`) }))}
+          onChange={setLang}
+        />
+      </div>
       <h3 className="settings-h">{t("settings.volume")}</h3>
       <p className="muted small">{t("settings.volumeLead")}</p>
       <button onClick={() => api.openVolumeMixer().catch(onError)}>

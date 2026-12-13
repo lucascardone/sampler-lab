@@ -105,10 +105,10 @@ impl Door {
                 .alpns(vec![ALPN.to_vec()])
                 .bind()
                 .await
-                .map_err(|_| "No pude preparar la conexión por internet.".to_string())?;
+                .map_err(|_| tr!("No pude preparar la conexión por internet.", "Couldn't set up the internet connection.").to_string())?;
             if tokio::time::timeout(Duration::from_secs(12), endpoint.online()).await.is_err() {
                 endpoint.close().await;
-                return Err("No pude salir a internet. ¿Esta PC tiene conexión?".into());
+                return Err(tr!("No pude salir a internet. ¿Esta PC tiene conexión?", "Couldn't reach the internet. Is this PC online?").into());
             }
             Ok(Door::serve(endpoint, port, &code))
         })
@@ -167,7 +167,7 @@ impl Path {
     /// Reach the host with this key over the internet.
     pub fn connect(host: EndpointAddr) -> Result<Path, String> {
         rt().block_on(async move {
-            let endpoint = Endpoint::bind(presets::N0).await.map_err(|_| "No pude preparar la conexión por internet.".to_string())?;
+            let endpoint = Endpoint::bind(presets::N0).await.map_err(|_| tr!("No pude preparar la conexión por internet.", "Couldn't set up the internet connection.").to_string())?;
             Path::through(endpoint, host).await
         })
     }
@@ -183,13 +183,13 @@ impl Path {
                 Ok(Err(_)) if left > Duration::from_secs(2) => tokio::time::sleep(Duration::from_millis(1500)).await,
                 _ => {
                     endpoint.close().await;
-                    return Err("No pude llegar a la sala por internet. ¿La invitación es la última que te mandaron? ¿La sala sigue abierta?".into());
+                    return Err(tr!("No pude llegar a la sala por internet. ¿La invitación es la última que te mandaron? ¿La sala sigue abierta?", "Couldn't reach the room over the internet. Is that the latest invite you got? Is the room still open?").into());
                 }
             }
         };
         let Ok((send, recv)) = conn.open_bi().await else {
             endpoint.close().await;
-            return Err("La sala no aceptó la conexión.".into());
+            return Err(tr!("La sala no aceptó la conexión.", "The room didn't accept the connection.").into());
         };
         let listener = TcpListener::bind(("127.0.0.1", 0)).await.map_err(|e| e.to_string())?;
         let local = listener.local_addr().map_err(|e| e.to_string())?;

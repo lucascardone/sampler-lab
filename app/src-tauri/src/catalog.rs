@@ -64,7 +64,7 @@ pub struct CatalogList {
 }
 
 pub fn parse_catalog(json: &str) -> CmdResult<Vec<CatalogEntry>> {
-    let list: Vec<CatalogEntry> = serde_json::from_str(json).map_err(|e| err(format!("El catálogo está dañado: {e}")))?;
+    let list: Vec<CatalogEntry> = serde_json::from_str(json).map_err(|e| err(tr!("El catálogo está dañado: {e}", "The catalog is damaged: {e}")))?;
     Ok(list.into_iter().filter(|e| packs::valid_pack_id(&e.id) && e.download_url.starts_with("https://") && e.sha256.len() == 64).collect())
 }
 
@@ -81,15 +81,15 @@ pub fn copy_limited(
     let mut total = 0u64;
     loop {
         if cancel.load(Ordering::Relaxed) {
-            return Err(err("Descarga cancelada"));
+            return Err(err(tr!("Descarga cancelada", "Download canceled")));
         }
-        let n = src.read(&mut buf).map_err(|e| err(format!("Se cortó la descarga: {e}")))?;
+        let n = src.read(&mut buf).map_err(|e| err(tr!("Se cortó la descarga: {e}", "The download was interrupted: {e}")))?;
         if n == 0 {
             return Ok(total);
         }
         total += n as u64;
         if total > limit {
-            return Err(err("El paquete es más grande de lo esperado: se canceló por seguridad"));
+            return Err(err(tr!("El paquete es más grande de lo esperado: se canceló por seguridad", "The pack is bigger than expected: canceled to be safe")));
         }
         dst.write_all(&buf[..n]).map_err(err)?;
         progress(total);
@@ -120,7 +120,7 @@ fn keep_entry(rel: &Path) -> bool {
 /// symlinks make the whole archive invalid; other file types are skipped. Returns the
 /// extracted files (relative, "/"-separated).
 pub fn extract_zip(zip: impl Read + std::io::Seek, dest: &Path, max_bytes: u64) -> CmdResult<Vec<String>> {
-    let mut archive = zip::ZipArchive::new(zip).map_err(|e| err(format!("El archivo descargado no es un zip válido: {e}")))?;
+    let mut archive = zip::ZipArchive::new(zip).map_err(|e| err(tr!("El archivo descargado no es un zip válido: {e}", "The downloaded file isn't a valid zip: {e}")))?;
     let mut out = Vec::new();
     let mut written = 0u64;
     for i in 0..archive.len() {
@@ -129,18 +129,18 @@ pub fn extract_zip(zip: impl Read + std::io::Seek, dest: &Path, max_bytes: u64) 
         if entry.is_dir() {
             continue;
         }
-        let rel = packs::safe_relative(&name).filter(|_| !entry.is_symlink()).ok_or_else(|| err(format!("El paquete tiene una ruta peligrosa ({name}): no se instaló")))?;
+        let rel = packs::safe_relative(&name).filter(|_| !entry.is_symlink()).ok_or_else(|| err(tr!("El paquete tiene una ruta peligrosa ({name}): no se instaló", "The pack has an unsafe path ({name}): it wasn't installed")))?;
         if !keep_entry(&rel) {
             continue;
         }
         written += entry.size();
         if written > max_bytes {
-            return Err(err("El paquete descomprimido es demasiado grande"));
+            return Err(err(tr!("El paquete descomprimido es demasiado grande", "The unzipped pack is too big")));
         }
         let to = dest.join(&rel);
         std::fs::create_dir_all(to.parent().unwrap()).map_err(err)?;
         let mut f = std::fs::File::create(&to).map_err(err)?;
-        std::io::copy(&mut entry, &mut f).map_err(|e| err(format!("No se pudo descomprimir {name}: {e}")))?;
+        std::io::copy(&mut entry, &mut f).map_err(|e| err(tr!("No se pudo descomprimir {name}: {e}", "Couldn't unzip {name}: {e}")))?;
         out.push(rel.to_string_lossy().replace('\\', "/"));
     }
     out.sort();
@@ -170,7 +170,7 @@ pub fn common_top_folder(files: &[String]) -> String {
 pub fn build_pack(entry: &CatalogEntry, dir: &Path, files: &[String], installed_at: String) -> CmdResult<Pack> {
     let mut items = packs::plan_items(files, &packs::read_sfz_texts(dir, files));
     if items.is_empty() {
-        return Err(err("El paquete no trae sonidos que la app pueda usar"));
+        return Err(err(tr!("El paquete no trae sonidos que la app pueda usar", "The pack has no sounds the app can use")));
     }
     for it in &mut items {
         if it.category == "other" {
@@ -203,13 +203,13 @@ pub fn install_from_zip(root: &Path, entry: &CatalogEntry, zip_path: &Path, inst
         let content = if top.is_empty() { raw.clone() } else { raw.join(top.trim_end_matches('/')) };
         let files: Vec<String> = files.iter().map(|f| f[top.len()..].to_string()).collect();
         if has_lfs_pointers(&content, &files) {
-            return Err(err("Este instrumento guarda sus sonidos de una forma (Git LFS) que la app no puede bajar. Probá con otro."));
+            return Err(err(tr!("Este instrumento guarda sus sonidos de una forma (Git LFS) que la app no puede bajar. Probá con otro.", "This instrument stores its sounds in a way (Git LFS) the app can't download. Try another one.")));
         }
         let pack = build_pack(entry, &content, &files, installed_at)?;
         packs::write_pack_json(&content, &pack)?;
         let dest = root.join(&entry.id);
         if dest.exists() {
-            std::fs::remove_dir_all(&dest).map_err(|e| err(format!("No se pudo reemplazar la versión anterior: {e}")))?;
+            std::fs::remove_dir_all(&dest).map_err(|e| err(tr!("No se pudo reemplazar la versión anterior: {e}", "Couldn't replace the previous version: {e}")))?;
         }
         std::fs::rename(&content, &dest).map_err(err)?;
         Ok(pack)
@@ -271,12 +271,12 @@ pub async fn catalog_fetch(app: AppHandle, refresh: Option<bool>) -> CmdResult<C
 /// Download and install a catalog pack, with `pack-progress` events.
 #[tauri::command]
 pub async fn pack_install(app: AppHandle, state: State<'_, CatalogState>, id: String) -> CmdResult<Vec<PackView>> {
-    let entry = full_list(&app, false).await?.entries.into_iter().find(|e| e.id == id).ok_or_else(|| err("Ese paquete no está en el catálogo"))?;
+    let entry = full_list(&app, false).await?.entries.into_iter().find(|e| e.id == id).ok_or_else(|| err(tr!("Ese paquete no está en el catálogo", "That pack isn't in the catalog")))?;
     let cancel = Arc::new(AtomicBool::new(false));
     {
         let mut running = state.running.lock().unwrap();
         if running.contains_key(&id) {
-            return Err(err("Ese paquete ya se está descargando"));
+            return Err(err(tr!("Ese paquete ya se está descargando", "That pack is already downloading")));
         }
         running.insert(id.clone(), cancel.clone());
     }
@@ -291,7 +291,7 @@ pub async fn pack_install(app: AppHandle, state: State<'_, CatalogState>, id: St
         };
         let res = (|| -> CmdResult<()> {
             let agent = ureq::AgentBuilder::new().https_only(true).timeout_connect(std::time::Duration::from_secs(20)).build();
-            let resp = agent.get(&entry.download_url).call().map_err(|e| err(format!("No se pudo descargar (¿hay internet?): {e}")))?;
+            let resp = agent.get(&entry.download_url).call().map_err(|e| err(tr!("No se pudo descargar (¿hay internet?): {e}", "Couldn't download (are you online?): {e}")))?;
             let mut file = std::fs::File::create(&zip_path).map_err(err)?;
             let pinned = !entry.sha256.is_empty();
             // Pinned sizes are exact; GitHub's are estimates of the repository, so leave room.
@@ -309,7 +309,7 @@ pub async fn pack_install(app: AppHandle, state: State<'_, CatalogState>, id: St
                 emit("verify", entry.size_bytes);
                 let got = sha256_file(&zip_path)?;
                 if !got.eq_ignore_ascii_case(&entry.sha256) {
-                    return Err(err("El archivo descargado no es el esperado (no coincide la verificación): no se instaló"));
+                    return Err(err(tr!("El archivo descargado no es el esperado (no coincide la verificación): no se instaló", "The downloaded file isn't the expected one (the check doesn't match): it wasn't installed")));
                 }
             }
             emit("extract", entry.size_bytes);

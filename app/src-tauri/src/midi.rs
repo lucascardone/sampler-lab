@@ -147,7 +147,7 @@ pub fn midi_sync(app: AppHandle, state: State<'_, MidiState>, off: Vec<String>, 
                 .ports()
                 .into_iter()
                 .find(|p| mi.port_name(p).ok().as_deref() == Some(name.as_str()))
-                .ok_or_else(|| err(format!("\"{name}\" se desconectó")))?;
+                .ok_or_else(|| err(tr!("\"{name}\" se desconectó", "\"{name}\" was disconnected")))?;
             let app = app.clone();
             let device = name.clone();
             mi.connect(
@@ -160,7 +160,7 @@ pub fn midi_sync(app: AppHandle, state: State<'_, MidiState>, off: Vec<String>, 
                 },
                 (),
             )
-            .map_err(|e| err(format!("No se pudo abrir \"{name}\" (¿lo está usando otro programa?): {e}")))
+            .map_err(|e| err(tr!("No se pudo abrir \"{name}\" (¿lo está usando otro programa?): {e}", "Couldn't open \"{name}\" (is another program using it?): {e}")))
         });
         match result {
             Ok(conn) => {

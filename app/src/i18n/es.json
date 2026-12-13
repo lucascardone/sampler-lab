@@ -695,6 +695,7 @@
     "allOnHint": "Saca el silencio y el solo de todas las pistas",
     "muteHint": "Silenciar esta pista (en modo Canción)",
     "soloHint": "Escuchar solo esta pista (en modo Canción)",
+    "trackName": "Pista {{n}}",
     "brushTitle": "Qué se pega con doble clic"
   },
   "fx": {
@@ -880,7 +881,7 @@
   },
   "settings": {
     "button": "Ajustes",
-    "buttonHint": "Ajustes de la app en esta compu (color y volumen)",
+    "buttonHint": "Ajustes de la app en esta compu (color, volumen e idioma)",
     "title": "Ajustes",
     "close": "Cerrar",
     "color": "Color de la app",
@@ -901,7 +902,13 @@
     "previewText": "Texto resaltado",
     "volume": "Volumen de la app",
     "volumeLead": "Sampler Lab tiene su propia barra en el mezclador de volumen de Windows: la subís o bajás sin tocar el resto de la compu. Aparece mientras la app está sonando.",
-    "volumeOpen": "Abrir el mezclador de Windows"
+    "volumeOpen": "Abrir el mezclador de Windows",
+    "language": "Idioma",
+    "languageLead": "El idioma de toda la app, también el del manual.",
+    "languages": {
+      "es": "Español",
+      "en": "English"
+    }
   },
   "songs": {
     "title": "Mis canciones",
