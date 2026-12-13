@@ -334,6 +334,8 @@ En modo **Patrón** se exporta el patrón; en modo **Canción**, el tema entero.
 
 El botón **Ajustes** (arriba) abre los ajustes de la app en esta compu. En **Color de la app** elegí el color de los botones principales y de lo elegido: Naranja, Amarillo, Verde, Turquesa, Celeste, Violeta, Rosa, Rojo u **Otro color…** (cualquiera). Se ve al instante y queda guardado. Si elegís un color muy oscuro, la app lo aclara un poco para que se lea bien. **Volver al naranja** deja el de siempre.
 
+Para subir o bajar **solo Sampler Lab** (sin tocar el volumen de toda la compu), usá el **mezclador de volumen de Windows**: ahí la app aparece con su nombre y su ícono mientras está sonando. En **Ajustes → Volumen de la app**, el botón **Abrir el mezclador de Windows** te lleva directo. (Antes aparecía como "Microsoft Edge WebView2"; ahora se llama Sampler Lab.)
+
 ## Atajos de teclado
 
 - **Espacio**: reproducir / parar.

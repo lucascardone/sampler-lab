@@ -418,7 +418,7 @@ export default function App() {
 
 
       {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
-      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} onError={showError} />}
       {jamOpen && <JamDialog onClose={() => setJamOpen(false)} onError={showError} />}
       {phoneOpen && <PhoneDialog info={remote} setInfo={setRemote} onClose={() => setPhoneOpen(false)} onError={showError} />}
 

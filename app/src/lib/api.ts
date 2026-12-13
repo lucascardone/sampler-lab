@@ -321,6 +321,8 @@ export interface EngineHardware {
 }
 
 export const api = {
+  /** Windows' per-app volume mixer, where the app has its own "Sampler Lab" slider. */
+  openVolumeMixer: () => invoke<void>("open_volume_mixer"),
   openAudio: (path: string) => invoke<Session>("open_audio", { path }),
   addAudio: (path: string) => invoke<{ session: Session; sourceId: string }>("add_audio", { path }),
   lastSession: () => invoke<{ name: string; samples: number } | null>("last_session"),

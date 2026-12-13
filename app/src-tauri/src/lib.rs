@@ -7,6 +7,7 @@ mod jam;
 mod jam_net;
 mod library;
 mod midi;
+mod mixer_name;
 mod online;
 mod packs;
 mod remote;
@@ -36,6 +37,9 @@ pub fn run() {
         .manage(jam::JamState::default())
         .setup(|app| {
             capture::setup_tray(app.handle())?;
+            // Show up as "Sampler Lab" (not "Microsoft Edge WebView2") in Windows' volume mixer.
+            let name = app.config().product_name.clone().unwrap_or_else(|| "Sampler Lab".into());
+            mixer_name::start(name);
             Ok(())
         })
         // Closing the window keeps the app in the tray (so recording keeps working).
@@ -49,6 +53,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            mixer_name::open_volume_mixer,
             commands::open_audio,
             commands::add_audio,
             commands::last_session,

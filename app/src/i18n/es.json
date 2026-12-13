@@ -880,7 +880,7 @@
   },
   "settings": {
     "button": "Ajustes",
-    "buttonHint": "Ajustes de la app en esta compu (color)",
+    "buttonHint": "Ajustes de la app en esta compu (color y volumen)",
     "title": "Ajustes",
     "close": "Cerrar",
     "color": "Color de la app",
@@ -898,7 +898,10 @@
     "colorOther": "Otro color…",
     "colorReset": "Volver al naranja",
     "preview": "Así se ve",
-    "previewText": "Texto resaltado"
+    "previewText": "Texto resaltado",
+    "volume": "Volumen de la app",
+    "volumeLead": "Sampler Lab tiene su propia barra en el mezclador de volumen de Windows: la subís o bajás sin tocar el resto de la compu. Aparece mientras la app está sonando.",
+    "volumeOpen": "Abrir el mezclador de Windows"
   },
   "songs": {
     "title": "Mis canciones",

@@ -4683,7 +4683,7 @@ dependencies = [
 
 [[package]]
 name = "sampler-lab"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "cpal",
@@ -4708,6 +4708,7 @@ dependencies = [
  "tokio",
  "trash",
  "ureq",
+ "windows 0.62.2",
  "zip",
 ]
 
