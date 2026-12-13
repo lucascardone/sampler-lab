@@ -1,6 +1,7 @@
 // "Mis canciones": every song kept on this PC. New, save a copy, open, rename, delete,
 // and save to / import from a .json file the user picks. Opened from the song button at
 // the start of the transport bar. The open song saves itself as you work (useSong).
+import { dateLocale } from "../../i18n";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
@@ -62,7 +63,7 @@ export function SongsDialog({ song, store, inRoom, onBeforeSwitch, onInfo, onErr
 
   const makeNew = () => {
     const names = Object.fromEntries(BUILTIN_DRUMS.map((d) => [d, t(`studio.drums.${d}`)])) as DrumNames;
-    start(freshSong(names, t("studio.patternName", { n: 1 }), t("songs.newTitle")));
+    start(freshSong(names, t("studio.patternName", { n: 1 }), t("songs.newTitle"), (n) => t("timeline.trackName", { n })));
   };
 
   const openSong = (id: string) =>
@@ -113,7 +114,7 @@ export function SongsDialog({ song, store, inRoom, onBeforeSwitch, onInfo, onErr
     }
   };
 
-  const fmt = (ms: number) => (ms ? new Date(ms).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" }) : "");
+  const fmt = (ms: number) => (ms ? new Date(ms).toLocaleString(dateLocale(), { dateStyle: "short", timeStyle: "short" }) : "");
 
   return (
     <Dialog title={t("songs.title")} onClose={onClose} closeLabel={t("songs.close")}>

@@ -323,6 +323,8 @@ export interface EngineHardware {
 export const api = {
   /** Windows' per-app volume mixer, where the app has its own "Sampler Lab" slider. */
   openVolumeMixer: () => invoke<void>("open_volume_mixer"),
+  /** The UI language ("es" | "en"), for the Rust side's messages and tray menu (i18n.rs). */
+  setLanguage: (lang: string) => invoke<void>("app_set_language", { lang }),
   openAudio: (path: string) => invoke<Session>("open_audio", { path }),
   addAudio: (path: string) => invoke<{ session: Session; sourceId: string }>("add_audio", { path }),
   lastSession: () => invoke<{ name: string; samples: number } | null>("last_session"),

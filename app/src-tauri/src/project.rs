@@ -15,16 +15,26 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug)]
 pub enum ProjectError {
-    #[error("No se encontró el audio de origen")]
     SourceNotFound,
-    #[error("No se encontró el sample")]
     SampleNotFound,
-    #[error("No se encontró el efecto")]
     EffectNotFound,
-    #[error("La selección está vacía")]
     EmptyRange,
+}
+
+impl std::error::Error for ProjectError {}
+
+// In the user's language (crate::i18n): these messages reach the UI.
+impl std::fmt::Display for ProjectError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&match self {
+            ProjectError::SourceNotFound => tr!("No se encontró el audio de origen", "The source audio wasn't found"),
+            ProjectError::SampleNotFound => tr!("No se encontró el sample", "The sample wasn't found"),
+            ProjectError::EffectNotFound => tr!("No se encontró el efecto", "The effect wasn't found"),
+            ProjectError::EmptyRange => tr!("La selección está vacía", "The selection is empty"),
+        })
+    }
 }
 
 pub type Result<T> = std::result::Result<T, ProjectError>;

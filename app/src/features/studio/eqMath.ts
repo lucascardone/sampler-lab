@@ -2,6 +2,7 @@
 // five biquads — cut lows (high-pass), low shelf 200 Hz, mid peak (movable, with a width),
 // high shelf 5 kHz, cut highs (low-pass) — computed with the same formulas Web Audio uses,
 // plus the log frequency axis the curve and the live spectrum share.
+import { decimalMark } from "../../lib/numfmt";
 import { EQ_CUT_OFF_HIGH, EQ_CUT_OFF_LOW, type ChannelFx } from "./song";
 
 /** The EQ part of a channel's effects. */
@@ -106,9 +107,9 @@ export function snapHz(hz: number, range: [number, number]): number {
   return Math.max(lo, Math.min(hi, Math.round(v / r) * r));
 }
 
-/** "1,2 kHz" / "120 Hz" (comma decimals, Spanish). */
+/** "1,2 kHz" / "120 Hz" (decimal mark of the UI language, lib/numfmt). */
 export function formatHz(hz: number): string {
-  if (hz >= 1000) return `${(hz / 1000).toFixed(hz >= 10000 ? 0 : 1).replace(/\.0$/, "").replace(".", ",")} kHz`;
+  if (hz >= 1000) return `${decimalMark((hz / 1000).toFixed(hz >= 10000 ? 0 : 1).replace(/\.0$/, ""))} kHz`;
   return `${Math.round(hz)} Hz`;
 }
 

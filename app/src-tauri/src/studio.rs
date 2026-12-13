@@ -45,11 +45,11 @@ pub fn load_song_from(dir: &Path, stamp: &str) -> (Option<serde_json::Value>, Op
         Some(v) => {
             // Put it back as the current song, so it's there even if nothing is edited.
             let _ = std::fs::copy(&backup, &current);
-            (Some(v), Some(format!("Tu canción estaba dañada: recuperé la última copia buena. La dañada quedó guardada aparte ({broken_name}).")))
+            (Some(v), Some(tr!("Tu canción estaba dañada: recuperé la última copia buena. La dañada quedó guardada aparte ({broken_name}).", "Your song was damaged: I brought back the last good copy. The damaged one was saved apart ({broken_name}).")))
         }
         None => (
             None,
-            Some(format!("Tu canción estaba dañada y no había una copia buena, así que empezás una nueva. La dañada quedó guardada aparte ({broken_name}).")),
+            Some(tr!("Tu canción estaba dañada y no había una copia buena, así que empezás una nueva. La dañada quedó guardada aparte ({broken_name}).", "Your song was damaged and there was no good copy, so you're starting a new one. The damaged one was saved apart ({broken_name}).")),
         ),
     }
 }
@@ -103,7 +103,7 @@ pub async fn fx_presets_load(app: AppHandle) -> CmdResult<serde_json::Value> {
 #[tauri::command]
 pub async fn fx_presets_save(app: AppHandle, presets: serde_json::Value) -> CmdResult<()> {
     if !presets.is_array() {
-        return Err(err("Presets inválidos"));
+        return Err(err(tr!("Presets inválidos", "Invalid presets")));
     }
     let path = fx_presets_path(&app)?;
     std::fs::create_dir_all(path.parent().unwrap()).map_err(err)?;
@@ -127,14 +127,14 @@ pub struct ExportMeta {
 /// One binary message instead of JSON arrays: a 3-minute stereo song is ~70 MB of floats.
 /// Split a `u32 json_len | json | data` payload.
 fn split_payload<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<(T, &[u8]), String> {
-    let bad = || "Datos de exportación inválidos".to_string();
+    let bad = || tr!("Datos de exportación inválidos", "Invalid export data").to_string();
     let len = u32::from_le_bytes(bytes.get(..4).ok_or_else(bad)?.try_into().unwrap()) as usize;
     let meta: T = serde_json::from_slice(bytes.get(4..4 + len).ok_or_else(bad)?).map_err(|e| e.to_string())?;
     Ok((meta, &bytes[4 + len..]))
 }
 
 pub fn parse_export(bytes: &[u8]) -> Result<(ExportMeta, AudioBuffer), String> {
-    let bad = || "Datos de exportación inválidos".to_string();
+    let bad = || tr!("Datos de exportación inválidos", "Invalid export data").to_string();
     let (meta, data): (ExportMeta, _) = split_payload(bytes)?;
     if meta.channels == 0 || meta.sample_rate == 0 || !data.len().is_multiple_of(4 * meta.channels) {
         return Err(bad());
@@ -176,7 +176,7 @@ pub fn write_file_payload(bytes: &[u8], target: impl Fn(&str) -> CmdResult<PathB
 #[tauri::command]
 pub async fn export_song(request: tauri::ipc::Request<'_>) -> CmdResult<()> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
-        return Err(err("Datos de exportación inválidos"));
+        return Err(err(tr!("Datos de exportación inválidos", "Invalid export data")));
     };
     write_export(bytes, |p| Ok(PathBuf::from(p))).map(|_| ())
 }
@@ -186,7 +186,7 @@ pub async fn export_song(request: tauri::ipc::Request<'_>) -> CmdResult<()> {
 #[tauri::command]
 pub async fn save_file(request: tauri::ipc::Request<'_>) -> CmdResult<()> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
-        return Err(err("Datos inválidos"));
+        return Err(err(tr!("Datos inválidos", "Invalid data")));
     };
     write_file_payload(bytes, |p| Ok(PathBuf::from(p))).map(|_| ())
 }

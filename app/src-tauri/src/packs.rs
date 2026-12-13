@@ -230,7 +230,7 @@ pub fn pretty_name(rel: &str) -> String {
     let mut cs = joined.chars();
     match cs.next() {
         Some(f) => f.to_uppercase().collect::<String>() + cs.as_str(),
-        None => "Sonido".into(),
+        None => tr!("Sonido", "Sound").into(),
     }
 }
 
@@ -448,7 +448,7 @@ fn scan_folder(dir: &Path, limited: bool) -> CmdResult<(Vec<String>, u64)> {
         if depth > 8 {
             return Ok(());
         }
-        let entries = std::fs::read_dir(dir).map_err(|e| err(format!("No se pudo leer la carpeta: {e}")))?;
+        let entries = std::fs::read_dir(dir).map_err(|e| err(tr!("No se pudo leer la carpeta: {e}", "Couldn't read the folder: {e}")))?;
         for e in entries.flatten() {
             let p = e.path();
             let Ok(meta) = std::fs::symlink_metadata(&p) else { continue };
@@ -460,7 +460,7 @@ fn scan_folder(dir: &Path, limited: bool) -> CmdResult<(Vec<String>, u64)> {
             } else if is_audio(&p) || ext_of(&p) == "sfz" {
                 *bytes += meta.len();
                 if limited && (out.len() >= MAX_IMPORT_FILES || *bytes > MAX_IMPORT_BYTES) {
-                    return Err(err("La carpeta es demasiado grande para un paquete (más de 3000 sonidos o 2 GB)"));
+                    return Err(err(tr!("La carpeta es demasiado grande para un paquete (más de 3000 sonidos o 2 GB)", "The folder is too big for a pack (over 3000 sounds or 2 GB)")));
                 }
                 let rel = p.strip_prefix(root).map_err(err)?.to_string_lossy().replace('\\', "/");
                 out.push(rel);
@@ -503,7 +503,7 @@ pub fn item_files(it: &PackItem, texts: &HashMap<String, &str>) -> Vec<String> {
 /// Hidden items count as remaining, so songs that use them keep working.
 pub fn remove_items(pack: &Pack, ids: &HashSet<String>, sfz_texts: &[(String, String)]) -> CmdResult<(Pack, Vec<String>)> {
     if !pack.items.iter().any(|i| ids.contains(&i.id)) {
-        return Err(err("Ese sonido ya no está en el paquete"));
+        return Err(err(tr!("Ese sonido ya no está en el paquete", "That sound isn't in the pack anymore")));
     }
     let texts: HashMap<String, &str> = sfz_texts.iter().map(|(p, t)| (p.to_lowercase(), t.as_str())).collect();
     let (gone, kept): (Vec<&PackItem>, Vec<&PackItem>) = pack.items.iter().partition(|i| ids.contains(&i.id));
@@ -532,7 +532,7 @@ fn to_trash(paths: &[PathBuf]) -> CmdResult<()> {
         let r = if p.is_dir() { std::fs::remove_dir_all(p) } else { std::fs::remove_file(p) };
         if let Err(e) = r {
             if p.exists() {
-                return Err(err(format!("No se pudo borrar {}: {e}", p.display())));
+                return Err(err(tr!("No se pudo borrar {}: {e}", "Couldn't delete {}: {e}", p.display())));
             }
         }
     }
@@ -561,11 +561,11 @@ pub fn delete_items_in(root: &Path, id: &str, ids: &HashSet<String>) -> CmdResul
 pub fn rename_item_in(root: &Path, id: &str, item: &str, name: &str) -> CmdResult<()> {
     let name = name.trim();
     if !valid_pack_id(id) || name.is_empty() {
-        return Err(err("Poné un nombre"));
+        return Err(err(tr!("Poné un nombre", "Type a name")));
     }
     let dir = root.join(id);
     let mut pack = read_pack(&dir)?;
-    let it = pack.items.iter_mut().find(|i| i.id == item).ok_or_else(|| err("Ese sonido ya no está en el paquete"))?;
+    let it = pack.items.iter_mut().find(|i| i.id == item).ok_or_else(|| err(tr!("Ese sonido ya no está en el paquete", "That sound isn't in the pack anymore")))?;
     it.name = name.chars().take(120).collect();
     write_pack_json(&dir, &pack)
 }
@@ -585,12 +585,12 @@ pub fn write_pack_json(dir: &Path, pack: &Pack) -> CmdResult<()> {
 /// at the end, so a failed import leaves nothing behind.
 pub fn import_folder(root: &Path, src: &Path, name: &str) -> CmdResult<Pack> {
     if !src.is_dir() {
-        return Err(err("Esa carpeta no existe"));
+        return Err(err(tr!("Esa carpeta no existe", "That folder doesn't exist")));
     }
     let (files, _) = scan_folder(src, true)?;
     let items = plan_items(&files, &read_sfz_texts(src, &files));
     if items.is_empty() {
-        return Err(err("No encontré sonidos en esa carpeta (WAV, FLAC, OGG, MP3, AIFF o instrumentos .sfz)"));
+        return Err(err(tr!("No encontré sonidos en esa carpeta (WAV, FLAC, OGG, MP3, AIFF o instrumentos .sfz)", "No sounds found in that folder (WAV, FLAC, OGG, MP3, AIFF or .sfz instruments)")));
     }
 
     let taken: HashSet<String> = list_packs(root).into_iter().map(|p| p.pack.id).collect();
@@ -601,10 +601,10 @@ pub fn import_folder(root: &Path, src: &Path, name: &str) -> CmdResult<Pack> {
     let _ = std::fs::remove_dir_all(&staging);
     let result = (|| -> CmdResult<Pack> {
         for f in &files {
-            let rel = safe_relative(f).ok_or_else(|| err("Nombre de archivo inválido"))?;
+            let rel = safe_relative(f).ok_or_else(|| err(tr!("Nombre de archivo inválido", "Invalid file name")))?;
             let to = staging.join(&rel);
             std::fs::create_dir_all(to.parent().unwrap()).map_err(err)?;
-            std::fs::copy(src.join(&rel), &to).map_err(|e| err(format!("No se pudo copiar {f}: {e}")))?;
+            std::fs::copy(src.join(&rel), &to).map_err(|e| err(tr!("No se pudo copiar {f}: {e}", "Couldn't copy {f}: {e}")))?;
         }
         let pack = Pack {
             version: PACK_VERSION,
@@ -660,7 +660,7 @@ pub async fn pack_delete(app: AppHandle, id: String) -> CmdResult<Vec<PackView>>
         return Err(err("Ese paquete no existe"));
     }
     if trash::delete(&dir).is_err() {
-        std::fs::remove_dir_all(&dir).map_err(|e| err(format!("No se pudo borrar el paquete: {e}")))?;
+        std::fs::remove_dir_all(&dir).map_err(|e| err(tr!("No se pudo borrar el paquete: {e}", "Couldn't delete the pack: {e}")))?;
     }
     Ok(list_packs(&root))
 }
@@ -688,7 +688,7 @@ pub async fn pack_rename_item(app: AppHandle, id: String, item: String, name: St
 pub async fn pack_rename(app: AppHandle, id: String, name: String) -> CmdResult<Vec<PackView>> {
     let name = name.trim();
     if !valid_pack_id(&id) || name.is_empty() {
-        return Err(err("Poné un nombre"));
+        return Err(err(tr!("Poné un nombre", "Type a name")));
     }
     let root = packs_root(&app)?;
     let dir = root.join(&id);

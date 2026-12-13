@@ -164,7 +164,7 @@ pub async fn library_rename_sample(
 ) -> CmdResult<Vec<LibrarySession>> {
     let name = name.trim().to_string();
     if name.is_empty() {
-        return Err(err("Poné un nombre"));
+        return Err(err(tr!("Poné un nombre", "Type a name")));
     }
     edit_project(&app, &state, &session_id, |p| p.rename_sample(&sample_id, name).map_err(err))?;
     Ok(scan_sessions(&sessions_root(&app)?))
@@ -250,7 +250,7 @@ pub fn relink_everywhere(app: &AppHandle, state: &AppState, old: &Path, new: &Pa
 /// Make sure the sample's plain render (range + effects) is cached on disk.
 fn base_render(app: &AppHandle, state: &AppState, lib: &LibraryState, session_id: &str, sample_id: &str) -> CmdResult<SampleAudio> {
     let (session_id, sample_id) = (session_id.to_string(), sample_id.to_string());
-    let not_found = || err("Ese sample ya no existe (¿se borró?)");
+    let not_found = || err(tr!("Ese sample ya no existe (¿se borró?)", "That sample doesn't exist anymore (was it deleted?)"));
     let cache = app.path().app_cache_dir().map_err(err)?.join("library");
     std::fs::create_dir_all(&cache).map_err(err)?;
 
@@ -288,7 +288,7 @@ fn base_render(app: &AppHandle, state: &AppState, lib: &LibraryState, session_id
             Some(b) => b,
             None => {
                 let b = Arc::new(decode::decode_file(&src.path).map_err(|_| {
-                    err(format!("No se pudo abrir \"{}\" ({}). ¿Se movió o borró el archivo?", src.name, src.path.display()))
+                    err(tr!("No se pudo abrir \"{}\" ({}). ¿Se movió o borró el archivo?", "Couldn't open \"{}\" ({}). Was the file moved or deleted?", src.name, src.path.display()))
                 })?);
                 *lib.last_decoded.lock().unwrap() = Some((src.path.clone(), b.clone()));
                 b

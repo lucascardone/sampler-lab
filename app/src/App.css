@@ -985,6 +985,7 @@ li:hover .item-menu .icon-btn, li:focus-within .item-menu .icon-btn, .item-menu.
 .swatch:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .settings-preview { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: 8px; background: var(--surface-1); margin-bottom: var(--sp-2); }
 .settings-preview-text { color: var(--accent); font-weight: 600; }
+.settings-lang { margin: var(--sp-2) 0 var(--sp-4); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* MIDI dialog: assign in three visible steps, then the knobs grouped by sound. */

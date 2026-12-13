@@ -1,5 +1,6 @@
 // Pure helpers for "Conseguir más": filter the (now large) instrument catalog by category
 // and by a search the user types in Spanish or English, and format sizes/durations.
+import { decimal } from "../../lib/numfmt";
 import type { CatalogEntry } from "../../lib/api";
 
 /** Lowercase, no accents: "Batería" → "bateria". */
@@ -30,7 +31,7 @@ export const formatMB = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFi
 /** "0,4 s" for short hits, "1:05" from a minute up. */
 export function formatDuration(ms: number | null | undefined): string {
   if (ms == null || !Number.isFinite(ms) || ms <= 0) return "";
-  if (ms < 10_000) return `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
+  if (ms < 10_000) return `${decimal(ms / 1000)} s`;
   const total = Math.round(ms / 1000);
   if (total < 60) return `${total} s`;
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;

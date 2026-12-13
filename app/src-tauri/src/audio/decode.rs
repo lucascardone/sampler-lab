@@ -11,16 +11,33 @@ use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug)]
 pub enum DecodeError {
-    #[error("no se pudo abrir el archivo: {0}")]
-    Io(#[from] std::io::Error),
-    #[error("formato no soportado o archivo dañado")]
+    Io(std::io::Error),
     Unsupported,
-    #[error("el archivo no tiene audio")]
     NoAudio,
-    #[error("error al decodificar: {0}")]
     Decode(String),
+}
+
+impl From<std::io::Error> for DecodeError {
+    fn from(e: std::io::Error) -> Self {
+        DecodeError::Io(e)
+    }
+}
+
+impl std::error::Error for DecodeError {}
+
+// In the user's language (crate::i18n): these messages reach the UI.
+impl std::fmt::Display for DecodeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let m = match self {
+            DecodeError::Io(e) => tr!("no se pudo abrir el archivo: {e}", "couldn't open the file: {e}"),
+            DecodeError::Unsupported => tr!("formato no soportado o archivo dañado", "unsupported format or damaged file"),
+            DecodeError::NoAudio => tr!("el archivo no tiene audio", "the file has no audio"),
+            DecodeError::Decode(e) => tr!("error al decodificar: {e}", "decoding error: {e}"),
+        };
+        f.write_str(&m)
+    }
 }
 
 pub fn decode_file(path: &Path) -> Result<AudioBuffer, DecodeError> {

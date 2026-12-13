@@ -315,10 +315,10 @@ export type PlayMode = "pattern" | "song";
 /** Default channel names for the built-in kit (Spanish; the UI may translate). */
 export type DrumNames = Record<BuiltinDrum, string>;
 
-/** Default track name (the UI shows its own label, this is what gets saved). */
+/** Default track name, saved in the song (the UI passes its language's: "Track 1"). */
 export const trackName = (n: number) => `Pista ${n}`;
 
-export function newSong(drumNames: DrumNames, patternName = "Patrón 1"): Song {
+export function newSong(drumNames: DrumNames, patternName = "Patrón 1", trackLabel: (n: number) => string = trackName): Song {
   let song: Song = {
     version: SONG_VERSION,
     uid: "",
@@ -339,7 +339,7 @@ export function newSong(drumNames: DrumNames, patternName = "Patrón 1"): Song {
   };
   for (const d of BUILTIN_DRUMS) song = addChannel(song, { kind: "builtin", id: d }, drumNames[d]);
   song = addPattern(song, patternName);
-  for (let i = 1; i <= 4; i++) song = addTrack(song, trackName(i));
+  for (let i = 1; i <= 4; i++) song = addTrack(song, trackLabel(i));
   return addClip(song, { kind: "pattern", patternId: song.currentPatternId, trackId: song.tracks[0].id, start: 0, length: STEPS_PER_BAR });
 }
 

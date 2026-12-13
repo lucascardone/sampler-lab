@@ -182,22 +182,22 @@ fn header(rq: &tiny_http::Request, name: &str) -> Option<String> {
 
 pub fn handle(backend: &dyn Backend, token: &str, mut rq: tiny_http::Request) {
     if !rq.remote_addr().is_some_and(|a| is_lan(a.ip())) {
-        return json_error(rq, 403, "Solo se acepta la red local");
+        return json_error(rq, 403, &tr!("Solo se acepta la red local", "Only the local network is accepted"));
     }
     let url = rq.url().to_string();
     let path = url.split('?').next().unwrap_or("/").to_string();
 
     if let Some(cmd) = path.strip_prefix("/api/invoke/") {
         if *rq.method() != tiny_http::Method::Post {
-            return json_error(rq, 405, "Usá POST");
+            return json_error(rq, 405, &tr!("Usá POST", "Use POST"));
         }
         if !header(&rq, "x-token").is_some_and(|t| token_eq(&t, token)) {
-            return json_error(rq, 401, "Código inválido: volvé a escanear el QR en la PC");
+            return json_error(rq, 401, &tr!("Código inválido: volvé a escanear el QR en la PC", "Invalid code: scan the QR on the PC again"));
         }
         let raw = header(&rq, "x-raw").is_some();
         let mut body = Vec::new();
         if rq.as_reader().take(512 * 1024 * 1024).read_to_end(&mut body).is_err() {
-            return json_error(rq, 400, "No se pudo leer el pedido");
+            return json_error(rq, 400, &tr!("No se pudo leer el pedido", "Couldn't read the request"));
         }
         let (args, raw_body) = if raw {
             (Value::Null, Some(body))
@@ -206,7 +206,7 @@ pub fn handle(backend: &dyn Backend, token: &str, mut rq: tiny_http::Request) {
         } else {
             match serde_json::from_slice(&body) {
                 Ok(v) => (v, None),
-                Err(_) => return json_error(rq, 400, "JSON inválido"),
+                Err(_) => return json_error(rq, 400, &tr!("JSON inválido", "Invalid JSON")),
             }
         };
         return match backend.invoke(cmd, args, raw_body) {
@@ -217,9 +217,9 @@ pub fn handle(backend: &dyn Backend, token: &str, mut rq: tiny_http::Request) {
 
     if path == "/api/file" {
         if !query_param(&url, "t").is_some_and(|t| token_eq(&t, token)) {
-            return json_error(rq, 401, "Código inválido");
+            return json_error(rq, 401, &tr!("Código inválido", "Invalid code"));
         }
-        let Some(p) = query_param(&url, "path") else { return json_error(rq, 400, "Falta el archivo") };
+        let Some(p) = query_param(&url, "path") else { return json_error(rq, 400, &tr!("Falta el archivo", "The file is missing")) };
         return match backend.file(&p) {
             Ok(bytes) => respond(rq, 200, bytes, content_type(&p)),
             Err(e) => json_error(rq, 404, &e),
@@ -267,7 +267,7 @@ struct AppBackend {
 /// Folder on the PC where exports made from the phone go.
 fn phone_exports_dir(app: &AppHandle) -> CmdResult<PathBuf> {
     let base = app.path().audio_dir().or_else(|_| app.path().document_dir()).map_err(err)?;
-    let dir = base.join("Sampler Lab").join("Desde el celu");
+    let dir = base.join("Sampler Lab").join(tr!("Desde el celu", "From phone"));
     std::fs::create_dir_all(&dir).map_err(err)?;
     Ok(dir)
 }
@@ -287,7 +287,7 @@ fn to_json<T: Serialize>(v: Result<T, crate::commands::CmdError>) -> Result<Valu
 }
 
 fn arg_str(args: &Value, key: &str) -> Result<String, String> {
-    args.get(key).and_then(Value::as_str).map(str::to_string).ok_or_else(|| format!("Falta {key}"))
+    args.get(key).and_then(Value::as_str).map(str::to_string).ok_or_else(|| tr!("Falta {key}", "{key} is missing"))
 }
 
 /// Library and pack listings, sample audio and analysis: read-only calls shared by the
@@ -310,14 +310,14 @@ pub fn read_only_call(app: &AppHandle, cmd: &str, args: Value) -> Result<Value, 
             let lib: State<'_, LibraryState> = app.state();
             to_json(tauri::async_runtime::block_on(library::library_analyze(app.clone(), state, lib, sid, smp)))
         }
-        other => Err(format!("\"{other}\" no está disponible")),
+        other => Err(tr!("\"{other}\" no está disponible", "\"{other}\" isn't available")),
     }
 }
 
 /// A rendered library sample or a pack sound, for the phone or a jam guest. Only audio
 /// or `.sfz` files inside the library cache or the packs folder.
 pub fn read_shared_sound(app: &AppHandle, path: &str) -> Result<Vec<u8>, String> {
-    let not_allowed = || "Ese archivo no se puede compartir".to_string();
+    let not_allowed = || tr!("Ese archivo no se puede compartir", "That file can't be shared").to_string();
     let cache = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("library");
     let packs = crate::packs::packs_root(app).map_err(|e| e.0)?;
     let file = dunce_canonical(Path::new(path)).ok_or_else(not_allowed)?;
@@ -335,7 +335,7 @@ impl Backend for AppBackend {
             "library_list" | "packs_list" | "library_sample_audio" | "library_analyze" => read_only_call(app, cmd, args),
             "song_load" => to_json(tauri::async_runtime::block_on(crate::studio::song_load(app.clone()))),
             "song_save" => {
-                let song = args.get("song").cloned().ok_or("Falta la canción")?;
+                let song = args.get("song").cloned().ok_or(tr!("Falta la canción", "The song is missing"))?;
                 tauri::async_runtime::block_on(crate::studio::song_save(app.clone(), song)).map_err(|e| e.0)?;
                 let stamp = song_stamp(app);
                 let _ = app.emit("song-saved-remotely", stamp);
@@ -343,7 +343,7 @@ impl Backend for AppBackend {
             }
             "song_stamp" => Ok(json!(song_stamp(app))),
             "export_song" | "save_file" => {
-                let bytes = raw.ok_or("Faltan los datos")?;
+                let bytes = raw.ok_or(tr!("Faltan los datos", "The data is missing"))?;
                 let dir = phone_exports_dir(app).map_err(|e| e.0)?;
                 let ext = if cmd == "export_song" { "wav" } else { "mid" };
                 let target = |p: &str| -> CmdResult<PathBuf> { Ok(remote_target(&dir, p, ext)) };
@@ -357,7 +357,7 @@ impl Backend for AppBackend {
             }
             // MIDI keyboards are connected to the PC, not the phone.
             "midi_sync" => Ok(json!([])),
-            other => Err(format!("\"{other}\" no está disponible desde el celu")),
+            other => Err(tr!("\"{other}\" no está disponible desde el celu", "\"{other}\" isn't available from the phone")),
         }
     }
 
@@ -438,7 +438,7 @@ pub fn remote_start(app: AppHandle, state: State<'_, RemoteState>) -> CmdResult<
         return Ok(info(r));
     }
     let backend = Arc::new(AppBackend { app: app.clone() });
-    let running = serve(backend, PORT, new_token()).map_err(|e| err(format!("No se pudo abrir la conexión para el celu: {e}")))?;
+    let running = serve(backend, PORT, new_token()).map_err(|e| err(tr!("No se pudo abrir la conexión para el celu: {e}", "Couldn't open the connection for the phone: {e}")))?;
     let i = info(&running);
     *guard = Some(running);
     Ok(i)

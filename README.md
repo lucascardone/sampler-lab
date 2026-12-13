@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Grabá, cortá y hacé música. Sin saber de producción.</b><br>
-  Una app gratis y libre para Windows, en castellano.
+  Una app gratis y libre para Windows, en castellano y en inglés.
 </p>
 
 <p align="center">
@@ -129,8 +129,8 @@ Tests: `npm test` y `npx tsc --noEmit` en `app/`, `cargo test` en `app/src-tauri
 usás. Formatos de archivo: [canción](docs/SONG_SCHEMA.md) y
 [paquetes de sonidos](docs/PACK_SCHEMA.md).
 
-Los issues y pull requests son bienvenidos. Por ahora la app está solo en castellano y solo
-se probó en Windows.
+Los issues y pull requests son bienvenidos. La app está en castellano y en inglés (se elige en
+**Ajustes → Idioma**) y por ahora solo se probó en Windows.
 
 ## Licencia
 

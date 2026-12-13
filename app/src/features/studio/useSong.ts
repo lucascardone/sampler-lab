@@ -50,7 +50,7 @@ export function useSong(onError: (e: unknown) => void, onSaved?: (result: unknow
     api
       .songLoad()
       .then((raw) => {
-        setSong(normalizeSong(raw) ?? newSong(names, t("studio.patternName", { n: 1 })));
+        setSong(normalizeSong(raw) ?? newSong(names, t("studio.patternName", { n: 1 }), (n) => t("timeline.trackName", { n })));
         // A damaged song was recovered from its backup (or set aside): say so. On the
         // phone this command doesn't exist: nothing to show there.
         api
@@ -60,7 +60,7 @@ export function useSong(onError: (e: unknown) => void, onSaved?: (result: unknow
       })
       .catch((e) => {
         onError(e);
-        setSong(newSong(names, t("studio.patternName", { n: 1 })));
+        setSong(newSong(names, t("studio.patternName", { n: 1 }), (n) => t("timeline.trackName", { n })));
       });
     // Load once.
     // eslint-disable-next-line react-hooks/exhaustive-deps

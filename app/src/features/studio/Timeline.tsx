@@ -20,7 +20,6 @@ import {
   setTracksMix,
   songLength,
   stepSeconds,
-  trackName,
   updateClip,
   updateLoop,
   MAX_LOOP_TIMES,
@@ -270,7 +269,7 @@ export function Timeline({
             +
           </button>
         </span>
-        <button className="link" onClick={() => update((s) => addTrack(s, trackName(s.tracks.length + 1)))}>
+        <button className="link" onClick={() => update((s) => addTrack(s, t("timeline.trackName", { n: s.tracks.length + 1 })))}>
           {t("timeline.addTrack")}
         </button>
         <button className="link" onClick={addRepeat} title={t("timeline.addRepeatHint")}>

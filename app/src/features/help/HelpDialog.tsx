@@ -4,11 +4,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
-import { MANUAL } from "./manual";
+import { manualFor } from "./manual";
 import { Markdown } from "./Markdown";
 
 export function HelpDialog({ onClose, initial }: { onClose: () => void; initial?: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const MANUAL = manualFor(i18n.language);
   const all = MANUAL.flatMap((p) => p.sections);
   const [id, setId] = useState(initial ?? all[0]?.id);
   const section = all.find((s) => s.id === id) ?? all[0];
@@ -41,8 +42,8 @@ export function HelpDialog({ onClose, initial }: { onClose: () => void; initial?
 }
 
 export function MobileHelp({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation();
-  const phone = MANUAL[1];
+  const { t, i18n } = useTranslation();
+  const phone = manualFor(i18n.language)[1];
   return (
     <div className="m-help" role="dialog" aria-modal="true" aria-label={t("help.title")}>
       <header>

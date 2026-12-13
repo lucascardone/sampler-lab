@@ -346,7 +346,7 @@ fn ext_from(filetype: &str, url: &str) -> Option<String> {
 }
 
 pub fn parse_openverse(json: &str, page: u32) -> CmdResult<SoundPage> {
-    let v: Value = serde_json::from_str(json).map_err(|_| err("La búsqueda devolvió algo que no se entiende"))?;
+    let v: Value = serde_json::from_str(json).map_err(|_| err(tr!("La búsqueda devolvió algo que no se entiende", "The search returned something unreadable")))?;
     let mut results = Vec::new();
     for r in v["results"].as_array().cloned().unwrap_or_default() {
         let s = |k: &str| r[k].as_str().unwrap_or("").trim().to_string();
@@ -360,7 +360,7 @@ pub fn parse_openverse(json: &str, page: u32) -> CmdResult<SoundPage> {
         if !url.starts_with("https://") || s("id").is_empty() {
             continue;
         }
-        let title = Some(s("title")).filter(|t| !t.is_empty()).unwrap_or_else(|| "Sonido".into());
+        let title = Some(s("title")).filter(|t| !t.is_empty()).unwrap_or_else(|| tr!("Sonido", "Sound").into());
         let lic_url = Some(s("license_url")).filter(|u| u.starts_with("https://")).unwrap_or_else(|| license_url(&license));
         results.push(OnlineSound {
             id: s("id"),
@@ -403,7 +403,7 @@ fn empty_online_pack() -> Pack {
     Pack {
         version: PACK_VERSION,
         id: ONLINE_PACK_ID.into(),
-        name: "Sonidos de internet".into(),
+        name: tr!("Sonidos de internet", "Internet sounds").into(),
         author: String::new(),
         // Each sound carries its own credit (author + license).
         license: "mixed".into(),
@@ -464,9 +464,9 @@ pub async fn sound_search(state: State<'_, OnlineState>, query: String, long: bo
             .call();
         match resp {
             Ok(r) => r.into_string().map_err(err),
-            Err(ureq::Error::Status(429, _)) => Err(err("Hiciste muchas búsquedas seguidas. Esperá un minuto (o, si ya buscaste mucho hoy, probá mañana).")),
-            Err(ureq::Error::Status(code, _)) => Err(err(format!("El buscador de sonidos no respondió bien ({code}). Probá de nuevo en un rato."))),
-            Err(_) => Err(err("No se pudo buscar. ¿Hay internet?")),
+            Err(ureq::Error::Status(429, _)) => Err(err(tr!("Hiciste muchas búsquedas seguidas. Esperá un minuto (o, si ya buscaste mucho hoy, probá mañana).", "You searched a lot in a row. Wait a minute (or, if you've searched a lot today, try tomorrow)."))),
+            Err(ureq::Error::Status(code, _)) => Err(err(tr!("El buscador de sonidos no respondió bien ({code}). Probá de nuevo en un rato.", "The sound search didn't answer properly ({code}). Try again in a while."))),
+            Err(_) => Err(err(tr!("No se pudo buscar. ¿Hay internet?", "Couldn't search. Are you online?"))),
         }
     })
     .await
@@ -485,7 +485,7 @@ pub async fn sound_search(state: State<'_, OnlineState>, query: String, long: bo
 /// Download one search result into the "Sonidos de internet" pack. Returns every pack.
 #[tauri::command]
 pub async fn sound_add(app: AppHandle, state: State<'_, OnlineState>, id: String) -> CmdResult<Vec<PackView>> {
-    let sound = state.seen.lock().unwrap().get(&id).cloned().ok_or_else(|| err("Buscalo de nuevo y volvé a tocar Agregar"))?;
+    let sound = state.seen.lock().unwrap().get(&id).cloned().ok_or_else(|| err(tr!("Buscalo de nuevo y volvé a tocar Agregar", "Search for it again and click Add again")))?;
     let root = packs::packs_root(&app)?;
     let lock = state.writing.clone();
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<Vec<PackView>> {
@@ -493,13 +493,13 @@ pub async fn sound_add(app: AppHandle, state: State<'_, OnlineState>, id: String
         std::fs::create_dir_all(&tmp_dir).map_err(err)?;
         let tmp = tmp_dir.join(format!("{}.part", sound_item_id(&sound.id)));
         let res = (|| -> CmdResult<()> {
-            let resp = agent().get(&sound.url).call().map_err(|_| err("No se pudo bajar el sonido. ¿Hay internet?"))?;
+            let resp = agent().get(&sound.url).call().map_err(|_| err(tr!("No se pudo bajar el sonido. ¿Hay internet?", "Couldn't download the sound. Are you online?")))?;
             let mut f = std::fs::File::create(&tmp).map_err(err)?;
             let never = std::sync::atomic::AtomicBool::new(false);
             let n = crate::catalog::copy_limited(&mut resp.into_reader(), &mut f, MAX_SOUND_BYTES, &never, |_| {})
-                .map_err(|_| err("Ese sonido es demasiado largo para agregarlo (más de 40 MB)"))?;
+                .map_err(|_| err(tr!("Ese sonido es demasiado largo para agregarlo (más de 40 MB)", "That sound is too long to add (over 40 MB)")))?;
             if n == 0 {
-                return Err(err("El sonido llegó vacío"));
+                return Err(err(tr!("El sonido llegó vacío", "The sound arrived empty")));
             }
             drop(f);
             let _guard = lock.lock().unwrap();

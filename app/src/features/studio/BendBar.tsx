@@ -3,6 +3,7 @@
 // ("Formas listas"); the picked point's segment (smooth / straight / jump); and under
 // "Onda" the periodic wobble (shape, how much, how fast, how it grows in and fades out).
 // Everything here is also reachable without gestures (rule: discoverable).
+import { decimal } from "../../lib/numfmt";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../ui/Icon";
 import { Dropdown } from "../../ui/Picker";
@@ -114,7 +115,7 @@ export function BendBar({ note, point, onBend, onRemovePoint, onListen, snap, on
                   max={WAVE_RATE_MAX}
                   step={0.1}
                   reset={DEFAULT_WAVE.rate}
-                  format={(v) => t("roll.bend.perSecond", { value: v.toFixed(1).replace(".", ",") })}
+                  format={(v) => t("roll.bend.perSecond", { value: decimal(v) })}
                   onChange={(v) => setWave({ rate: v }, "bend-rate")}
                 />
                 <Slider

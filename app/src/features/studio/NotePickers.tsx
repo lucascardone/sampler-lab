@@ -6,6 +6,10 @@ import { useTranslation } from "react-i18next";
 import { Dropdown } from "../../ui/Picker";
 import { Segmented } from "../../ui/Segmented";
 import { LATIN_NAMES, NOTE_NAMES, SCALE_IDS, isBlackKey, noteName, type ScaleId } from "./theory";
+import { isEnglish } from "../../i18n";
+
+/** A note's everyday name: "La" in Spanish, "A" in English. */
+const named = (pc: number) => (isEnglish() ? NOTE_NAMES[pc] : LATIN_NAMES[pc]);
 
 /** Grid column (1-based, in half-keys) of each pitch class on a 7-white-key keyboard. */
 const COLUMN = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13];
@@ -22,8 +26,8 @@ function Keyboard({ isOn, onPick, label }: { isOn: (pc: number) => boolean; onPi
           aria-pressed={isOn(pc)}
           onClick={() => onPick(pc)}
         >
-          <strong>{LATIN_NAMES[pc]}</strong>
-          <span>{label(pc)}</span>
+          <strong>{named(pc)}</strong>
+          {label(pc) !== named(pc) && <span>{label(pc)}</span>}
         </button>
       ))}
     </div>
@@ -36,7 +40,7 @@ export function KeyPicker({ keyPc, scale, onChange }: { keyPc: number; scale: Sc
   return (
     <Dropdown
       prefix={t("roll.key")}
-      display={`${LATIN_NAMES[keyPc]} ${t(`roll.scales.${scale}`).toLowerCase()}`}
+      display={`${named(keyPc)} ${t(`roll.scales.${scale}`).toLowerCase()}`}
       label={t("roll.keyHint")}
       title={t("roll.keyTitle")}
       panelClass="key-panel"
@@ -67,7 +71,7 @@ export function RootNotePicker({ value, onChange }: { value: number; onChange: (
   const { t } = useTranslation();
   const [octave, setOctave] = useState(Math.floor(value / 12) - 1);
   return (
-    <Dropdown display={`${noteName(value)} (${LATIN_NAMES[value % 12]})`} label={t("roll.rootHint")} title={t("roll.root")} panelClass="key-panel" className="block">
+    <Dropdown display={isEnglish() ? noteName(value) : `${noteName(value)} (${LATIN_NAMES[value % 12]})`} label={t("roll.rootHint")} title={t("roll.root")} panelClass="key-panel" className="block">
       {(close) => (
         <>
           <p className="muted small picker-note">{t("roll.rootHint")}</p>
