@@ -291,7 +291,7 @@ function ChannelPanel(p: ChannelProps) {
       >
         <FxPresetPicker song={song} ch={ch} fx={fx} onError={p.onError} />
         <EqCurve
-          gains={{ low: ch.fx.low, mid: ch.fx.mid, high: ch.fx.high }}
+          eq={{ low: ch.fx.low, mid: ch.fx.mid, high: ch.fx.high, midFreq: ch.fx.midFreq, midQ: ch.fx.midQ, lowCut: ch.fx.lowCut, highCut: ch.fx.highCut }}
           onChange={(patch, stroke) => fx(patch, stroke)}
           analyser={() => p.analyser?.(ch.id, scope)}
         />

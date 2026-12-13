@@ -1,6 +1,6 @@
 // Mixer graph (Web Audio), the same for live playback and export:
 //
-//   voices → [drive] → EQ low/mid/high → [filter (+movement)] → [modulation] → compressor
+//   voices → [drive] → EQ (cut lows, low/mid/high, cut highs) → [filter (+movement)] → [modulation] → compressor
 //          → fader → duck → [width] → pan ─┬──────────────────→ master → limiter → out
 //                                           ├→ reverb send → reverb ↗
 //                                           └→ delay send  → delay  ↗ (normal or ping-pong)
@@ -13,7 +13,7 @@
 
 import { createModFx, type ModFx } from "./modfx";
 import { driveCurve, driveMakeup } from "./shaper";
-import { mixStrips, stepSeconds, stripKey, type ChannelFx, type ChannelMix, type ReverbSize, type Song } from "./song";
+import { EQ_CUT_OFF_HIGH, EQ_CUT_OFF_LOW, mixStrips, stepSeconds, stripKey, type ChannelFx, type ChannelMix, type ReverbSize, type Song } from "./song";
 
 interface DriveBlock {
   shaper: WaveShaperNode;
@@ -39,9 +39,12 @@ interface WidthBlock {
 
 export interface Strip {
   input: GainNode;
+  /** "Cortar graves" (high-pass) and "Cortar agudos" (low-pass) around the three bands. */
+  lowCut: BiquadFilterNode;
   low: BiquadFilterNode;
   mid: BiquadFilterNode;
   high: BiquadFilterNode;
+  highCut: BiquadFilterNode;
   comp: DynamicsCompressorNode;
   fader: GainNode;
   /** "Bombeo": automated by `Mixer.duck`. */
@@ -60,7 +63,7 @@ export interface Strip {
 
 /** Every node of a strip, optional blocks included. */
 function stripNodes(s: Strip): AudioNode[] {
-  const out: AudioNode[] = [s.input, s.low, s.mid, s.high, s.comp, s.fader, s.duck, s.pan, s.rev, s.dly];
+  const out: AudioNode[] = [s.input, s.lowCut, s.low, s.mid, s.high, s.highCut, s.comp, s.fader, s.duck, s.pan, s.rev, s.dly];
   if (s.drive) out.push(s.drive.shaper, s.drive.post);
   if (s.filter) out.push(s.filter.filter, s.filter.osc, s.filter.depth);
   if (s.width) out.push(...s.width.nodes);
@@ -108,6 +111,16 @@ function impulseFor(sampleRate: number, size: ReverbSize): AudioBuffer {
   let ir = impulses.get(key);
   if (!ir) impulses.set(key, (ir = reverbImpulse(sampleRate, REVERB_LENGTH[size])));
   return ir;
+}
+
+/**
+ * An EQ cut corner as the filter frequency: "off" moves it out of the way (below hearing
+ * for the high-pass, at Nyquist for the low-pass) so the band is transparent.
+ */
+export function cutHz(hz: number, sampleRate: number): number {
+  if (hz <= EQ_CUT_OFF_LOW) return 5;
+  if (hz >= EQ_CUT_OFF_HIGH) return sampleRate / 2;
+  return hz;
 }
 
 /** Filter cutoff 0..1 → Hz, exponential 40 Hz..18 kHz (equal steps sound equal). */
@@ -204,6 +217,14 @@ export class Mixer {
   private createStrip(): Strip {
     const c = this.ctx;
     const input = c.createGain();
+    const lowCut = c.createBiquadFilter();
+    lowCut.type = "highpass";
+    lowCut.Q.value = Math.SQRT1_2;
+    lowCut.frequency.value = cutHz(EQ_CUT_OFF_LOW, c.sampleRate);
+    const highCut = c.createBiquadFilter();
+    highCut.type = "lowpass";
+    highCut.Q.value = Math.SQRT1_2;
+    highCut.frequency.value = cutHz(EQ_CUT_OFF_HIGH, c.sampleRate);
     const low = c.createBiquadFilter();
     low.type = "lowshelf";
     low.frequency.value = 200;
@@ -223,12 +244,12 @@ export class Mixer {
     const pan = c.createStereoPanner();
     const rev = c.createGain();
     const dly = c.createGain();
-    low.connect(mid).connect(high);
+    lowCut.connect(low).connect(mid).connect(high).connect(highCut);
     comp.connect(fader).connect(duck);
     pan.connect(this.master);
     pan.connect(rev).connect(this.reverbIn);
     pan.connect(dly).connect(this.delayIn);
-    const s: Strip = { input, low, mid, high, comp, fader, duck, pan, rev, dly, drive: null, filter: null, mod: null, modType: "off", width: null, tap: null };
+    const s: Strip = { input, lowCut, low, mid, high, highCut, comp, fader, duck, pan, rev, dly, drive: null, filter: null, mod: null, modType: "off", width: null, tap: null };
     this.wire(s);
     return s;
   }
@@ -236,7 +257,7 @@ export class Mixer {
   /** (Re)connect the chain through whichever optional blocks exist. */
   private wire(s: Strip) {
     s.input.disconnect();
-    s.high.disconnect();
+    s.highCut.disconnect();
     s.duck.disconnect();
     s.drive?.post.disconnect();
     s.filter?.filter.disconnect();
@@ -248,9 +269,9 @@ export class Mixer {
       at.connect(s.drive.shaper);
       at = s.drive.post;
     }
-    at.connect(s.low);
-    at = s.high;
-    if (s.tap) s.high.connect(s.tap);
+    at.connect(s.lowCut);
+    at = s.highCut;
+    if (s.tap) s.highCut.connect(s.tap);
     if (s.filter) {
       at.connect(s.filter.filter);
       at = s.filter.filter;
@@ -341,7 +362,11 @@ export class Mixer {
     if (this.shapeStrip(s, fx)) this.wire(s);
     this.set(s.low.gain, fx.low, smooth);
     this.set(s.mid.gain, fx.mid, smooth);
+    this.set(s.mid.frequency, fx.midFreq, smooth);
+    this.set(s.mid.Q, fx.midQ, smooth);
     this.set(s.high.gain, fx.high, smooth);
+    this.set(s.lowCut.frequency, cutHz(fx.lowCut, this.ctx.sampleRate), smooth);
+    this.set(s.highCut.frequency, cutHz(fx.highCut, this.ctx.sampleRate), smooth);
     // Compression: more amount = lower threshold and higher ratio. 0 = transparent.
     this.set(s.comp.threshold, fx.comp > 0 ? -fx.comp * 40 : 0, smooth);
     this.set(s.comp.ratio, 1 + fx.comp * 11, smooth);
@@ -438,7 +463,7 @@ export class Mixer {
       s.tap = this.ctx.createAnalyser();
       s.tap.fftSize = 4096;
       s.tap.smoothingTimeConstant = 0.8;
-      s.high.connect(s.tap);
+      s.highCut.connect(s.tap);
     }
     return s.tap;
   }

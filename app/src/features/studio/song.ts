@@ -6,6 +6,7 @@
 // clips and audio clips are placed. Time unit inside a pattern is the step: a 16th
 // note in 4/4, so a bar has 16 steps.
 
+import { normalizeBend, type NoteBend } from "./bend";
 import { SCALES, type NoteLike, type ScaleId } from "./theory";
 
 export const STEPS_PER_BAR = 16;
@@ -98,10 +99,17 @@ export const MOVE_RATES = [2, 4, 8, 16, 32, 64];
  * pan → sends. NO_FX = untouched sound.
  */
 export interface ChannelFx {
-  /** EQ gains in dB, -12..12: low shelf (200 Hz), mid peak (1 kHz), high shelf (5 kHz). */
+  /** EQ gains in dB, -12..12: low shelf (200 Hz), mid peak (at midFreq), high shelf (5 kHz). */
   low: number;
   mid: number;
   high: number;
+  /** Where the mid band sits (Hz, 150..8000) and how wide it is (Q 0.3 wide .. 6 narrow). */
+  midFreq: number;
+  midQ: number;
+  /** "Cortar graves": high-pass corner in Hz (EQ_CUT_OFF_LOW = off), up to 1 kHz. */
+  lowCut: number;
+  /** "Cortar agudos": low-pass corner in Hz (EQ_CUT_OFF_HIGH = off), down to 1 kHz. */
+  highCut: number;
   /** Compression amount 0..1 (0 = off). */
   comp: number;
   /** Send levels 0..1 to the shared reverb and delay. */
@@ -128,10 +136,18 @@ export interface ChannelFx {
   duckBy: string | null;
   duckAmount: number;
 }
+/** Cut corners that mean "no cut" (the ends of the EQ's frequency axis). */
+export const EQ_CUT_OFF_LOW = 20;
+export const EQ_CUT_OFF_HIGH = 20000;
+
 export const NO_FX: ChannelFx = {
   low: 0,
   mid: 0,
   high: 0,
+  midFreq: 1000,
+  midQ: 0.8,
+  lowCut: EQ_CUT_OFF_LOW,
+  highCut: EQ_CUT_OFF_HIGH,
   comp: 0,
   reverb: 0,
   delay: 0,
@@ -155,6 +171,8 @@ export function fxActive(fx: ChannelFx): boolean {
     fx.low !== 0 ||
     fx.mid !== 0 ||
     fx.high !== 0 ||
+    fx.lowCut > EQ_CUT_OFF_LOW ||
+    fx.highCut < EQ_CUT_OFF_HIGH ||
     fx.comp > 0 ||
     fx.reverb > 0 ||
     fx.delay > 0 ||
@@ -256,8 +274,9 @@ export interface Pattern {
  * A piano-roll note. Times in steps (16ths); pitch is a MIDI note number.
  * `glide` (steps, optional): the note starts at the pitch of the note before it and slides
  * into its own pitch over that many steps (capped at the note's length). See glideFrom.
+ * `bend` (optional): the note's pitch curve ("Curva"), relative to the note. See bend.ts.
  */
-export type Note = NoteLike & { glide?: number };
+export type Note = NoteLike & { glide?: number; bend?: NoteBend };
 
 /** Longest glide stored (steps); playback also caps it at the note's length. */
 export const MAX_GLIDE = 128;
@@ -672,6 +691,8 @@ function fit(n: Note, steps: number): Note | null {
   };
   const glide = Math.round(Number(n.glide) || 0);
   if (glide > 0) out.glide = Math.min(MAX_GLIDE, glide);
+  const bend = normalizeBend(n.bend);
+  if (bend) out.bend = bend;
   return out;
 }
 
@@ -1093,6 +1114,8 @@ export interface Hit {
   patternId?: string;
   /** Slide in: start at MIDI note `from` and reach `note` after `steps` steps. */
   glide?: { from: number; steps: number };
+  /** The note's pitch curve (piano roll "Curva"), across its length. */
+  bend?: NoteBend;
 }
 
 /** Where playback is: step in the song and, for each pattern sounding, its own step. */
@@ -1162,6 +1185,7 @@ export function hitsAt(song: Song, pattern: Pattern, step: number): Hit[] {
         const from = glideFrom(list, i);
         if (from !== n.pitch) h.glide = { from, steps: Math.min(n.glide, n.length) };
       }
+      if (n.bend) h.bend = n.bend;
       hits.push(h);
     });
   }
@@ -1196,6 +1220,10 @@ export function normalizeFx(raw: Partial<ChannelFx> | undefined): ChannelFx {
     low: clamp(f.low, -12, 12, 0),
     mid: clamp(f.mid, -12, 12, 0),
     high: clamp(f.high, -12, 12, 0),
+    midFreq: clamp(f.midFreq, 150, 8000, NO_FX.midFreq),
+    midQ: clamp(f.midQ, 0.3, 6, NO_FX.midQ),
+    lowCut: clamp(f.lowCut, EQ_CUT_OFF_LOW, 1000, EQ_CUT_OFF_LOW),
+    highCut: clamp(f.highCut, 1000, EQ_CUT_OFF_HIGH, EQ_CUT_OFF_HIGH),
     comp: clamp(f.comp, 0, 1, 0),
     reverb: clamp(f.reverb, 0, 1, 0),
     delay: clamp(f.delay, 0, 1, 0),
@@ -1272,6 +1300,7 @@ export function normalizeSong(raw: unknown): Song | null {
                 pitch: clamp(n.pitch, 0, 127, 60),
                 velocity: clamp(n.velocity, 0, 1, 0.8),
                 glide: clamp(n.glide, 0, MAX_GLIDE, 0),
+                bend: n.bend,
               },
               steps,
             ),

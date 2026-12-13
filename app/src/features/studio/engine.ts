@@ -16,6 +16,7 @@ import { api } from "../../lib/api";
 import { synthClick, synthDrum } from "./drums";
 import { Mixer, REVERB_LENGTH } from "./mixer";
 import { limit } from "./limiter";
+import { bendCents, bendIsFlat, type NoteBend } from "./bend";
 import { synthNoteOn, synthRelease, synthVoice, type Glide } from "./synth";
 import {
   allHits,
@@ -129,6 +130,26 @@ interface NoteOpts {
   clip?: ClipEnv;
   /** Slide in from another note (piano-roll glide). */
   glide?: Glide;
+  /** The note's pitch curve (piano-roll "Curva"), spread over the held `duration`. */
+  bend?: NoteBend;
+}
+
+/**
+ * Drive a voice's detune (cents) along a note's pitch curve, from `when` for `seconds`,
+ * on top of whatever detune it already has. Scheduled on the audio clock, so it is
+ * sample-accurate live and in the offline export alike; after the curve the pitch stays
+ * at its last value (the release keeps the bent pitch, like a real bend).
+ */
+function applyBend(param: AudioParam, bend: NoteBend, when: number, seconds: number) {
+  if (seconds <= 0 || bendIsFlat(bend)) return;
+  const base = param.value;
+  const curve = bendCents(bend, seconds);
+  if (base) for (let i = 0; i < curve.length; i++) curve[i] += base;
+  try {
+    param.setValueCurveAtTime(curve, when, seconds);
+  } catch {
+    /* a start in the past on a late tick: play it straight rather than fail */
+  }
 }
 
 /**
@@ -150,7 +171,9 @@ function playNote(
   if (opts.clip) dest = clipEnvelope(ctx, opts.clip, dest, when);
   if (ch.sound.kind === "synth") {
     const glide = opts.glide && { ...opts.glide, from: opts.glide.from + ch.pitch };
-    return synthVoice(ctx, ch.sound.preset, dest, when, duration || 0.25, note + ch.pitch, velocity, glide);
+    const oscs = synthVoice(ctx, ch.sound.preset, dest, when, duration || 0.25, note + ch.pitch, velocity, glide);
+    if (opts.bend) for (const o of oscs) applyBend(o.detune, opts.bend, when, duration);
+    return oscs;
   }
   const voice = voiceFor(ch, source, note);
   if (!voice) return [];
@@ -165,6 +188,7 @@ function playNote(
     src.playbackRate.setValueAtTime(rate * Math.pow(2, (opts.glide.from - note) / 12), when);
     src.playbackRate.exponentialRampToValueAtTime(rate, when + opts.glide.seconds);
   } else src.playbackRate.value = rate;
+  if (opts.bend) applyBend(src.detune, opts.bend, when, duration);
   const g = ctx.createGain();
   g.gain.value = level;
   src.connect(g).connect(dest);
@@ -608,13 +632,16 @@ export class StudioEngine {
     await this.previewNote({ sound, rootNote: 60, pitch, gate: false }, 60, 0.5);
   }
 
-  /** Audition a note on a channel (piano roll keys and new notes). */
-  async previewNote(ch: Pick<Channel, "sound" | "rootNote" | "pitch" | "gate">, note: number, seconds = 0.35) {
+  /**
+   * Audition a note on a channel (piano roll keys and new notes). With a pitch curve the
+   * note is held for `seconds` (even on a one-shot sound) so the whole curve is heard.
+   */
+  async previewNote(ch: Pick<Channel, "sound" | "rootNote" | "pitch" | "gate">, note: number, seconds = 0.35, bend?: NoteBend) {
     await this.ctx.resume();
     await this.loadSound(ch.sound, false);
     const b = this.bufferFor(ch.sound);
-    const dur = ch.sound.kind === "synth" || ch.gate ? seconds : 0;
-    playNote(this.ctx, ch, b, this.mixer.master, this.ctx.currentTime, 0.9, note, dur).forEach((v) => this.track(v));
+    const dur = ch.sound.kind === "synth" || ch.gate || bend ? seconds : 0;
+    playNote(this.ctx, ch, b, this.mixer.master, this.ctx.currentTime + 0.02, 0.9, note, dur, { bend }).forEach((v) => this.track(v));
   }
 
   // ---- live playing (MIDI / computer keyboard) ----
@@ -770,6 +797,7 @@ export class StudioEngine {
           skip: (hit.skip ?? 0) * dur,
           clip: hit.clip && { mix: hit.clip.mix, start: stepTime - hit.clip.at * dur, step: dur },
           glide: hit.glide && { from: hit.glide.from, seconds: hit.glide.steps * dur },
+          bend: hit.bend,
         }).forEach((v) => this.track(v));
       }
       if (this.metronome && step % STEPS_PER_BEAT === 0) {
@@ -820,6 +848,7 @@ export class StudioEngine {
         forceGate: hit.audio,
         clip: hit.clip && { mix: hit.clip.mix, start: stepTime - hit.clip.at * dur, step: dur },
         glide: hit.glide && { from: hit.glide.from, seconds: hit.glide.steps * dur },
+        bend: hit.bend,
       });
     }
     const out = await off.startRendering();

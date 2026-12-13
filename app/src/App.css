@@ -471,6 +471,29 @@ button.record.on .rec-dot { animation: pulse 1.2s ease-in-out infinite; }
 .pr-vel { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .pr-vel input { width: 96px; }
 .pr-vel-val { min-width: 3ch; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+/* "Curva": per-note pitch curves, a bright green line (unlike any channel colour) drawn
+   over the notes on the rows' semitone scale. Dim unless it's the note being edited. */
+.pr-bends { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; --bend: #5dff9b; }
+.pr-bend-line { fill: none; stroke: var(--bend); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; opacity: 0.55; }
+.pr-bend-glow { fill: none; stroke: var(--bend); stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; opacity: 0.08; }
+.pr-bends.editing .pr-bend-line { opacity: 0.3; }
+.pr-bends.editing .pr-bend.focus .pr-bend-line { opacity: 1; stroke-width: 3; }
+.pr-bends.editing .pr-bend.focus .pr-bend-glow { opacity: 0.25; }
+.pr-bend-line.flat { stroke-dasharray: 5 5; }
+.pr-bend-pt { pointer-events: all; cursor: grab; }
+.pr-bend-hit { fill: transparent; }
+.pr-bend-dot { fill: #0e1a13; stroke: var(--bend); stroke-width: 2; }
+.pr-bend-pt:hover .pr-bend-dot, .pr-bend-pt.picked .pr-bend-dot { fill: var(--bend); filter: drop-shadow(0 0 5px var(--bend)); }
+.pr-bend-tag { fill: #eafff1; font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; paint-order: stroke; stroke: #0b0d12; stroke-width: 4px; stroke-linejoin: round; }
+.pr-grid.tool-bend { cursor: crosshair; }
+.pr-grid.tool-bend .pr-note { cursor: pointer; }
+.pr-note.bend-focus .pr-note-body { box-shadow: 0 0 0 2px #5dff9b, 0 0 12px rgba(93, 255, 155, 0.4); }
+.bend-bar { flex-wrap: wrap; row-gap: var(--sp-1); }
+.bend-bar p { flex: 1; }
+.bend-note { font-size: var(--fs-sm); white-space: nowrap; }
+.bend-point { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.bend-preset-grid { grid-template-columns: repeat(2, minmax(150px, 1fr)); }
+.bend-wave { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 260px; }
 .pr-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--playhead); pointer-events: none; }
 .pr-help { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-top: 1px solid var(--border); min-height: 44px; }
 .pr-help p { margin: 0; flex: 1; min-width: 0; font-size: var(--fs-xs); }
@@ -1056,39 +1079,54 @@ li:hover .item-menu .icon-btn, li:focus-within .item-menu .icon-btn, .item-menu.
    the sound as faint phosphor, the EQ as an amber LED trace, readouts in the screen's digits. */
 .eq { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--sp-3); }
 .eq-head { display: flex; align-items: center; justify-content: space-between; min-height: 24px; font-size: var(--fs-sm); color: var(--text-muted); }
+.eq-head-actions { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.eq-grow { padding: 2px 8px; min-height: 24px; font-size: var(--fs-xs); gap: 4px; }
+.eq-panel { display: flex; flex-direction: column; gap: 8px; }
 .eq-screen {
   position: relative; width: 100%; overflow: hidden; border-radius: var(--r-md);
   background: var(--groove); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.05);
   --eq-spec: rgba(235, 231, 223, 0.2);
 }
 .eq-screen canvas, .eq-screen svg { position: absolute; inset: 0; display: block; }
-.eq-screen svg { touch-action: none; cursor: ns-resize; }
+.eq-screen svg { touch-action: none; cursor: grab; }
 .eq-screen.dragging svg { cursor: grabbing; }
-.eq-zone { fill: transparent; transition: fill 0.12s; }
-.eq-zone.lit { fill: rgba(255, 255, 255, 0.025); }
 .eq-grid { stroke: var(--grid-weak); stroke-width: 1; }
+.eq-grid.strong { stroke: var(--grid-strong); opacity: 0.6; }
 .eq-zero { stroke: var(--grid-strong); stroke-width: 1; stroke-dasharray: 2 4; }
+.eq-tick { fill: var(--text-muted); font-size: 9.5px; font-variant-numeric: tabular-nums; opacity: 0.85; pointer-events: none; user-select: none; }
+.eq-panel.big .eq-tick { font-size: var(--fs-xs); }
+.eq-tick.db { text-anchor: start; opacity: 0.6; }
+.eq-cut-zone { fill: rgba(0, 0, 0, 0.32); }
 .eq-area { fill: var(--accent); opacity: 0.1; }
 .eq-glow { fill: none; stroke: var(--accent); stroke-width: 6; opacity: 0.18; stroke-linejoin: round; stroke-linecap: round; }
 .eq-line { fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+.eq-panel.big .eq-line { stroke-width: 2.25; }
+.eq-panel.big .eq-glow { stroke-width: 9; }
 .eq-point { outline: none; }
 .eq-halo { fill: var(--accent); opacity: 0; transition: opacity 0.12s; }
 .eq-point.active .eq-halo { opacity: 0.16; }
 .eq-point:focus-visible .eq-halo { opacity: 0.28; }
 .eq-led { fill: var(--groove); stroke: var(--accent); stroke-width: 2; }
 .eq-point.moved .eq-led { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
+.eq-tag { fill: var(--text-muted); font-size: var(--fs-xs); pointer-events: none; user-select: none; paint-order: stroke; stroke: var(--groove); stroke-width: 3px; }
+.eq-point.active .eq-tag, .eq-point.moved .eq-tag { fill: var(--text); }
 .eq-silent {
-  position: absolute; left: var(--sp-2); right: var(--sp-2); bottom: 6px; text-align: center; pointer-events: none;
+  position: absolute; left: var(--sp-2); right: var(--sp-2); top: 6px; text-align: center; pointer-events: none;
   font-size: var(--fs-xs); color: var(--text-muted); opacity: 0.8;
 }
-.eq-readouts { position: relative; height: 32px; }
-.eq-readout { position: absolute; top: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.1; }
-.eq-readout.start { left: 0; align-items: flex-start; }
-.eq-readout.end { right: 0; align-items: flex-end; }
-.eq-readout.center { transform: translateX(-50%); align-items: center; }
-.eq-name { font-size: var(--fs-xs); color: var(--text-muted); transition: color 0.12s; }
-.eq-val { font-size: var(--fs-md); font-weight: 600; font-stretch: 112%; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+/* One readout per point, in screen order: cut · lows · mids · highs · cut. */
+.eq-readouts { display: grid; grid-template-columns: 0.8fr 1fr 1.2fr 1fr 0.8fr; gap: 2px; }
+.eq-readout { display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.1; min-width: 0; padding: 3px 0; border-radius: var(--r-sm); transition: background 0.12s; }
+.eq-readout.active { background: rgba(255, 255, 255, 0.04); }
+.eq-name { font-size: var(--fs-xs); color: var(--text-muted); transition: color 0.12s; white-space: nowrap; }
+.eq-val { font-size: var(--fs-md); font-weight: 600; font-stretch: 112%; font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; }
+.eq-readout.cut .eq-val { font-size: var(--fs-sm); }
 .eq-val small { font-size: var(--fs-xs); font-weight: 400; font-stretch: 100%; color: var(--text-muted); }
+.eq-sub { font-size: var(--fs-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .eq-readout.moved .eq-val { color: var(--accent); }
 .eq-readout.active .eq-name { color: var(--text); }
-@media (prefers-reduced-motion: reduce) { .eq-zone, .eq-halo, .eq-name { transition: none; } }
+.eq-panel.big .eq-val { font-size: var(--fs-lg); }
+.eq-width { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; }
+.eq-dialog { width: min(860px, 94vw); }
+.eq-dialog-foot { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-3); }
+@media (prefers-reduced-motion: reduce) { .eq-halo, .eq-name, .eq-readout { transition: none; } }

@@ -130,6 +130,8 @@ const PATHS: Record<string, ReactNode> = {
   pencil: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
   /** A window with its left panel: show / hide the side panel. */
   panel: <path d="M4 5h16v14H4zM9.5 5v14" />,
+  expand: <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />,
+  bend: <path d="M3 15c3 0 3-6 6-6s3 8 6 8 3-10 6-10" />,
 };
 
 export type IconName = keyof typeof PATHS;

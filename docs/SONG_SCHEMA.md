@@ -40,6 +40,10 @@ elija el usuario; «Importar» lo lee, lo valida con `normalizeSong` y le da un 
       // efectos" (v6). Los tipos "off" apagan el bloque; sus cantidades se guardan igual.
       "fx": {
         "low": 0, "mid": 0, "high": 0, "comp": 0, "reverb": 0, "delay": 0,
+        "midFreq": 1000,       // Hz 150–8000: dónde está la banda de Medios
+        "midQ": 0.8,           // 0,3 (ancha) – 6 (angosta); Angosto/Normal/Ancho = 2,5/0,8/0,35
+        "lowCut": 20,          // "Cortar graves", pasa-altos en Hz (20 = apagado, hasta 1000)
+        "highCut": 20000,      // "Cortar agudos", pasa-bajos en Hz (20000 = apagado, desde 1000)
         "drive": "off",        // off | soft (saturación) | hard (distorsión) | crush (crujido digital)
         "driveAmount": 0.5,    // 0–1
         "filter": "off",       // off | low (pasa-bajos) | high (pasa-altos)
@@ -71,8 +75,14 @@ elija el usuario; «Importar» lo lee, lo valida con `normalizeSong` y le da un 
       // start/length en pasos (semicorcheas), pitch = nota MIDI.
       // glide (opcional, pasos): la nota arranca en la altura de la nota anterior y se
       // desliza hasta la suya en ese tiempo (como mucho, lo que dura la nota).
+      // bend (opcional): curva de afinación de la nota ("Curva"), ver abajo.
       "notes": { "ch8": [{ "start": 0, "length": 16, "pitch": 57, "velocity": 0.8 },
-                         { "start": 16, "length": 8, "pitch": 60, "velocity": 0.8, "glide": 2 }] },
+                         { "start": 16, "length": 8, "pitch": 60, "velocity": 0.8, "glide": 2 },
+                         { "start": 24, "length": 8, "pitch": 64, "velocity": 0.8,
+                           "bend": { "points": [{ "t": 0, "v": 0, "curve": "linear" },
+                                                { "t": 1, "v": 2, "curve": "smooth" }],
+                                     "wave": { "shape": "sine", "depth": 0.3, "rate": 5.5,
+                                               "fadeIn": 0.3, "fadeOut": 0 } } }] },
       // Volumen, paneo y efectos de cada canal EN ESTE PATRÓN (v8): el bombo de un patrón
       // puede tener reverb y el de otro no. `fx` tiene la misma forma que el de los canales.
       // Canal sin entrada = volumen 0.8, centro, sin efectos.
@@ -138,6 +148,20 @@ Si el sample o su archivo original ya no existen, el canal queda en silencio y m
   última, porque el patrón se repite. Si la nota está sola, sube desde un tono abajo. El
   sinte mueve la frecuencia de sus osciladores; un sample o instrumento cambia la velocidad
   de reproducción. El MIDI exportado no lleva el deslizamiento (solo las notas).
+- **Curva de afinación (`bend`):** relativa a la nota, así se estira si la nota se alarga.
+  `points` (hasta 32, ordenados por `t`): `t` 0–1 a lo largo de la nota, `v` semitonos
+  (−12–12, resolución de cents: dos decimales), `curve` = cómo va del punto al siguiente:
+  `smooth` (smoothstep, sin saltos de pendiente), `linear` o `hold` (escalón). Antes del
+  primer punto vale el primero; después del último, el último; sin puntos, 0. `wave`
+  (opcional) se suma encima: `shape` sine | triangle | square | saw, `depth` semitonos
+  (0–3, para cada lado), `rate` ciclos por segundo (0,5–12), `fadeIn`/`fadeOut` parte de
+  la nota (0–1) en que la onda crece desde 0 / se apaga. Suena moviendo el `detune` de cada
+  voz con `setValueCurveAtTime` (250 muestras por segundo, en el reloj de audio), igual en
+  vivo y al exportar; después de la nota queda en su último valor (la cola suena doblada).
+  El MIDI exportado escribe un canal con curvas como zona MPE baja: canal 1 = maestro
+  (mensaje de configuración MPE, RPN 6 = 15), notas rotando en los canales 2–16 con rango
+  de pitch bend ±48 semitonos (RPN 0) y un mensaje de pitch bend cada 2 ticks (PPQ 96)
+  mientras cambia. Una curva rota al cargar se descarta (la nota queda derecha).
 
 ## Historial de versiones
 
@@ -178,6 +202,11 @@ Si el sample o su archivo original ya no existen, el canal queda en silencio y m
   abierto; uno puesto directo en la línea de tiempo no entra en ningún patrón. Una versión
   vieja de la app ignora los campos nuevos (y mostraría todos los sonidos en todos los
   patrones).
+- **9, sin cambio de versión** (dic. 2026): `bend` opcional por nota (curva de afinación) y
+  el ecualizador más completo en `fx`: `midFreq`, `midQ`, `lowCut`, `highCut`. Sin esos
+  campos, Medios queda en 1 kHz con ancho normal y los cortes apagados (suena igual que
+  antes). Una versión vieja de la app ignora los campos nuevos (las notas suenan derechas y
+  el EQ con solo tres bandas).
 
 ## Time-stretch
 

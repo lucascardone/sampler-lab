@@ -923,6 +923,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
                 playStep={playStep}
                 update={update}
                 onPreviewNote={(midi) => engine.previewNote(rollChannel, midi).catch(onError)}
+                onPreviewBend={(midi, seconds, bend) => engine.previewNote(rollChannel, midi, seconds, bend).catch(onError)}
                 recording={recording}
                 onToggleRecord={() => setRecording((r) => !r)}
                 kbOctave={live.octave}

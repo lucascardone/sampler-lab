@@ -115,7 +115,8 @@ Cada sonido tiene un color, y lo mantiene en todos lados.
 3. **Tonalidad** (por ejemplo "La menor"): abre un tecladito para elegir la nota y la lista de escalas, cada una con cómo suena (alegre, triste, rockera…). Las notas que combinan quedan resaltadas. Con la herramienta **Acorde**, un clic pone un acorde entero que combina; al lado elegís **Tríada** o **Con séptima** y la inversión. **Largo** abre los largos de nota (de 1/16 a 2 compases), cada uno explicado.
 4. El menú **Acordes y arpegios** inserta progresiones listas (por ejemplo Am F C G), las convierte en arpegios o las sube y baja de octava.
 5. **Deslizar** (la tercera herramienta, al lado de Nota y Acorde): clic en una nota y llega deslizándose desde la nota anterior, como un bajo de sinte o un tobogán. Otro clic se lo saca. Clic en un lugar vacío pone una nota que ya se desliza. En **Llega** elegís cuánto tarda: **Rápido** (1/16), **Medio** (1/8), **Lento** (1/4) o **Toda la nota**. Las notas se ven como tubos de luz: cuando una se desliza, el tubo se curva desde la nota anterior, con un punto blanco donde arranca el deslizamiento.
-6. El menú **Transformar** cambia todas las notas del sonido en este patrón con un clic (o solo las que elegiste, si hay alguna elegida). Si no te gusta, **Deshacer** (Ctrl+Z).
+6. **Tamaño** (arriba a la derecha del piano roll): **Normal**, **Grande** o **Enorme** agranda la grilla, para ver mejor las notas y las curvas. Con Grande o Enorme el teclado de la izquierda muestra el nombre de cada nota.
+7. El menú **Transformar** cambia todas las notas del sonido en este patrón con un clic (o solo las que elegiste, si hay alguna elegida). Si no te gusta, **Deshacer** (Ctrl+Z).
 
 Lo que trae **Transformar**:
 
@@ -126,7 +127,24 @@ Lo que trae **Transformar**:
 
 El deslizamiento suena en la app y en el WAV exportado; el archivo MIDI exportado lleva las notas sin deslizar.
 
+Si querés que una nota tiemble, suba o se caiga mientras suena, mirá **Curvas de afinación**, acá abajo.
+
 Tus samples también se tocan en distintas notas, como en un sampler. Para que queden afinados, en el inspector revisá **Nota del sample** (abre un tecladito con la octava arriba) o tocá **Detectar**.
+
+## Curvas de afinación
+
+Con la herramienta **Curva** (la cuarta del piano roll, al lado de Deslizar) le dibujás a cada nota cómo se mueve su afinación mientras suena: un vibrato, una nota que sube despacio, una caída al final, un wobble. Cada nota tiene su propia curva.
+
+1. Elegí **Curva** y hacé **clic en una nota**: queda marcada en verde y aparece su línea verde punteada.
+2. **Clic sobre la línea verde** pone un punto; **arrastralo** para arriba o para abajo y la nota sube o baja (en semitonos: la línea usa las mismas filas que las notas) o para los costados para cambiar cuándo. El primer punto que ponés deja fijo el arranque de la nota, así que arrastrar arma una subida o una bajada desde el principio.
+3. Al lado del punto elegido ves cuánto se mueve, por ejemplo **A3 +3,0 st → C4** (La 3, tres semitonos más arriba, llega a Do 4). "st" quiere decir semitonos.
+4. **Pegar a semitonos** (abajo) hace que los puntos caigan justo en notas enteras. Sacalo, o mantené **Shift** mientras arrastrás, para ajustar fino (en cents, centésimos de semitono).
+5. Con un punto elegido, **Tramo** dice cómo va de ese punto al siguiente: **Suave** (una curva sin saltos), **Recto** (una rampa) o **Escalón** (se queda quieta y salta de golpe). **Borrar punto** lo saca (también **clic derecho** sobre el punto, o **Supr**).
+6. **Formas listas** le pone a la nota una curva hecha en un clic: **Vibrato**, **Vibrato que crece** (arranca quieta y de a poco empieza a temblar), **Entrar de abajo**, **Subir**, **Caída** y **Wobble**. Después la podés retocar.
+7. **Onda** agrega un movimiento que se repite, encima de los puntos: **Agregar onda**, elegí la forma (**Suave**, **Triángulo**, **Cuadrada** o **Sierra**), **Cuánto** se aleja (en semitonos), la **Velocidad** (veces por segundo), **Crece al principio** (qué parte de la nota tarda en llegar a moverse del todo) y **Se apaga al final**. Así una nota puede arrancar derecha y terminar con un vibrato grande, o subir y temblar al mismo tiempo.
+8. **Escuchar** toca la nota elegida con su curva. **Quitar curva** la deja derecha otra vez. **Esc** suelta el punto (y otro Esc, la nota).
+
+La curva va pegada a la nota: si la movés o la alargás, la curva se estira con ella. Las curvas de las otras notas se ven más tenues, para no perder de vista el resto. Suenan igual en la app, en el WAV exportado y en el MIDI (ver **Exportar la música**). Funcionan con el sintetizador y con los samples (un sample con curva se acelera o se frena, como en un sampler).
 
 ## Elegir varias notas
 
@@ -190,7 +208,7 @@ Elegí un sonido y en el inspector, sección **Efectos**.
 
 Lo básico, siempre a la vista:
 
-- **Ecualizador**: una curva con tres puntos, **Graves**, **Medios** y **Agudos**. Arrastrá para arriba o para abajo sobre la zona que querés cambiar (no hace falta agarrar justo el punto): para arriba la subís, para abajo la sacás, y la línea muestra cómo queda el sonido. Abajo de cada punto ves cuánto la cambiaste. Con **Shift** apretado se mueve más despacio, para ajustar fino. Atrás, mientras suena (o cuando tocás **Escuchar**), se ve el sonido moviéndose: así ves dónde tiene fuerza y qué estás sacando. **Doble clic** en un punto lo vuelve a 0 y **Dejar plano** vuelve los tres. También podés elegir un punto con **Tab** y moverlo con las flechas.
+- **Ecualizador**: una pantalla con la curva del sonido y cinco puntos. **Graves** y **Agudos** se arrastran para arriba (más) o para abajo (menos). **Medios** va para cualquier lado: arriba y abajo cuánto, izquierda (más grave) y derecha (más agudo) dónde; abajo elegís su **Ancho de Medios**: **Angosto** toca una zona chiquita (ideal para sacar un zumbido), **Ancho** cambia mucho de una vez y suave (también con la rueda del mouse sobre el punto). Los dos **rombos de las puntas** son **Cortar graves** y **Cortar agudos**: arrastralos hacia el centro y se va todo lo que queda afuera (la parte cortada se ve más oscura); de vuelta a la punta, dejan de cortar. No hace falta agarrar justo el punto: se mueve el más cercano. Debajo de la pantalla ves cuánto cambiaste cada uno (los cortes dicen "no" o su frecuencia). **Shift** mientras arrastrás = ajuste fino. Atrás, mientras suena (o cuando tocás **Escuchar**), se ve el sonido moviéndose: así ves dónde tiene fuerza y qué estás sacando. **Doble clic** en un punto lo vuelve a como estaba y **Dejar plano** vuelve todo. **Agrandar** abre el ecualizador en grande, con las frecuencias y los dB escritos, más cómodo para ajustar. También podés elegir un punto con **Tab** y moverlo con las flechas.
 - **Compresión**: empareja el volumen.
 - **Reverb** y **Delay**: cuánto ambiente y eco le das. El delay va al tempo.
 
@@ -308,7 +326,7 @@ Por internet todo tarda un poco más: Reproducir puede arrancar un instante desp
 
 - **Mezcla en WAV**: un archivo con todo.
 - **Stems**: un archivo por sonido, para seguir en otro programa.
-- **MIDI**: las notas, para usar otros instrumentos.
+- **MIDI**: las notas, para usar otros instrumentos. Si un sonido tiene notas con **curva de afinación**, esa pista se guarda "estilo MPE": cada nota va en su propio canal con su propio pitch bend (rango de 48 semitonos), así cada nota se mueve sola aunque suenen juntas. En el otro programa, poné esa pista en modo MPE (o con un instrumento que lo entienda) para escucharlas bien.
 
 En modo **Patrón** se exporta el patrón; en modo **Canción**, el tema entero. **Con cola** deja sonar el final; **Largo exacto** corta justo, ideal para loops.
 
@@ -326,6 +344,8 @@ El botón **Ajustes** (arriba) abre los ajustes de la app en esta compu. En **Co
 - **A W S E D F T G Y H U J K**, **Z / X**: piano con el teclado (piano roll abierto).
 - En la grilla de pasos, con un compás elegido: **Ctrl+C / V** (copiar, pegar), **Supr** (vaciar) y **Esc** (soltar).
 - En el piano roll, con notas elegidas: **Ctrl+A / C / X / V / D** (elegir todas, copiar, cortar, pegar, duplicar), **Supr** (borrar), **flechas** (mover) y **Esc** (soltar).
+- En el piano roll con la herramienta **Curva**: **Supr** borra el punto elegido, **Esc** lo suelta, **Shift** mientras arrastrás ajusta fino.
+- En el ecualizador, con un punto elegido (Tab): **flechas** lo mueven (Shift = pasos grandes), **Inicio** o **Supr** lo vuelven a como estaba.
 
 ## Si algo no funciona
 
