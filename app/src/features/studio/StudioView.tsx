@@ -916,12 +916,14 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
             {rollChannel ? (
               <PianoRoll
                 key={rollChannel.id}
+                active={active}
                 song={song}
                 pattern={pattern}
                 channel={rollChannel}
                 playStep={playStep}
                 update={update}
                 onPreviewNote={(midi) => engine.previewNote(rollChannel, midi).catch(onError)}
+                onPreviewBend={(midi, seconds, bend) => engine.previewNote(rollChannel, midi, seconds, bend).catch(onError)}
                 recording={recording}
                 onToggleRecord={() => setRecording((r) => !r)}
                 kbOctave={live.octave}
@@ -929,6 +931,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
               />
             ) : (
               <StepGrid
+                active={active}
                 song={song}
                 pattern={pattern}
                 playStep={playStep}
@@ -994,6 +997,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
         channel={{
           status: (ch) => engine.channelStatus(ch),
           analysisFor,
+          analyser: (id, scope) => engine.analyser(id, scope),
           onAnalyze: () => {
             if (selectedChannel) analyze(selectedChannel.sound);
           },

@@ -6,6 +6,7 @@
 // clips and audio clips are placed. Time unit inside a pattern is the step: a 16th
 // note in 4/4, so a bar has 16 steps.
 
+import { normalizeBend, type NoteBend } from "./bend";
 import { SCALES, type NoteLike, type ScaleId } from "./theory";
 
 export const STEPS_PER_BAR = 16;
@@ -98,10 +99,17 @@ export const MOVE_RATES = [2, 4, 8, 16, 32, 64];
  * pan → sends. NO_FX = untouched sound.
  */
 export interface ChannelFx {
-  /** EQ gains in dB, -12..12: low shelf (200 Hz), mid peak (1 kHz), high shelf (5 kHz). */
+  /** EQ gains in dB, -12..12: low shelf (200 Hz), mid peak (at midFreq), high shelf (5 kHz). */
   low: number;
   mid: number;
   high: number;
+  /** Where the mid band sits (Hz, 150..8000) and how wide it is (Q 0.3 wide .. 6 narrow). */
+  midFreq: number;
+  midQ: number;
+  /** "Cortar graves": high-pass corner in Hz (EQ_CUT_OFF_LOW = off), up to 1 kHz. */
+  lowCut: number;
+  /** "Cortar agudos": low-pass corner in Hz (EQ_CUT_OFF_HIGH = off), down to 1 kHz. */
+  highCut: number;
   /** Compression amount 0..1 (0 = off). */
   comp: number;
   /** Send levels 0..1 to the shared reverb and delay. */
@@ -128,10 +136,18 @@ export interface ChannelFx {
   duckBy: string | null;
   duckAmount: number;
 }
+/** Cut corners that mean "no cut" (the ends of the EQ's frequency axis). */
+export const EQ_CUT_OFF_LOW = 20;
+export const EQ_CUT_OFF_HIGH = 20000;
+
 export const NO_FX: ChannelFx = {
   low: 0,
   mid: 0,
   high: 0,
+  midFreq: 1000,
+  midQ: 0.8,
+  lowCut: EQ_CUT_OFF_LOW,
+  highCut: EQ_CUT_OFF_HIGH,
   comp: 0,
   reverb: 0,
   delay: 0,
@@ -155,6 +171,8 @@ export function fxActive(fx: ChannelFx): boolean {
     fx.low !== 0 ||
     fx.mid !== 0 ||
     fx.high !== 0 ||
+    fx.lowCut > EQ_CUT_OFF_LOW ||
+    fx.highCut < EQ_CUT_OFF_HIGH ||
     fx.comp > 0 ||
     fx.reverb > 0 ||
     fx.delay > 0 ||
@@ -256,8 +274,9 @@ export interface Pattern {
  * A piano-roll note. Times in steps (16ths); pitch is a MIDI note number.
  * `glide` (steps, optional): the note starts at the pitch of the note before it and slides
  * into its own pitch over that many steps (capped at the note's length). See glideFrom.
+ * `bend` (optional): the note's pitch curve ("Curva"), relative to the note. See bend.ts.
  */
-export type Note = NoteLike & { glide?: number };
+export type Note = NoteLike & { glide?: number; bend?: NoteBend };
 
 /** Longest glide stored (steps); playback also caps it at the note's length. */
 export const MAX_GLIDE = 128;
@@ -672,6 +691,8 @@ function fit(n: Note, steps: number): Note | null {
   };
   const glide = Math.round(Number(n.glide) || 0);
   if (glide > 0) out.glide = Math.min(MAX_GLIDE, glide);
+  const bend = normalizeBend(n.bend);
+  if (bend) out.bend = bend;
   return out;
 }
 
@@ -734,6 +755,94 @@ export function stepsToNotes(song: Song, patternId: string, channelId: string): 
   if (!p || !ch || !row || channelNotes(p, channelId).length) return song;
   const notes = row.flatMap((v, i) => (v > 0 ? [{ start: i, length: 1, pitch: ch.rootNote, velocity: v }] : []));
   return setNotes(song, patternId, channelId, notes);
+}
+
+// ---------------------------------------------------------------------------
+// Bar clipboard (step grid: copy / paste / clear one bar of every sound)
+// ---------------------------------------------------------------------------
+
+/** One bar of a pattern, every sound of it: steps or notes (note times from the bar start). */
+export interface BarClip {
+  rows: Record<string, number[]>;
+  notes: Record<string, Note[]>;
+}
+
+export const barCount = (p: Pattern) => Math.max(1, Math.round(p.steps / STEPS_PER_BAR));
+
+/** Copy bar `bar` (from 0) of a pattern: each sound's steps, or its notes cut at the bar's end. */
+export function copyBar(p: Pattern, bar: number): BarClip {
+  const s0 = bar * STEPS_PER_BAR;
+  const s1 = s0 + STEPS_PER_BAR;
+  const clip: BarClip = { rows: {}, notes: {} };
+  for (const ch of p.channels) {
+    const own = channelNotes(p, ch);
+    if (own.length) {
+      clip.notes[ch] = own
+        .filter((n) => n.start >= s0 && n.start < s1)
+        .map((n) => ({ ...n, start: n.start - s0, length: Math.min(n.length, s1 - n.start) }));
+    } else {
+      clip.rows[ch] = Array.from({ length: STEPS_PER_BAR }, (_, i) => p.rows[ch]?.[s0 + i] ?? 0);
+    }
+  }
+  return clip;
+}
+
+/** An empty bar for every sound of the pattern: pasting it clears that bar. */
+export function emptyBar(p: Pattern): BarClip {
+  return { rows: Object.fromEntries(p.channels.map((ch) => [ch, Array(STEPS_PER_BAR).fill(0)])), notes: {} };
+}
+
+/**
+ * Put a copied bar over bar `bar` of a pattern. Each sound in the clip gets exactly what was
+ * copied there (its old content in that bar goes); sounds not in the clip are left alone.
+ * Steps pasted onto a sound that uses the piano roll here become notes at its root note,
+ * and notes pasted onto a steps sound switch it to notes (its other steps kept as notes).
+ */
+export function pasteBar(song: Song, patternId: string, bar: number, clip: BarClip): Song {
+  const p0 = song.patterns.find((p) => p.id === patternId);
+  if (!p0 || bar < 0 || bar >= barCount(p0)) return song;
+  const s0 = bar * STEPS_PER_BAR;
+  const s1 = s0 + STEPS_PER_BAR;
+  let out = song;
+  for (const id of new Set([...Object.keys(clip.rows), ...Object.keys(clip.notes)])) {
+    const ch = song.channels.find((c) => c.id === id);
+    if (!ch) continue;
+    const p = out.patterns.find((x) => x.id === patternId)!;
+    const clipNotes = clip.notes[id];
+    if (clipNotes || channelNotes(p, id).length) {
+      const add = clipNotes ?? (clip.rows[id] ?? []).flatMap((v, i) => (v > 0 ? [{ start: i, length: 1, pitch: ch.rootNote, velocity: v }] : []));
+      const keep = displayNotes(p, ch)
+        .filter((n) => n.start < s0 || n.start >= s1)
+        .map((n) => (n.start < s0 && n.start + n.length > s0 ? { ...n, length: s0 - n.start } : n));
+      out = setNotes(out, patternId, id, [...keep, ...add.map((n) => ({ ...n, start: n.start + s0 }))]);
+    } else {
+      const src = clip.rows[id];
+      out = {
+        ...out,
+        patterns: out.patterns.map((x) => {
+          if (x.id !== patternId) return x;
+          const row = Array.from({ length: x.steps }, (_, i) => (i >= s0 && i < s1 ? Math.max(0, Math.min(1, src[i - s0] ?? 0)) : (x.rows[id]?.[i] ?? 0)));
+          return { ...x, rows: { ...x.rows, [id]: row }, channels: listed(out, x, id) };
+        }),
+      };
+    }
+  }
+  return out;
+}
+
+/** Make every bar of the pattern a copy of bar `bar`. */
+export function repeatBar(song: Song, patternId: string, bar: number): Song {
+  const p = song.patterns.find((x) => x.id === patternId);
+  if (!p || bar < 0 || bar >= barCount(p)) return song;
+  const clip = copyBar(p, bar);
+  let out = song;
+  for (let b = 0; b < barCount(p); b++) if (b !== bar) out = pasteBar(out, patternId, b, clip);
+  return out;
+}
+
+/** True if the bar has nothing in it for any sound. */
+export function barEmpty(clip: BarClip): boolean {
+  return Object.values(clip.rows).every((r) => r.every((v) => v === 0)) && Object.values(clip.notes).every((n) => n.length === 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -1005,6 +1114,8 @@ export interface Hit {
   patternId?: string;
   /** Slide in: start at MIDI note `from` and reach `note` after `steps` steps. */
   glide?: { from: number; steps: number };
+  /** The note's pitch curve (piano roll "Curva"), across its length. */
+  bend?: NoteBend;
 }
 
 /** Where playback is: step in the song and, for each pattern sounding, its own step. */
@@ -1074,6 +1185,7 @@ export function hitsAt(song: Song, pattern: Pattern, step: number): Hit[] {
         const from = glideFrom(list, i);
         if (from !== n.pitch) h.glide = { from, steps: Math.min(n.glide, n.length) };
       }
+      if (n.bend) h.bend = n.bend;
       hits.push(h);
     });
   }
@@ -1108,6 +1220,10 @@ export function normalizeFx(raw: Partial<ChannelFx> | undefined): ChannelFx {
     low: clamp(f.low, -12, 12, 0),
     mid: clamp(f.mid, -12, 12, 0),
     high: clamp(f.high, -12, 12, 0),
+    midFreq: clamp(f.midFreq, 150, 8000, NO_FX.midFreq),
+    midQ: clamp(f.midQ, 0.3, 6, NO_FX.midQ),
+    lowCut: clamp(f.lowCut, EQ_CUT_OFF_LOW, 1000, EQ_CUT_OFF_LOW),
+    highCut: clamp(f.highCut, 1000, EQ_CUT_OFF_HIGH, EQ_CUT_OFF_HIGH),
     comp: clamp(f.comp, 0, 1, 0),
     reverb: clamp(f.reverb, 0, 1, 0),
     delay: clamp(f.delay, 0, 1, 0),
@@ -1184,6 +1300,7 @@ export function normalizeSong(raw: unknown): Song | null {
                 pitch: clamp(n.pitch, 0, 127, 60),
                 velocity: clamp(n.velocity, 0, 1, 0.8),
                 glide: clamp(n.glide, 0, MAX_GLIDE, 0),
+                bend: n.bend,
               },
               steps,
             ),

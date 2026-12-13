@@ -28,8 +28,8 @@ tema"*, pero nunca abrió un programa de música porque parecen tableros de avi�
 ### Hacer un beat en un minuto
 
 Batería y sintetizador incluidos. Clic en los cuadraditos y ya suena. Cada sonido tiene su
-volumen, paneo y efectos (graves, eco, reverb, compresor) con presets para no pelearte con
-perillas.
+volumen, paneo y efectos (un ecualizador que se ve, eco, reverb, compresor) con presets para
+no pelearte con perillas.
 
 <img src="docs/img/estudio.png" alt="El estudio: grilla de pasos con batería, biblioteca a la izquierda y canción abajo" width="860">
 
@@ -37,7 +37,8 @@ perillas.
 
 Elegís la tonalidad y el piano roll resalta las notas que combinan. Con un clic ponés un
 acorde entero, o pedís una progresión ("Am F C G") y se llena sola. Arpegios, deslizamientos
-y transformaciones con un botón.
+y transformaciones con un botón. Con la herramienta **Curva** le dibujás a cada nota cómo se
+mueve su afinación: vibrato, subidas, caídas, wobble.
 
 <img src="docs/img/piano-roll.png" alt="Piano roll con una progresión de acordes Am7, Fmaj7, C" width="860">
 

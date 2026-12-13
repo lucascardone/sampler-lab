@@ -680,6 +680,31 @@ describe("glide (piano-roll notes that slide in)", () => {
   });
 });
 
+describe("pitch curves and the bigger EQ (no version change)", () => {
+  it("a note's curve survives saving and reaches playback", async () => {
+    const { setNotes } = await import("./song");
+    let s = addChannel(fresh(), { kind: "synth", preset: "lead" }, "Lead");
+    const lead = s.channels[s.channels.length - 1].id;
+    const bend = { points: [{ t: 0, v: -2, curve: "smooth" as const }, { t: 0.25, v: 0, curve: "smooth" as const }] };
+    s = setNotes(s, s.currentPatternId, lead, [{ start: 0, length: 4, pitch: 60, velocity: 0.8, bend }]);
+    const n = normalizeSong(JSON.parse(JSON.stringify(s)))!;
+    expect(n.patterns[0].notes[lead][0].bend).toEqual(bend);
+    expect(allHits(n, "pattern").find((h) => h.channelId === lead)!.bend).toEqual(bend);
+  });
+
+  it("drops a broken curve and gives old songs the EQ's new defaults", () => {
+    const s = addChannel(fresh(), { kind: "synth", preset: "lead" }, "Lead");
+    const raw = JSON.parse(JSON.stringify(s));
+    const id = s.channels[s.channels.length - 1].id;
+    raw.patterns[0].notes[id] = [{ start: 0, length: 4, pitch: 60, velocity: 0.8, bend: { points: "nope" } }];
+    // An EQ saved before the cuts and the movable mids existed.
+    raw.patterns[0].mix[id] = { volume: 0.8, pan: 0, fx: { low: 3, mid: -2, high: 0 } };
+    const n = normalizeSong(raw)!;
+    expect(n.patterns[0].notes[id][0].bend).toBeUndefined();
+    expect(n.patterns[0].mix[id].fx).toMatchObject({ low: 3, mid: -2, midFreq: 1000, midQ: 0.8, lowCut: 20, highCut: 20000 });
+  });
+});
+
 describe("each pattern has its own sounds (song v9)", () => {
   const song = () => newSong(names);
   it("removing a sound from one pattern leaves it in the others", () => {

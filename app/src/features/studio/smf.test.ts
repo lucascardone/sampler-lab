@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GM_DRUMS, PPQ, songToMidi } from "./smf";
+import { GM_DRUMS, MPE_BEND_RANGE, PPQ, songToMidi } from "./smf";
 import { addChannel, newSong, setNotes, setStep, type DrumNames } from "./song";
 
 const names: DrumNames = { kick: "Bombo", snare: "Caja", clap: "Palmas", hat: "Hi-hat", openHat: "Hi-hat abierto", rim: "Aro" };
@@ -91,5 +91,36 @@ describe("MIDI export", () => {
   it("an empty song is still a valid file", () => {
     const { tracks } = read(songToMidi(newSong(names), "pattern"));
     expect(tracks).toHaveLength(1);
+  });
+
+  it("writes curved notes MPE-style: own channels, bend range, real pitch bend", () => {
+    let s = { ...newSong(names), bpm: 120 };
+    s = addChannel(s, { kind: "synth", preset: "lead" }, "Lead");
+    const lead = s.channels[s.channels.length - 1].id;
+    const rise = { points: [{ t: 0, v: 0, curve: "linear" as const }, { t: 1, v: 12, curve: "linear" as const }] };
+    s = setNotes(s, s.currentPatternId, lead, [
+      { start: 0, length: 8, pitch: 60, velocity: 0.8, bend: rise },
+      { start: 0, length: 8, pitch: 64, velocity: 0.8 },
+    ]);
+    const { tracks } = read(songToMidi(s, "pattern"));
+    const tr = tracks.find((x) => x.name === "Lead")!;
+    // MPE configuration on the master channel: RPN 6 = 15 members.
+    expect(tr.events).toContainEqual([0, 0xb0, 100, 6]);
+    expect(tr.events).toContainEqual([0, 0xb0, 6, 15]);
+    expect(tr.events).toContainEqual([0, 0xb1, 6, MPE_BEND_RANGE]);
+    const ons = tr.events.filter((e) => (e[1] & 0xf0) === 0x90);
+    const chans = new Set(ons.map((e) => e[1] & 0x0f));
+    // Two notes at once → two different member channels (never the master).
+    expect(chans.size).toBe(2);
+    expect(chans.has(0)).toBe(false);
+    const curved = ons.find((e) => e[2] === 60)![1] & 0x0f;
+    const bends = tr.events.filter((e) => e[1] === (0xe0 | curved)).map((e) => ({ tick: e[0], v: e[2] | (e[3] << 7) }));
+    expect(bends[0]).toEqual({ tick: 0, v: 8192 });
+    // Rises steadily, ending near +12 semitones (12/48 of the range above center).
+    for (let i = 1; i < bends.length; i++) expect(bends[i].v).toBeGreaterThanOrEqual(bends[i - 1].v);
+    const end = 8 * (PPQ / 4);
+    expect(bends.every((b) => b.tick < end)).toBe(true);
+    expect(bends[bends.length - 1].v).toBeGreaterThan(8192 + 1900);
+    expect(bends[bends.length - 1].v).toBeLessThanOrEqual(8192 + 2048);
   });
 });

@@ -8,7 +8,7 @@ describe("mixer strips", () => {
     let stopped = 0;
     let disposed = 0;
     const node = (name: string) => ({ disconnect: () => unplugged.push(name), stop: () => stopped++ }) as unknown as AudioNode;
-    const base = ["input", "low", "mid", "high", "comp", "fader", "duck", "pan", "rev", "dly"] as const;
+    const base = ["input", "lowCut", "low", "mid", "high", "highCut", "comp", "fader", "duck", "pan", "rev", "dly"] as const;
     const strip = {
       ...Object.fromEntries(base.map((n) => [n, node(n)])),
       drive: { shaper: node("shaper"), post: node("post"), key: "" },

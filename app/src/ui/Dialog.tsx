@@ -9,9 +9,11 @@ interface Props {
   onClose: () => void;
   children: ReactNode;
   closeLabel: string;
+  /** Extra class on the dialog box (e.g. a wider one). */
+  className?: string;
 }
 
-export function Dialog({ title, onClose, children, closeLabel }: Props) {
+export function Dialog({ title, onClose, children, closeLabel, className }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -33,7 +35,7 @@ export function Dialog({ title, onClose, children, closeLabel }: Props) {
   // Portalled to <body> so no sticky/scrolling ancestor can trap it under other panels.
   return createPortal(
     <div className="backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="dialog" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
+      <div className={`dialog ${className ?? ""}`} role="dialog" aria-modal="true" aria-label={title} ref={ref}>
         <header className="dialog-head">
           <h2>{title}</h2>
           <IconButton icon="x" label={closeLabel} tone="ghost" onClick={onClose} />
