@@ -2,6 +2,7 @@
 //
 // The selection lives in React state (owned by the parent). This component mirrors it
 // into a wavesurfer region and reports user drags back via `onSelectionChange`.
+import { useEdition } from "../../lib/edition";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import WaveSurfer from "wavesurfer.js";
 import RegionsPlugin, { type Region } from "wavesurfer.js/dist/plugins/regions.esm.js";
@@ -176,6 +177,17 @@ export const Waveform = forwardRef<WaveformHandle, Props>(function Waveform(
     return () => ws.destroy();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The .exe edition draws the wave in plain ink (lib/edition.ts).
+  const edition = useEdition();
+  useEffect(() => {
+    const exe = edition === "exe";
+    wsRef.current?.setOptions({
+      waveColor: exe ? "#8a8a8a" : "#5b6b8c",
+      progressColor: exe ? "#ffffff" : "#9fb3e0",
+      cursorColor: exe ? "#ff2a1c" : "#ffb74d",
+    });
+  }, [edition]);
 
   // (Re)load audio when the file changes.
   useEffect(() => {

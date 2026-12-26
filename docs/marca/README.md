@@ -50,6 +50,10 @@ fuente instalada.
 - **No:** cambiar los colores de la tajada por otros, girar el símbolo, separar las tajadas de
   otra forma, agregar sombras o degradés, ni deformarlo.
 
+## Edición especial
+
+**Sampler Lab.exe** tiene sus propias reglas de color y letra: [edicion-exe/](edicion-exe/README.md).
+
 ## Notas
 
 - Diseñado el 21/11/2026 con la skill `logo-design` (pruebas a 16 px, un color, invertido y

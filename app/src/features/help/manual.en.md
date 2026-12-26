@@ -330,7 +330,27 @@ Over the internet everything takes a bit longer: Play may start an instant later
 
 In **Pattern** mode the pattern is exported; in **Song** mode, the whole track. **With tail** lets the ending ring; **Exact length** cuts right at the end, ideal for loops.
 
-## Settings: color, volume and language
+## Visuals
+
+The special edition, **Sampler Lab.exe**, comes with visuals: the whole screen follows your music. They are made on the spot from your song (its sounds, steps, notes and name), so every track looks different.
+
+1. In **Settings → Style** pick **Sampler Lab.exe**.
+2. In the Studio, **Visuals** shows up at the top with a tiny monitor that already moves. Click it to make it big.
+3. Press **Play**. You can keep playing your MIDI keyboard meanwhile, and **Space** stops or starts.
+
+The controls are at the bottom. They hide if you don't move the mouse while it plays; move it and they come back.
+
+- **Scene**: Windows, Code, Signal, Blueprint, Gaze or Sky.
+- **Change by themselves**: moves to the next scene every 8 bars.
+- **Gentle**: no flashes or sudden cuts. **Turn it on if you or anyone watching is sensitive to flickering lights.**
+- **Full screen**: for a projector or a TV.
+- **Close** (or **Esc**): back to the Studio without stopping the music.
+
+The visuals follow what plays in the Studio, not what you listen to in the Samples tab.
+
+## Settings: style, color, volume and language
+
+**Style**: **Classic** is the usual one; **Sampler Lab.exe** is the special edition, in black, white, red and blue (see **Visuals**). It changes instantly and doesn't touch your songs. The app color can only be picked in Classic.
 
 The **Settings** button (at the top) opens the app's settings on this computer. In **App color** pick the color of the main buttons and of what's picked: Orange, Yellow, Green, Teal, Light blue, Violet, Pink, Red or **Other color…** (any). It shows instantly and is saved. If you pick a very dark color, the app lightens it a bit so it's readable. **Back to orange** brings back the usual one.
 

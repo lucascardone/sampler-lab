@@ -1,0 +1,110 @@
+/* =============================================================================
+   "Sampler Lab.exe", the special edition (Ajustes → Estilo). Loaded after App.css and
+   only active under <html data-edition="exe">. Mostly tokens; the rest turns panels into
+   desktop windows. Palette on purpose: black, white, one alarm red, one desktop blue.
+   Direction and references: docs/marca/edicion-exe/.
+   ========================================================================== */
+:root[data-edition="exe"] {
+  --bg: #000;
+  --surface-1: #000;
+  --surface-2: #0e0e0e;
+  --surface-3: #242424;
+  --groove: #000;
+  --border: #4a4a4a;
+  --border-strong: #a8a8a8;
+  --text: #fff;
+  --text-muted: #b4b4b4;
+  --accent-soft: rgba(255, 255, 255, 0.14);
+  --danger: #ff4a3d;
+  --danger-soft: rgba(255, 42, 28, 0.2);
+  --success: #8ea2ff;
+  --info: #8ea2ff;
+  --shade: rgba(0, 0, 0, 0.8);
+  --grid-strong: rgba(255, 255, 255, 0.34);
+  --grid-weak: rgba(255, 255, 255, 0.1);
+  --r-sm: 0px;
+  --r-md: 0px;
+  --r-lg: 0px;
+  --exe-red: #ff2a1c;
+  --exe-blue: #2b45ff;
+  /* One dot in four: the grey of a one-bit screen. */
+  --dither: conic-gradient(#fff 25%, transparent 0) 0 0 / 4px 4px;
+  font-family: Tahoma, "Segoe UI", system-ui, sans-serif;
+}
+:root[data-edition="exe"] ::selection { background: var(--exe-blue); color: #fff; }
+:root[data-edition="exe"] :focus-visible { outline: 2px dotted #fff; }
+:root[data-edition="exe"] :is(.dialog, .visuals-btn, .swatch, .toast) { border-radius: 0; }
+
+/* Top bar: the name as a stretched serif, the open tab as a lit block. */
+:root[data-edition="exe"] .topbar { background: #000; border-bottom: 1px solid #fff; }
+:root[data-edition="exe"] .topbar h1 {
+  font: 700 17px/1 "Times New Roman", Times, serif;
+  letter-spacing: -0.2px; color: #fff; transform: scaleY(1.65); transform-origin: 0 55%;
+}
+:root[data-edition="exe"] .topbar h1 i { font-style: normal; color: var(--exe-red); }
+:root[data-edition="exe"] .tabs { background: none; padding: 0; gap: 0; border-color: #fff; }
+
+/* Buttons press like the desktop's: they swap ink and paper. */
+:root[data-edition="exe"] button:not(.primary, .active, .on, .step, .link, .ghost):hover:not(:disabled) { border-color: #fff; }
+:root[data-edition="exe"] button:not(.step, .link):active:not(:disabled) { background: #fff; color: #000; }
+:root[data-edition="exe"] .play-btn[aria-pressed="true"] { background: var(--exe-red); border-color: var(--exe-red); color: #000; }
+
+/* Panels are windows: a white frame, a title bar with the dotted grip. */
+:root[data-edition="exe"] :is(.pane, .transport-bar) { border-color: #8a8a8a; }
+:root[data-edition="exe"] .pane-head { border-bottom: 1px solid #8a8a8a; }
+:root[data-edition="exe"] .pane-head > .spacer { align-self: stretch; margin: 5px var(--sp-1); background: var(--dither); opacity: 0.35; min-width: 0; }
+:root[data-edition="exe"] .dialog { border: 1px solid #fff; padding-top: 0; box-shadow: 8px 8px 0 var(--exe-blue); }
+:root[data-edition="exe"] .dialog-head { margin: 0 calc(-1 * var(--sp-5)) var(--sp-4); padding: 4px var(--sp-2) 4px var(--sp-3); background: #fff; color: #000; }
+:root[data-edition="exe"] .dialog-head h2 { font-size: var(--fs-md); color: #000; }
+:root[data-edition="exe"] .dialog-head .icon-btn { color: #000; border: 1px solid #000; padding: 2px; }
+:root[data-edition="exe"] .dialog-head .icon-btn:hover { background: var(--exe-red); color: #000; }
+:root[data-edition="exe"] .backdrop { background: conic-gradient(#000 25%, transparent 0) 0 0 / 4px 4px, rgba(0, 0, 0, 0.6); }
+:root[data-edition="exe"] .menu-panel { border-color: #fff; box-shadow: 5px 5px 0 var(--exe-blue); }
+:root[data-edition="exe"] .toast { border: 1px solid #fff; background: var(--exe-blue); color: #fff; }
+:root[data-edition="exe"] .toast.error { background: var(--exe-red); border-color: #000; color: #000; }
+
+/* Studio: flat ink, no glow; the sounding step inverts. */
+:root[data-edition="exe"] .screen { box-shadow: none; border-color: #8a8a8a; }
+:root[data-edition="exe"] .screen-pos { font-family: "Times New Roman", Times, serif; font-stretch: normal; font-size: 24px; }
+:root[data-edition="exe"] .step.odd-beat:not(.on) { background: #1d1d1d; }
+:root[data-edition="exe"] .pr-note-body { background: var(--ch, #fff); box-shadow: inset 0 0 0 1px #000; border-radius: 0; }
+:root[data-edition="exe"] .pr-note:hover .pr-note-body { box-shadow: 0 0 0 1px #fff; }
+:root[data-edition="exe"] .pr-row.black { background: #000; }
+:root[data-edition="exe"] .pr-row.white { background: #0c0c0c; }
+:root[data-edition="exe"] .pr-row.in-scale.white { background: #1a1a1a; }
+:root[data-edition="exe"] .pr-row.in-scale.black { background: #131313; }
+:root[data-edition="exe"] .pr-row.tonic { background: #262626 !important; }
+:root[data-edition="exe"] .knob-tile.on, :root[data-edition="exe"] .sound-chip.on { box-shadow: none; }
+
+/* Start screen: the invitation is a big stretched line, like type over a wallpaper. */
+:root[data-edition="exe"] .drop-target { border-color: #fff; }
+:root[data-edition="exe"] .drop-target h2 { font: 700 30px/1 "Times New Roman", Times, serif; transform: scaleY(1.6); margin: var(--sp-4) 0; }
+
+/* ---- visuals: the small monitor in the top bar --------------------------------- */
+.visuals-btn { padding: 0 var(--sp-3) 0 0; overflow: hidden; border-color: #fff; font-weight: 600; }
+.visuals-mini { width: 84px; height: 30px; display: block; background: #000; border-right: 1px solid #fff; }
+
+/* ---- visuals: the whole window. Under dialogs (50) and menus (55). --------------- */
+.visuals { position: fixed; inset: 0; z-index: 45; background: #000; overflow: hidden; }
+.visuals.asleep { cursor: none; }
+.visuals-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.visuals-idle {
+  position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); margin: 0; padding: 6px var(--sp-3);
+  background: var(--exe-blue, #2b45ff); color: #fff; font-size: var(--fs-lg); white-space: nowrap;
+}
+.visuals-bar {
+  position: absolute; left: 50%; bottom: var(--sp-5); transform: translateX(-50%); max-width: calc(100vw - 24px);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); padding: var(--sp-2); background: #000; border: 1px solid #fff;
+  transition: opacity 0.25s;
+}
+.visuals.asleep .visuals-bar { opacity: 0; pointer-events: none; }
+
+/* ---- Ajustes → Estilo: two cards that show what each one looks like --------------- */
+.editions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); margin: var(--sp-3) 0 var(--sp-5); }
+.edition-card { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2); padding: var(--sp-3); text-align: left; white-space: normal; }
+.edition-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.edition-card strong { font-size: var(--fs-lg); }
+.edition-art { height: 72px; display: grid; place-items: center; overflow: hidden; }
+.edition-art.classic { background: #15171c; border: 1px solid #333847; border-radius: 6px; color: #ffb547; font: 700 20px "Archivo Variable", sans-serif; }
+.edition-art.exe { background: #ff2a1c; color: #000; }
+.edition-art.exe span { font: 700 25px/1 "Times New Roman", Times, serif; transform: scaleY(1.9); letter-spacing: -0.5px; }

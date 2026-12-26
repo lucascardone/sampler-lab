@@ -52,6 +52,13 @@ mueve su afinación: vibrato, subidas, caídas, wobble.
 - **~100 instrumentos y miles de sonidos libres** para bajar desde la app, todos con licencia
   y autor.
 
+### Sampler Lab.exe, la edición especial
+
+Elegila en **Ajustes → Estilo** y la app se vuelve una computadora rara, con **visuales que se
+generan con tu canción** mientras suena: seis escenas, listas para un proyector.
+
+<img src="docs/marca/edicion-exe/plano.jpg" alt="Escena Plano: máquinas viejas en líneas negras sobre rojo, una por cada sonido de la canción" width="860">
+
 ### Tocar juntos
 
 Abrí una sala y tus amigos entran con un código de 4 números. Todos escuchan la misma canción

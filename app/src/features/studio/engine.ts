@@ -284,6 +284,7 @@ export class StudioEngine {
   private lastHead: Playhead | null = null;
   private voices = new Set<AudioScheduledSourceNode>();
   private listeners = new Set<() => void>();
+  private tap: AnalyserNode | null = null;
 
   constructor() {
     const mk = (data: Float32Array) => {
@@ -311,6 +312,20 @@ export class StudioEngine {
   }
   status(sound: SoundRef): SoundStatus {
     return this.soundStatus.get(soundId(sound)) ?? { state: "loading" };
+  }
+  /** What comes out of the speakers, for the visuals (made on first look). */
+  outputTap(): AnalyserNode {
+    if (!this.tap) {
+      this.tap = this.ctx.createAnalyser();
+      this.tap.fftSize = 2048;
+      this.tap.smoothingTimeConstant = 0.55;
+      this.mixer.tapOutput(this.tap);
+    }
+    return this.tap;
+  }
+  /** The song as it is sounding (read only; the visuals draw from it). */
+  heardSong(): Song | null {
+    return this.song;
   }
   /** Live spectrum of a channel after its EQ, in a pattern (null = its audio clips). */
   analyser(channelId: string, scope: string | null): AnalyserNode | undefined {

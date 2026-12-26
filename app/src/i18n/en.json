@@ -909,11 +909,70 @@
   "ui": {
     "resetTo": "Set \"{{name}}\" back to {{value}}"
   },
+  "visuals": {
+    "button": "Visuals",
+    "buttonHint": "Open the visuals: the whole screen follows what's playing",
+    "title": "Visuals",
+    "controls": "Visuals controls",
+    "scene": "Scene",
+    "auto": "Change by themselves",
+    "autoHint": "Moves to the next scene every 8 bars",
+    "soft": "Gentle",
+    "softHint": "No flashes or sudden picture cuts",
+    "full": "Full screen",
+    "close": "Close",
+    "idle": "Press Play and the screen follows your song",
+    "dialogs": [
+      "Keep dancing?",
+      "The kick stopped responding",
+      "Needs more volume",
+      "A banger was found",
+      "This song is yours now"
+    ],
+    "scenes": {
+      "windows": {
+        "name": "Windows",
+        "desc": "Every sound opens a window"
+      },
+      "code": {
+        "name": "Code",
+        "desc": "Your song written as a program"
+      },
+      "signal": {
+        "name": "Signal",
+        "desc": "The sound as barcodes"
+      },
+      "blueprint": {
+        "name": "Blueprint",
+        "desc": "Old machines drawn over red"
+      },
+      "gaze": {
+        "name": "Gaze",
+        "desc": "A face spread over little screens"
+      },
+      "sky": {
+        "name": "Sky",
+        "desc": "Wallpaper clouds and huge letters"
+      }
+    }
+  },
   "settings": {
     "button": "Settings",
-    "buttonHint": "App settings on this computer (color, volume and language)",
+    "buttonHint": "App settings on this PC (style, colour, volume and language)",
     "title": "Settings",
     "close": "Close",
+    "style": "Style",
+    "styleLead": "How the whole app looks on this PC. Your songs don't change.",
+    "styles": {
+      "classic": {
+        "name": "Classic",
+        "desc": "The usual one, in the colour you pick."
+      },
+      "exe": {
+        "name": "Sampler Lab.exe",
+        "desc": "Special edition: the app as a strange computer, with visuals that follow your music in the Studio."
+      }
+    },
     "color": "App color",
     "colorLead": "The color of the main buttons, what's picked and the details. It's saved on this computer.",
     "colors": {

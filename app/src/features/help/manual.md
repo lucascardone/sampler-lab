@@ -330,7 +330,27 @@ Por internet todo tarda un poco más: Reproducir puede arrancar un instante desp
 
 En modo **Patrón** se exporta el patrón; en modo **Canción**, el tema entero. **Con cola** deja sonar el final; **Largo exacto** corta justo, ideal para loops.
 
-## Ajustes: color, volumen e idioma
+## Visuales
+
+La edición especial **Sampler Lab.exe** trae visuales: la pantalla entera sigue tu música. Se generan en el momento con tu canción (sus sonidos, pasos, notas y nombre), así que cada tema se ve distinto.
+
+1. En **Ajustes → Estilo** elegí **Sampler Lab.exe**.
+2. En el Estudio, arriba, aparece **Visuales** con un monitor chiquito que ya se mueve. Tocalo para agrandarlo.
+3. Dale a **Reproducir**. Mientras tanto podés seguir tocando con el teclado MIDI, y **Espacio** para o arranca.
+
+Abajo están los controles. Se esconden si no movés el mouse mientras suena; movelo y vuelven.
+
+- **Escena**: Ventanas, Código, Señal, Plano, Mirada o Cielo.
+- **Cambiar solas**: pasa a la escena siguiente cada 8 compases.
+- **Suave**: sin destellos ni cortes bruscos. **Prendelo si vos o alguien del público es sensible a las luces que parpadean.**
+- **Pantalla completa**: para un proyector o una tele.
+- **Cerrar** (o **Esc**): vuelve al Estudio sin cortar la música.
+
+Las visuales siguen lo que suena en el Estudio, no lo que escuchás en la pestaña Samples.
+
+## Ajustes: estilo, color, volumen e idioma
+
+**Estilo**: **Clásico** es el de siempre; **Sampler Lab.exe** es la edición especial, en negro, blanco, rojo y azul (mirá **Visuales**). Cambia al instante y no toca tus canciones. El color de la app se elige solo en el Clásico.
 
 El botón **Ajustes** (arriba) abre los ajustes de la app en esta compu. En **Color de la app** elegí el color de los botones principales y de lo elegido: Naranja, Amarillo, Verde, Turquesa, Celeste, Violeta, Rosa, Rojo u **Otro color…** (cualquiera). Se ve al instante y queda guardado. Si elegís un color muy oscuro, la app lo aclara un poco para que se lea bien. **Volver al naranja** deja el de siempre.
 

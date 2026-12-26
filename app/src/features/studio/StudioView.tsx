@@ -71,6 +71,8 @@ import { hushedChannels } from "../jam/hush";
 export interface StudioHandle {
   addSound: (sound: SoundRef, name: string) => void;
   openExport: () => void;
+  /** Play / stop, as the transport button does (visuals screen). */
+  togglePlay: () => void;
 }
 
 interface Props {
@@ -406,7 +408,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
     [update, analyze, applyAnalysis],
   );
 
-  useImperativeHandle(ref, () => ({ addSound, openExport: () => setExportOpen(true) }), [addSound]);
+  useImperativeHandle(ref, () => ({ addSound, openExport: () => setExportOpen(true), togglePlay }), [addSound, togglePlay]);
 
   /**
    * Put a sample on the timeline as an audio clip (at the start marker, on the first

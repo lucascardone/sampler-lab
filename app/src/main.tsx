@@ -8,11 +8,13 @@ import "@fontsource-variable/archivo/standard.css";
 import "./i18n";
 import App from "./App";
 import "./App.css";
+import "./edition-exe.css";
 import { MobileApp } from "./features/mobile/MobileApp";
-import { applyAccent, loadAccent } from "./lib/theme";
+import { applyEdition, loadEdition } from "./lib/edition";
 
-// The app colour the user picked (Ajustes), before the first paint.
-applyAccent(loadAccent());
+// The style and colour the user picked (Ajustes), before the first paint. The phone page
+// always wears the classic one.
+applyEdition(isRemote ? "classic" : loadEdition());
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>{isRemote ? <MobileApp /> : <App />}</React.StrictMode>,

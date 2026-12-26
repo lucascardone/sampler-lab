@@ -19,6 +19,12 @@ import { useJam } from "./features/jam/useJam";
 import { HelpDialog } from "./features/help/HelpDialog";
 import { SettingsDialog } from "./features/settings/SettingsDialog";
 import type { RemoteInfo } from "./lib/api";
+import { useEdition } from "./lib/edition";
+import { VisualsCanvas } from "./features/visuals/VisualsCanvas";
+import { VisualsStage } from "./features/visuals/VisualsStage";
+import { nextOf } from "./features/visuals/analysis";
+import { SCENES } from "./features/visuals/scenes";
+import { useVisualsPrefs } from "./features/visuals/useVisuals";
 import { formatShort } from "./lib/format";
 import { Icon } from "./ui/Icon";
 import { isTextEntry } from "./ui/keys";
@@ -45,6 +51,10 @@ export default function App() {
   const jam = useJam();
   const [helpOpen, setHelpOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const edition = useEdition();
+  const [visualsOpen, setVisualsOpen] = useState(false);
+  const [visuals, changeVisuals] = useVisualsPrefs();
+  const closeVisuals = useCallback(() => setVisualsOpen(false), []);
   const [remote, setRemote] = useState<RemoteInfo | null>(null);
 
   const showError = useCallback((e: unknown) => setToast({ kind: "error", text: String(e) }), []);
@@ -296,7 +306,10 @@ export default function App() {
   return (
     <div className={`app ${dragOver ? "drag-over" : ""}`}>
       <header className="topbar">
-        <h1>{t("app.title")}</h1>
+        <h1>
+          {t("app.title")}
+          {edition === "exe" && <i>.exe</i>}
+        </h1>
         <nav className="tabs">
           <button className={tab === "samples" ? "on" : ""} onClick={() => setTab("samples")}>
             {t("tabs.samples")}
@@ -325,6 +338,25 @@ export default function App() {
         <button className={`phone-btn ${remote ? "on" : ""}`} onClick={() => setPhoneOpen(true)} title={t("phone.buttonHint")}>
           <Icon name="phone" /> {remote ? t("phone.buttonOn") : t("phone.button")}
         </button>
+        {edition === "exe" && tab === "studio" && (
+          <button className="visuals-btn" onClick={() => setVisualsOpen(true)} title={t("visuals.buttonHint")}>
+            {visualsOpen ? (
+              <span className="visuals-mini" />
+            ) : (
+              <VisualsCanvas
+                className="visuals-mini"
+                lines={120}
+                fps={20}
+                scene={visuals.scene}
+                soft={visuals.soft}
+                title={t("app.title")}
+                dialogs={t("visuals.dialogs", { returnObjects: true }) as string[]}
+                onEightBars={visuals.auto ? () => changeVisuals({ scene: nextOf(SCENES, visuals.scene) }) : undefined}
+              />
+            )}
+            {t("visuals.button")}
+          </button>
+        )}
         {tab === "studio" && (
           <button className="export-btn" onClick={() => studioRef.current?.openExport()}>
             <Icon name="download" /> {t("studio.exportButton")}
@@ -425,6 +457,9 @@ export default function App() {
       )}
 
 
+      {visualsOpen && edition === "exe" && (
+        <VisualsStage prefs={visuals} onPrefs={changeVisuals} onTogglePlay={() => studioRef.current?.togglePlay()} onClose={closeVisuals} />
+      )}
       {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} onError={showError} />}
       {jamOpen && <JamDialog onClose={() => setJamOpen(false)} onError={showError} />}

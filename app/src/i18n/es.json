@@ -879,11 +879,70 @@
   "ui": {
     "resetTo": "Volver «{{name}}» a {{value}}"
   },
+  "visuals": {
+    "button": "Visuales",
+    "buttonHint": "Abrir las visuales: la pantalla entera sigue lo que suena",
+    "title": "Visuales",
+    "controls": "Controles de las visuales",
+    "scene": "Escena",
+    "auto": "Cambiar solas",
+    "autoHint": "Pasa a la escena siguiente cada 8 compases",
+    "soft": "Suave",
+    "softHint": "Sin destellos ni cortes bruscos de imagen",
+    "full": "Pantalla completa",
+    "close": "Cerrar",
+    "idle": "Dale a Reproducir y la pantalla sigue tu canción",
+    "dialogs": [
+      "¿Seguir bailando?",
+      "El bombo dejó de responder",
+      "Falta más volumen",
+      "Se encontró un temazo",
+      "Esta canción ya es tuya"
+    ],
+    "scenes": {
+      "windows": {
+        "name": "Ventanas",
+        "desc": "Cada sonido abre una ventana"
+      },
+      "code": {
+        "name": "Código",
+        "desc": "Tu canción escrita como un programa"
+      },
+      "signal": {
+        "name": "Señal",
+        "desc": "El sonido como códigos de barras"
+      },
+      "blueprint": {
+        "name": "Plano",
+        "desc": "Máquinas viejas dibujadas sobre rojo"
+      },
+      "gaze": {
+        "name": "Mirada",
+        "desc": "Una cara repartida en pantallitas"
+      },
+      "sky": {
+        "name": "Cielo",
+        "desc": "Nubes de fondo de pantalla y letras enormes"
+      }
+    }
+  },
   "settings": {
     "button": "Ajustes",
-    "buttonHint": "Ajustes de la app en esta compu (color, volumen e idioma)",
+    "buttonHint": "Ajustes de la app en esta compu (estilo, color, volumen e idioma)",
     "title": "Ajustes",
     "close": "Cerrar",
+    "style": "Estilo",
+    "styleLead": "Cómo se ve toda la app en esta compu. Tus canciones no cambian.",
+    "styles": {
+      "classic": {
+        "name": "Clásico",
+        "desc": "El de siempre, con el color que elijas."
+      },
+      "exe": {
+        "name": "Sampler Lab.exe",
+        "desc": "Edición especial: la app como una computadora rara, con visuales que siguen tu música en el Estudio."
+      }
+    },
     "color": "Color de la app",
     "colorLead": "El color de los botones principales, lo elegido y los detalles. Queda guardado en esta compu.",
     "colors": {

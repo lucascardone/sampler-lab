@@ -209,6 +209,11 @@ export class Mixer {
     this.ppOut.connect(this.master);
   }
 
+  /** Listen to the finished mix, after the limiter (visuals; live only). */
+  tapOutput(node: AnalyserNode) {
+    this.limiter.connect(node);
+  }
+
   private set(p: Param, v: number, smooth: boolean) {
     if (smooth) p.setTargetAtTime(v, this.ctx.currentTime, 0.015);
     else p.value = v;

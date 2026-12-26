@@ -149,7 +149,7 @@ input[type="range"] { padding: 0; }
 .topbar h1 { font-size: var(--fs-lg); margin: 0 var(--sp-2) 0 0; letter-spacing: 0.3px; color: var(--accent); }
 .tabs { display: flex; gap: 2px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 2px; }
 .tabs button { border: none; background: none; padding: 5px var(--sp-3); border-radius: var(--r-md); }
-.tabs button:hover:not(:disabled) { background: var(--surface-3); }
+.tabs button:hover:not(:disabled, .on) { background: var(--surface-3); }
 .tabs button.on { background: var(--accent); color: var(--accent-text); font-weight: 600; }
 
 .toast {

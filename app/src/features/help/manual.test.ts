@@ -44,6 +44,13 @@ describe("manual", () => {
     for (const word of ["Ecualizador", "Graves", "Medios", "Agudos", "Dejar plano", "Escuchar"]) expect(sec("Efectos y mezcla")).toContain(word);
   });
 
+  it("explains the visuals with the words the UI shows", () => {
+    const sec = parseManual(md)[0].sections.find((s) => s.title === "Visuales");
+    expect(sec).toBeDefined();
+    for (const word of ["Sampler Lab.exe", "Escena", "Cambiar solas", "Suave", "Pantalla completa", "Cerrar", "Ventanas", "Código", "Señal", "Plano", "Mirada", "Cielo"])
+      expect(sec!.body).toContain(word);
+  });
+
   it("explains playing from different homes with the words the UI shows", () => {
     const home = parseManual(md)[0].sections.find((s) => s.title === "Tocar desde distintas casas");
     expect(home).toBeDefined();
