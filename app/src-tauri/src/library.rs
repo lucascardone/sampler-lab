@@ -184,7 +184,7 @@ pub async fn library_delete_sample(
 
 /// Same file? (Windows paths ignore case.)
 pub fn same_path(a: &Path, b: &Path) -> bool {
-    a == b || (cfg!(windows) && a.to_string_lossy().eq_ignore_ascii_case(&b.to_string_lossy()))
+    a == b || (cfg!(any(windows, target_os = "macos")) && a.to_string_lossy().eq_ignore_ascii_case(&b.to_string_lossy()))
 }
 
 /// How many samples, across every saved session, were cut from `file`.

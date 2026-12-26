@@ -1,8 +1,9 @@
 //! Record what the computer is playing (system audio) straight to a WAV file.
 //!
-//! - **Windows**: WASAPI loopback (cpal opens the default *output* device as an input).
+//! - **Windows**: WASAPI loopback on the default *output* device.
 //! - **Linux**: works if the PulseAudio/PipeWire "monitor" is the default input (TODO: pick it
-//!   explicitly). **macOS**: needs a loopback driver such as BlackHole for now (Fase 3b).
+//!   explicitly).
+//! - **macOS** (14.6+): a Core Audio tap on the default output device, no extra driver.
 //!
 //! Audio is written to disk while recording (not kept in RAM), so long recordings are fine.
 //! WASAPI only delivers audio while something is playing: if you pause the song, the
@@ -119,7 +120,9 @@ impl Recording {
             .spawn(move || run(thread_path, stop_rx, ready_tx, on_tick))
             .map_err(|e| e.to_string())?;
 
-        match ready_rx.recv_timeout(Duration::from_secs(5)) {
+        // macOS may be waiting for the user to answer the permission prompt.
+        let patience = if cfg!(target_os = "macos") { 60 } else { 5 };
+        match ready_rx.recv_timeout(Duration::from_secs(patience)) {
             Ok(Ok(())) => Ok(Self { path, started: Instant::now(), stop_tx, handle: Some(handle) }),
             Ok(Err(e)) => {
                 let _ = handle.join();
@@ -156,32 +159,13 @@ fn run(
     ready_tx: mpsc::Sender<Result<(), String>>,
     on_tick: impl Fn(Tick),
 ) -> Result<Finished, String> {
-    let setup = || -> Result<(cpal::Stream, Receiver<Vec<f32>>, RecordingWriter), String> {
-        let host = cpal::default_host();
-        let device = capture_device(&host)?;
-        let config = device
-            .default_output_config()
-            .or_else(|_| device.default_input_config())
-            .map_err(|e| tr!("No se pudo leer el formato de audio: {e}", "Couldn't read the audio format: {e}"))?;
-        let channels = config.channels();
-        let writer = RecordingWriter::create(&path, channels, config.sample_rate().0)?;
-
-        // Generous queue (~10 s at typical block sizes): the disk thread never blocks the
-        // audio callback; if the disk stalls longer than that, blocks are dropped.
-        let (tx, rx) = mpsc::sync_channel::<Vec<f32>>(1024);
-        let stream_config: cpal::StreamConfig = config.clone().into();
-        let stream = match config.sample_format() {
-            SampleFormat::F32 => build::<f32>(&device, &stream_config, tx),
-            SampleFormat::I16 => build::<i16>(&device, &stream_config, tx),
-            SampleFormat::I32 => build::<i32>(&device, &stream_config, tx),
-            SampleFormat::U16 => build::<u16>(&device, &stream_config, tx),
-            other => return Err(tr!("Formato de audio no soportado: {other}", "Unsupported audio format: {other}")),
-        }?;
-        stream.play().map_err(|e| tr!("No se pudo empezar a grabar: {e}", "Couldn't start recording: {e}"))?;
-        Ok((stream, rx, writer))
+    let setup = || -> Result<(Capture, RecordingWriter), String> {
+        let capture = open_capture()?;
+        let writer = RecordingWriter::create(&path, capture.channels, capture.sample_rate)?;
+        Ok((capture, writer))
     };
 
-    let (stream, rx, mut writer) = match setup() {
+    let (Capture { stream, rx, .. }, mut writer) = match setup() {
         Ok(v) => {
             let _ = ready_tx.send(Ok(()));
             v
@@ -222,36 +206,66 @@ fn run(
     result.map(|_| finished)
 }
 
-/// The device whose sound we capture.
-fn capture_device(host: &cpal::Host) -> Result<cpal::Device, String> {
-    #[cfg(windows)]
-    {
-        // Loopback: an output device used as input records what it plays.
-        host.default_output_device().ok_or_else(|| tr!("No hay un dispositivo de salida de audio", "There's no audio output device").to_string())
-    }
-    #[cfg(not(windows))]
-    {
-        // Linux: select the "Monitor of ..." source as default input. macOS: BlackHole.
-        host.default_input_device().ok_or_else(|| tr!("No hay un dispositivo de entrada de audio", "There's no audio input device").to_string())
-    }
+/// An open system-audio stream: dropping `stream` stops it.
+struct Capture {
+    stream: cpal::Stream,
+    rx: Receiver<Vec<f32>>,
+    channels: u16,
+    sample_rate: u32,
 }
 
-fn build<T>(device: &cpal::Device, config: &cpal::StreamConfig, tx: SyncSender<Vec<f32>>) -> Result<cpal::Stream, String>
+/// Start capturing what the computer plays. On macOS, the first time, the system asks for the
+/// "System Audio Recording" permission (texts in Info.plist); without it the tap is silent.
+fn open_capture() -> Result<Capture, String> {
+    let host = cpal::default_host();
+    #[cfg(any(windows, target_os = "macos"))]
+    let (device, config) = {
+        let device = host
+            .default_output_device()
+            .ok_or_else(|| tr!("No hay un dispositivo de salida de audio", "There's no audio output device").to_string())?;
+        let config = device.default_loopback_config();
+        (device, config)
+    };
+    // Linux: select the "Monitor of ..." source as default input.
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let (device, config) = {
+        let device = host
+            .default_input_device()
+            .ok_or_else(|| tr!("No hay un dispositivo de entrada de audio", "There's no audio input device").to_string())?;
+        let config = device.default_input_config();
+        (device, config)
+    };
+    let config = config.map_err(|e| tr!("No se pudo leer el formato de audio: {e}", "Couldn't read the audio format: {e}"))?;
+
+    // Generous queue (~10 s at typical block sizes): the disk thread never blocks the
+    // audio callback; if the disk stalls longer than that, blocks are dropped.
+    let (tx, rx) = mpsc::sync_channel::<Vec<f32>>(1024);
+    let stream = match config.sample_format() {
+        SampleFormat::F32 => build::<f32>(&device, config.config(), tx),
+        SampleFormat::I16 => build::<i16>(&device, config.config(), tx),
+        SampleFormat::I32 => build::<i32>(&device, config.config(), tx),
+        SampleFormat::U16 => build::<u16>(&device, config.config(), tx),
+        other => return Err(tr!("Formato de audio no soportado: {other}", "Unsupported audio format: {other}")),
+    }?;
+    stream.start().map_err(|e| tr!("No se pudo empezar a grabar: {e}", "Couldn't start recording: {e}"))?;
+    Ok(Capture { stream, rx, channels: config.channels(), sample_rate: config.sample_rate() })
+}
+
+fn build<T>(device: &cpal::Device, config: cpal::StreamConfig, tx: SyncSender<Vec<f32>>) -> Result<cpal::Stream, String>
 where
     T: SizedSample,
     f32: cpal::FromSample<T>,
 {
-    device
-        .build_input_stream(
-            config,
-            move |data: &[T], _| {
-                let block: Vec<f32> = data.iter().map(|s| s.to_sample::<f32>()).collect();
-                let _ = tx.try_send(block); // never block the audio thread
-            },
-            |e| eprintln!("recorder stream error: {e}"),
-            None,
-        )
-        .map_err(|e| tr!("No se pudo abrir la captura de audio: {e}", "Couldn't open audio capture: {e}"))
+    let on_data = move |data: &[T], _: &_| {
+        let block: Vec<f32> = data.iter().map(|s| s.to_sample::<f32>()).collect();
+        let _ = tx.try_send(block); // never block the audio thread
+    };
+    let on_error = |e| eprintln!("recorder stream error: {e}");
+    #[cfg(any(windows, target_os = "macos"))]
+    let stream = device.build_loopback_stream(config, on_data, on_error, None);
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let stream = device.build_input_stream(config, on_data, on_error, None);
+    stream.map_err(|e| tr!("No se pudo abrir la captura de audio: {e}", "Couldn't open audio capture: {e}"))
 }
 
 #[cfg(test)]

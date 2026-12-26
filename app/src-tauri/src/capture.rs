@@ -377,7 +377,7 @@ pub fn rename_wav(file: &Path, name: &str) -> Result<PathBuf, String> {
     if new == file {
         return Ok(new);
     }
-    // Same name in another case is the same file on Windows: allowed (just a case change).
+    // Same name in another case is the same file on Windows and macOS: allowed (just a case change).
     if new.exists() && !crate::library::same_path(&new, file) {
         return Err(tr!("Ya hay una grabación que se llama \"{name}\"", "There's already a recording called \"{name}\""));
     }

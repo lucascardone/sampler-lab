@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../ui/Icon";
 import { listen } from "@tauri-apps/api/event";
 import { api, type EngineHardware, type EngineVariant, type SampleInfo, type Session, type StemFile } from "../../lib/api";
+import { isMac } from "../../lib/platform";
 import { engineClient, type EngineClient, type Health, type Job, type Quality, type Stem } from "../../lib/engine";
 import { formatEta } from "../../lib/format";
 import { StemMixer } from "./StemMixer";
@@ -180,7 +181,8 @@ export function SeparatePanel({ sample, onSession, onError, onClose }: Props) {
           </span>
         )}
         <div className="spacer" />
-        {phase.kind === "ready" && (
+        {/* On a Mac there is only one version. */}
+        {phase.kind === "ready" && !isMac && (
           <button className="link small" onClick={choose} title={t("separation.changeVersionHint")}>
             {t("separation.changeVersion")}
           </button>
@@ -212,7 +214,7 @@ export function SeparatePanel({ sample, onSession, onError, onClose }: Props) {
             </>
           ) : (
             <>
-              <p>{t("separation.noGpuIntro")}</p>
+              <p>{t(isMac ? "separation.macIntro" : "separation.noGpuIntro")}</p>
               <div className="setup-actions">
                 <button className="primary" onClick={() => install("cpu")}>
                   {t("separation.setupCpu")}

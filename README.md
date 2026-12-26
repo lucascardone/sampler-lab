@@ -4,11 +4,12 @@
 
 <p align="center">
   <b>Grabá, cortá y hacé música. Sin saber de producción.</b><br>
-  Una app gratis y libre para Windows, en castellano y en inglés.
+  Una app gratis y libre para Windows y Mac, en castellano y en inglés.
 </p>
 
 <p align="center">
   <a href="https://github.com/lucascardone/sampler-lab/releases/latest"><img alt="Descargar para Windows" src="https://img.shields.io/badge/Descargar-Windows-ffb74d?style=for-the-badge&logo=windows&logoColor=12141a&labelColor=ffb74d&color=262a35"></a>
+  <a href="#en-mac"><img alt="Descargar para Mac" src="https://img.shields.io/badge/Descargar-Mac-ffb74d?style=for-the-badge&logo=apple&logoColor=12141a&labelColor=ffb74d&color=262a35"></a>
   <a href="https://ko-fi.com/samplerlab"><img alt="Apoyar en Ko-fi" src="https://img.shields.io/badge/Apoyar-Ko--fi-ff5e5b?style=for-the-badge&logo=kofi&logoColor=white"></a>
   <a href="LICENSE"><img alt="Licencia GPL-3.0" src="https://img.shields.io/badge/licencia-GPL--3.0-262a35?style=for-the-badge"></a>
 </p>
@@ -89,6 +90,8 @@ sonido y arranca el show. Su botón propio: **Accidente**.<br>
 
 ## Descargar e instalar
 
+### En Windows
+
 1. Bajá `Sampler Lab_x.y.z_x64-setup.exe` de la
    [última versión](https://github.com/lucascardone/sampler-lab/releases/latest) (o desde
    [itch.io](https://lucascardone.itch.io/sampler-lab)).
@@ -96,7 +99,20 @@ sonido y arranca el show. Su botón propio: **Accidente**.<br>
 3. Windows puede mostrar **"Windows protegió tu PC"** porque la app todavía no tiene firma
    digital (cuesta plata cada año). Tocá **Más información → Ejecutar de todas formas**.
 
-**Requisitos:** Windows 10 u 11 de 64 bits. Para separar instrumentos, la primera vez la app
+### En Mac
+
+1. Bajá `Sampler.Lab_x.y.z_universal.dmg` de la
+   [última versión](https://github.com/lucascardone/sampler-lab/releases/latest). Sirve para las
+   Mac con chip Apple y para las Intel.
+2. Abrilo y arrastrá **Sampler Lab** a **Aplicaciones**.
+3. La primera vez macOS no la deja abrir, porque la app no tiene firma de Apple (también se paga
+   por año). Tocá **Listo**, andá a **Ajustes del Sistema → Privacidad y seguridad**, bajá
+   hasta el final y tocá **Abrir de todos modos**.
+4. La primera vez que grabes, macOS te pide permiso para grabar el sonido: tocá **Permitir**.
+
+### Qué necesitás
+
+**Requisitos:** Windows 10 u 11 de 64 bits, o macOS 14.6 o más nuevo. Para separar instrumentos, la primera vez la app
 baja el separador: ~250 MB para procesador o ~3 GB si tenés una placa NVIDIA (mucho más
 rápido). El resto funciona sin internet.
 
@@ -134,6 +150,7 @@ cd app
 npm install
 npm run tauri dev                 # la app en modo desarrollo
 npx tauri build --bundles nsis    # el instalador de Windows
+npx tauri build --target universal-apple-darwin --bundles app,dmg   # el de Mac (en una Mac)
 ```
 
 Tests: `npm test` y `npx tsc --noEmit` en `app/`, `cargo test` en `app/src-tauri/` y
@@ -142,7 +159,8 @@ usás. Formatos de archivo: [canción](docs/SONG_SCHEMA.md) y
 [paquetes de sonidos](docs/PACK_SCHEMA.md).
 
 Los issues y pull requests son bienvenidos. La app está en castellano y en inglés (se elige en
-**Ajustes → Idioma**) y por ahora solo se probó en Windows.
+**Ajustes → Idioma**). El instalador de Mac lo arma GitHub
+([.github/workflows/mac.yml](.github/workflows/mac.yml)).
 
 ## Licencia
 

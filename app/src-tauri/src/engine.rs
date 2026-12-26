@@ -12,7 +12,7 @@
 //!
 //! Where things live:
 //! - **Installed app**: the engine sources and `uv.exe` travel as bundle resources
-//!   (`resources/engine`, `resources/bin/uv.exe`, staged by `scripts/prepare-resources.mjs`).
+//!   (`resources/engine`, `resources/bin/uv.exe` or `uv`, staged by `scripts/prepare-resources.mjs`).
 //!   The sources are copied to `<local data>/engine` (the install dir may be read-only)
 //!   and the Python environment, uv's cache and a uv-managed Python live next to them.
 //! - **Development** (debug build, or `SAMPLER_ENGINE_DIR`): the repo's `engine/` folder
@@ -20,7 +20,7 @@
 //!
 //! PyTorch comes in three builds (`cpu`, `cu126`, `cu130`: dependency groups in
 //! `engine/pyproject.toml`). The app recommends one from `nvidia-smi`; the user can pick
-//! another.
+//! another. On macOS the three are the same PyTorch (Apple chips use the GPU through MPS).
 
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader};
@@ -153,6 +153,21 @@ impl Layout {
                 .env("UV_NO_CONFIG", "1");
         }
         c
+    }
+
+    /// Command that runs the engine's Python.
+    fn python(&self) -> Command {
+        // On Unix, `uv run` stays as a parent process and killing it would leave Python
+        // running: call the venv's Python directly. On Windows uv ties both together.
+        if cfg!(unix) {
+            let mut c = quiet(self.venv().join("bin/python"));
+            c.current_dir(&self.project);
+            c
+        } else {
+            let mut c = self.uv();
+            c.args(["run", "--no-sync", "python"]);
+            c
+        }
     }
 
     fn uv_available(&self) -> bool {
@@ -422,8 +437,8 @@ pub async fn engine_start(app: AppHandle, state: State<'_, EngineState>) -> Resu
     let log = std::fs::File::create(log_path.join("engine.log")).map_err(|e| e.to_string())?;
 
     let mut child = l
-        .uv()
-        .args(["run", "--no-sync", "python", "-m", "sampler_engine"])
+        .python()
+        .args(["-m", "sampler_engine"])
         .args(["--port", "0", "--token", &token])
         .args(["--parent-pid", &std::process::id().to_string()])
         .arg("--models-dir")

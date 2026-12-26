@@ -4,6 +4,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { listen } from "@tauri-apps/api/event";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import { api, AUDIO_EXTENSIONS, type RecordingFile, type Session, type TimeRange } from "./lib/api";
+import { isMac } from "./lib/platform";
 import { useExportLabel, useExportSettings } from "./features/export/ExportOptions";
 import { SampleEditor } from "./features/editor/SampleEditor";
 import { SourceView, type ViewHandle } from "./features/editor/SourceView";
@@ -80,7 +81,7 @@ export default function App() {
   const recorder = useRecorder(
     (r) =>
       r.silent
-        ? setToast({ kind: "error", text: t("recording.silent") })
+        ? setToast({ kind: "error", text: t(isMac ? "recording.silentMac" : "recording.silent") })
         : setToast({ kind: "info", text: t("recording.saved", { length: formatShort(r.seconds) }) }),
     showError,
   );
@@ -364,7 +365,7 @@ export default function App() {
           </div>
           <section className="empty-recordings">
             <h3>{t("recording.title")}</h3>
-            <p className="muted small">{t("recording.trayHint")}</p>
+            <p className="muted small">{t(isMac ? "recording.trayHintMac" : "recording.trayHint")}</p>
             {recordingsList(8)}
           </section>
           <p className="legal muted small">{t("app.legal")}</p>

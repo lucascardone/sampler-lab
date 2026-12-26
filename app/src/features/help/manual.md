@@ -338,6 +338,18 @@ Para subir o bajar **solo Sampler Lab** (sin tocar el volumen de toda la compu),
 
 **Idioma**: **Español** o **English**. Cambia toda la app de una, también este manual, los mensajes de error y el menú del ícono de la bandeja. La primera vez, la app elige el idioma de tu Windows. Las grabaciones nuevas se llaman según el idioma elegido ("Grabación …" o "Recording …"). El celu usa el idioma de su navegador.
 
+## En una Mac
+
+La app es la misma. Cambian estas cosas:
+
+- **El ícono para grabar** está en la barra de menús, arriba, cerca del reloj: un clic graba, otro clic para. Al cerrar la ventana la app sigue ahí; para volver, tocá su ícono en el Dock. Para salir de verdad: **Cmd+Q**.
+- **La primera vez que grabás**, macOS pide permiso para grabar el sonido: tocá **Permitir**. Si dijiste que no, se cambia en **Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y audio del sistema**.
+- **Los atajos** van con **Cmd** en lugar de Ctrl (Cmd+Z deshace, Cmd+C copia).
+- **Separar instrumentos** tiene una sola versión. Con chip Apple (M1 o más nuevo) va rápido; en una Mac con Intel tarda más.
+- **El volumen de la app** se cambia con el volumen general de la Mac: macOS no tiene uno por programa.
+
+Hace falta macOS 14.6 o más nuevo.
+
 ## Atajos de teclado
 
 - **Espacio**: reproducir / parar.
