@@ -1,132 +1,110 @@
 <p align="center">
-  <img src="docs/img/portada-1280x640.png" alt="Sampler Lab: el estudio con el piano roll y el modo celular" width="860">
+  <img src="docs/marca/edicion-exe/readme/portada.png" alt="SAMPLER LAB.exe, en letras negras estiradas sobre un cielo pixelado. Adelante, la app abierta sobre un pasto y un cartel: Edición especial inspirada en Ninajirachi, hecha por un fan, no es oficial" width="100%">
 </p>
 
 <p align="center">
-  <b>Grabá, cortá y hacé música. Sin saber de producción.</b><br>
-  Una app gratis y libre para Windows, en castellano y en inglés.
+  <a href="https://github.com/lucascardone/sampler-lab/releases/tag/se-ninajirachi-v0.4.1"><img src="docs/marca/edicion-exe/readme/boton-bajar.png" alt="Bajar Sampler Lab.exe para Windows. Gratis y libre, 16 MB" width="560"></a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/lucascardone/sampler-lab/releases/latest"><img alt="Descargar para Windows" src="https://img.shields.io/badge/Descargar-Windows-ffb74d?style=for-the-badge&logo=windows&logoColor=12141a&labelColor=ffb74d&color=262a35"></a>
-  <a href="https://ko-fi.com/samplerlab"><img alt="Apoyar en Ko-fi" src="https://img.shields.io/badge/Apoyar-Ko--fi-ff5e5b?style=for-the-badge&logo=kofi&logoColor=white"></a>
-  <a href="LICENSE"><img alt="Licencia GPL-3.0" src="https://img.shields.io/badge/licencia-GPL--3.0-262a35?style=for-the-badge"></a>
-</p>
+```text
+C:\> sampler_lab.exe
+     encontré un programa en una compu vieja.
+     hace música. creo que también está viva.
+```
 
----
+**Sampler Lab.exe** es una edición especial de [Sampler Lab](https://github.com/lucascardone/sampler-lab),
+una app gratis para hacer música sin saber de producción. Está inspirada en el universo visual de
+**Ninajirachi**: computadoras queridas, cielos de fondo de pantalla y demasiadas ventanas abiertas.
 
-Sampler Lab es para la persona que escucha algo y piensa *"con ese pedacito armaría un
-tema"*, pero nunca abrió un programa de música porque parecen tableros de avión.
+> **No es oficial.** La hizo un fan. Ninajirachi no participó ni la aprobó.
 
-1. **Conseguí el audio:** arrastrá un archivo o grabá lo que está sonando en tu compu.
-2. **Cortá samples:** marcá la parte que te gusta, sumale efectos, separá la voz de la batería.
-3. **Armá el tema:** una grilla de pasos, un piano roll que te sugiere acordes y una línea de tiempo.
-4. **Sumá gente:** tocá desde el celu o con amigos, cada uno en su PC, aunque estén en otra casa.
+## <img src="docs/marca/edicion-exe/readme/t-que-es.png" alt="Mi compu tiene mar" width="100%">
 
-## Lo que podés hacer
+La app vive adentro de un lugar, y el lugar escucha. Cada bombo trae una ola, cada golpe hace crecer una
+flor, cada sonido viaja por su cable. Las ventanas toman el color de donde estás.
 
-### Hacer un beat en un minuto
+<img src="docs/marca/edicion-exe/readme/app.webp" alt="El Estudio tocando una canción en cuatro lugares: Cielo, Mar, Pasto y Cables" width="100%">
 
-Batería y sintetizador incluidos. Clic en los cuadraditos y ya suena. Cada sonido tiene su
-volumen, paneo y efectos (un ecualizador que se ve, eco, reverb, compresor) con presets para
-no pelearte con perillas.
+## <img src="docs/marca/edicion-exe/readme/t-sonido.png" alt="Dame un sonido" width="100%">
 
-<img src="docs/img/estudio.png" alt="El estudio: grilla de pasos con batería, biblioteca a la izquierda y canción abajo" width="860">
+| | |
+|---|---|
+| **1. Dale uno** | Cualquiera: grabá lo que suena en la compu o elegí un archivo. |
+| **2. Mirá** | Lo recorta, lo afina si puede, le pone un ritmo abajo y arranca el show. |
+| **3. Seguí vos** | Queda en el piano roll. La melodía es tuya. |
+| **`Accidente`** | Un botón que solo existe acá. Tu sonido sale al revés, se traba, se queda sin pilas o se rompe en pedacitos. El original no se toca. |
 
-### Acordes sin saber teoría
+<img src="docs/marca/edicion-exe/un-sonido.jpg" alt="La primera pantalla: una ventana que dice Dame un sonido" width="100%">
 
-Elegís la tonalidad y el piano roll resalta las notas que combinan. Con un clic ponés un
-acorde entero, o pedís una progresión ("Am F C G") y se llena sola. Arpegios, deslizamientos
-y transformaciones con un botón. Con la herramienta **Curva** le dibujás a cada nota cómo se
-mueve su afinación: vibrato, subidas, caídas, wobble.
+## <img src="docs/marca/edicion-exe/readme/t-visuales.png" alt="Sigue tu canción" width="100%">
 
-<img src="docs/img/piano-roll.png" alt="Piano roll con una progresión de acordes Am7, Fmaj7, C" width="860">
+Las visuales se dibujan en el momento con **tu** tema: sus sonidos, sus pasos, sus notas, su nombre. Leen la
+canción por adelantado, así que saben dónde cae el drop y se aguantan hasta ahí.
 
-### Tus samples, de cualquier lado
+<img src="docs/marca/edicion-exe/readme/visuales.webp" alt="Las visuales a pantalla completa, con los nombres de los sonidos en letras enormes sobre el cielo, el mar, el pasto y los cables" width="100%">
 
-- **Grabá lo que suena en la PC** con un clic en el ícono de la bandeja. Clic otra vez y se guarda.
-- **Separá instrumentos** con IA (voz, batería, bajo, guitarra, piano), todo en tu compu, sin
-  subir nada a internet.
-- **Detecta tempo, tonalidad y nota**, y ajusta el sample al tempo de tu tema sin cambiarle el tono.
-- **Efectos no destructivos:** el original nunca se toca, así que todo se puede deshacer.
-- **~100 instrumentos y miles de sonidos libres** para bajar desde la app, todos con licencia
-  y autor.
+```text
+escenas/
+├── cielo      palabras que no entran en la pantalla
+├── mar        una ola por bombo
+├── pasto      una flor por golpe
+├── cables     de noche
+├── ventanas   demasiadas
+├── código     tu canción, como programa
+└── copiando   99 %... 99 %... 99 %...
+```
 
-### Sampler Lab.exe, la edición especial
+Se ven detrás de la app mientras trabajás, o enteras en un proyector. **Suave** apaga destellos y cortes.
 
-Elegila en **Ajustes → Estilo** y la app se vuelve una computadora rara, con **visuales que se
-generan con tu canción** mientras suena. Conocen el tema de antemano: se juntan antes del drop y
-explotan justo ahí. Se ven detrás de la app mientras trabajás, o enteras en un proyector.
+## <img src="docs/marca/edicion-exe/readme/t-bajar.png" alt="Bajala" width="100%">
 
-Para arrancar, **dale un sonido**, cualquiera: lo afina, le pone un ritmo abajo y arranca el show.
-La melodía es tuya.
-
-<img src="docs/marca/edicion-exe/estudio.jpg" alt="El Estudio como ventanas sobre un pasto con flores y cielo, que se mueve con la música" width="860">
-
-### Tocar juntos
-
-Abrí una sala y tus amigos entran con un código de 4 números. Todos escuchan la misma canción
-y cualquiera la cambia mientras suena. Funciona en el mismo Wi-Fi y también desde otra casa
-con una invitación por chat: sin cuentas y sin instalar nada más.
-
-<img src="docs/img/tocar-juntos.png" alt="Diálogo Tocar juntos: abrir una sala o unirse a una" width="860">
-
-### El celu como controlador
-
-Escaneás un QR y el celu se vuelve pads y grilla de pasos, conectado a la misma canción de la PC.
-
-<p>
-  <img src="docs/img/celu-pads.png" alt="Modo celular: pads" width="240">
-  &nbsp;
-  <img src="docs/img/celu-pasos.png" alt="Modo celular: grilla de pasos" width="240">
-</p>
-
-### Y además
-
-Teclado o controlador MIDI (se conecta solo, con perillas asignables también para los efectos) · varias canciones guardadas y archivos .json · exportar a WAV, por
-pistas (stems) o MIDI · deshacer en todo · se guarda solo · manual completo adentro de la app.
-
-## Descargar e instalar
-
-1. Bajá `Sampler Lab_x.y.z_x64-setup.exe` de la
-   [última versión](https://github.com/lucascardone/sampler-lab/releases/latest) (o desde
-   [itch.io](https://lucascardone.itch.io/sampler-lab)).
+1. Bajá el instalador del [release de esta edición](https://github.com/lucascardone/sampler-lab/releases/tag/se-ninajirachi-v0.4.1).
 2. Abrilo. No pide permisos de administrador.
-3. Windows puede mostrar **"Windows protegió tu PC"** porque la app todavía no tiene firma
-   digital (cuesta plata cada año). Tocá **Más información → Ejecutar de todas formas**.
+3. Si Windows dice **"Windows protegió tu PC"**: **Más información → Ejecutar de todas formas**. La app no
+   tiene firma digital.
 
-**Requisitos:** Windows 10 u 11 de 64 bits. Para separar instrumentos, la primera vez la app
-baja el separador: ~250 MB para procesador o ~3 GB si tenés una placa NVIDIA (mucho más
-rápido). El resto funciona sin internet.
+Windows 10 u 11 de 64 bits. En castellano y en inglés.
 
-¿Dudas? Botón **Ayuda** dentro de la app, o abrí un
-[issue](https://github.com/lucascardone/sampler-lab/issues).
+**¿Ya tenés Sampler Lab?** Se instala encima y tus canciones, samples y paquetes quedan. Trae todo lo de la
+0.4.0: edición con mouse, ecualizador que se ve, curvas de afinación, separador de instrumentos, celu como
+controlador y tocar con amigos. Para volver al look de siempre: **Ajustes → Estilo → Clásico**.
 
-## Apoyar el proyecto
+<details>
+<summary><b>README_EN.txt</b></summary>
+<br>
 
-Sampler Lab es gratis y lo va a seguir siendo. Si te sirvió:
+**Sampler Lab.exe** is a special edition of [Sampler Lab](https://github.com/lucascardone/sampler-lab), a free
+music app for people who aren't producers. It is inspired by the visual world of **Ninajirachi**. It is an
+unofficial fan project: she wasn't involved and hasn't endorsed it.
 
-- ☕ **Invitame un cafecito en [Ko-fi](https://ko-fi.com/samplerlab)**
-- 💸 En [itch.io](https://lucascardone.itch.io/sampler-lab) podés pagar lo que quieras al bajarla
-- ⭐ Dale una estrella al repo y mostrale a alguien lo que hiciste con la app
+- **Your computer has an ocean.** The app lives inside a place (sky, sea, grass or cables) that moves with your song.
+- **Give me one sound.** It tunes it, puts a beat under it and starts the show. The melody is yours.
+- **Accident.** A button that only exists here: your sound comes out backwards, gets stuck, runs out of
+  batteries or breaks into pieces.
+- **Visuals made from your track**, live. They know when the drop is coming.
 
-## Usarla con responsabilidad
+Download it from [this edition's release](https://github.com/lucascardone/sampler-lab/releases/tag/se-ninajirachi-v0.4.1).
+64-bit Windows 10 or 11. It installs over the regular Sampler Lab and keeps your songs. The app is in English
+too: **Settings → Language**.
 
-- Sos responsable de tener los derechos del material que sampleás si vas a publicar o vender
-  lo que hagas. Para tus temas, lo más tranquilo es samplear tus propias grabaciones o sonidos
-  con licencia libre (la app trae un buscador de esos).
-- La app **no baja** audio de YouTube, Spotify ni SoundCloud.
-- La separación usa [Demucs](https://github.com/adefossez/demucs). Su código es MIT, pero la
-  licencia de los modelos entrenados no está clara (el de guitarra y piano probablemente sea
-  solo para uso no comercial). La app no los incluye: se bajan de su fuente original la
-  primera vez. Detalle en [docs/MODELS.md](docs/MODELS.md).
+</details>
 
-## Para desarrolladores
+## <img src="docs/marca/edicion-exe/readme/t-origen.png" alt="De dónde sale" width="100%">
 
-Tauri 2 + React + TypeScript, núcleo de audio en Rust y separador en Python (Demucs).
+De escuchar *Fuck Mon Ordinateur* demasiadas veces, y de los videos y recitales de Ninajirachi, con visuales
+de **Aria Zarzycki** y su equipo. Los lugares, las palabras y los dibujos de la app son propios: no usa su
+logo, sus fotos, su música, sus letras ni sus personajes.
 
-Requisitos: [Node.js](https://nodejs.org) 20+, [Rust](https://rustup.rs) stable y
-[uv](https://docs.astral.sh/uv/). En Windows 10/11 ya viene WebView2.
+Las referencias, con links, y las reglas de diseño están en
+[docs/marca/edicion-exe](docs/marca/edicion-exe/README.md).
+
+La app se programó con herramientas de IA. La música no: ninguna IA compone acá. Hay un separador de
+instrumentos con IA, opcional, que corre en tu compu.
+
+### Para desarrolladores
+
+Esta rama, `se-ninajirachi`, es Sampler Lab 0.4.0 más la edición. Se compila igual que
+[la app principal](https://github.com/lucascardone/sampler-lab#para-desarrolladores):
 
 ```sh
 cd app
@@ -135,25 +113,11 @@ npm run tauri dev                 # la app en modo desarrollo
 npx tauri build --bundles nsis    # el instalador de Windows
 ```
 
-Tests: `npm test` y `npx tsc --noEmit` en `app/`, `cargo test` en `app/src-tauri/` y
-`uv run pytest` en `engine/`. El separador se prepara desde la app la primera vez que lo
-usás. Formatos de archivo: [canción](docs/SONG_SCHEMA.md) y
-[paquetes de sonidos](docs/PACK_SCHEMA.md).
+Lo propio de la edición está en `app/src/features/visuals/`, `app/src/features/onesound/`,
+`app/src/features/studio/accident.ts` y `app/src/edition-exe.css`.
 
-Los issues y pull requests son bienvenidos. La app está en castellano y en inglés (se elige en
-**Ajustes → Idioma**) y por ahora solo se probó en Windows.
+Copyright © 2026 Lucas Cardone. Software libre, licencia [GPL-3.0 o posterior](LICENSE).
 
-## Licencia
-
-Copyright © 2026 Lucas Cardone.
-
-Sampler Lab es software libre: podés usarlo, estudiarlo, modificarlo y compartirlo bajo la
-[GNU General Public License v3.0 o posterior](LICENSE). Si distribuís una versión
-modificada, tiene que ser con la misma licencia y con su código.
-
-Hecho con [Tauri](https://tauri.app), [Demucs](https://github.com/adefossez/demucs),
-[iroh](https://iroh.computer), [Symphonia](https://github.com/pdeljanov/Symphonia),
-[wavesurfer.js](https://wavesurfer.xyz), la tipografía
-[Archivo](https://fonts.google.com/specimen/Archivo) e instrumentos libres de
-[sfzinstruments](https://github.com/sfzinstruments), [FreePats](https://freepats.zenvoid.org)
-y [Openverse](https://openverse.org). Gracias a todos los que los hacen.
+```text
+C:\> _
+```

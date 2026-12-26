@@ -1,10 +1,10 @@
-// "Estilo de la app": the classic look or the special edition, "Sampler Lab.exe" (a strange
-// operating system in black, white, alarm red and desktop blue; see docs/marca/edicion-exe/).
+// "Estilo de la app": the special edition, "Sampler Lab.exe", or the classic look. This branch
+// (se-ninajirachi) opens in the edition; Classic is one click away in Ajustes. The edition is a
+// strange operating system in black, white, alarm red and desktop blue (docs/marca/edicion-exe/).
 // Kept on this PC (localStorage). It is a `data-edition` attribute on <html> that
 // edition-exe.css hangs from, plus the pad colours (studio/colors.ts). The phone keeps the
 // classic look: it is another browser, with its own storage.
 import { useSyncExternalStore } from "react";
-import { isGift } from "./gift";
 import { applyAccent, loadAccent } from "./theme";
 
 export const EDITIONS = ["classic", "exe"] as const;
@@ -31,10 +31,10 @@ export function applyEdition(e: Edition) {
 
 export function loadEdition(): Edition {
   try {
-    // The gift opens as what it is; picking Classic is remembered.
-    return parseEdition(localStorage.getItem(KEY) ?? (isGift ? "exe" : null));
+    // The special edition opens as what it is; picking Classic is remembered.
+    return parseEdition(localStorage.getItem(KEY) ?? "exe");
   } catch {
-    return "classic";
+    return "exe";
   }
 }
 

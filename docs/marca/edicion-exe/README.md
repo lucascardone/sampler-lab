@@ -2,7 +2,8 @@
 
 **La idea:** la app como un sistema operativo de otra internet, proyectado en la pantalla de un
 recital. El nombre no cambia: se le suma `.exe`, como si fuera un programa que encontraste en una
-compu vieja. Se elige en **Ajustes → Estilo**; el estilo Clásico y su marca quedan como estaban.
+compu vieja. Vive en su propia rama, `se-ninajirachi`, y abre directo así; en **Ajustes → Estilo** se
+vuelve al Clásico, que queda como estaba.
 
 ![El Estudio en la edición .exe](estudio.jpg)
 
@@ -32,7 +33,7 @@ ritmo y, a los cuatro compases, el primer drop. Al cerrar queda el Estudio con t
 importante del regalo: que no vuelva a terminar en una pantalla de trabajo. Si el archivo se llama
 `audio_final_03`, dice "Tu sonido" (`niceName.ts`).
 
-**Accidente** (`studio/accident.ts`) le hace algo **a tu sonido**, no a los pasos: sale al revés, se traba, se
+**Accidente** (`studio/accident.ts`), que es solo de esta edición, le hace algo **a tu sonido**, no a los pasos: sale al revés, se traba, se
 queda sin pilas o queda en pedacitos. El audio original no se toca y "Dejarlo como era" lo devuelve.
 
 ![Dame un sonido](un-sonido.jpg)
@@ -94,8 +95,8 @@ colores que se separan. Sin WebGL se ven igual, sin eso.
 ## Una versión para regalar
 
 Compilando con `SAMPLER_LAB_GIFT=1`, la carta de `app/gift/letter.txt` viaja adentro de la app: aparece como
-`read_me.txt` en la primera pantalla y en Ajustes, y la app abre directo en esta edición. Git ignora
-la carpeta: la carta es personal y el repo es público. Sin la variable sale la versión de siempre, aunque
+`read_me.txt` en la primera pantalla y en Ajustes. Git ignora
+la carpeta: la carta es personal y el repo es público. Sin la variable sale la versión pública, sin carta, aunque
 el archivo esté.
 
 ## De dónde sale
@@ -138,5 +139,6 @@ el archivo esté.
 No encontramos registro de la apertura de San Francisco.
 
 Es un homenaje al estilo, no un producto oficial: Ninajirachi no participó ni lo aprobó. La app no usa
-su logo, sus fotos, sus letras ni sus personajes, y su nombre no aparece en la versión pública.
+su logo, sus fotos, sus letras ni sus personajes. Su nombre está en la rama, el README y el release para
+decir de dónde viene la inspiración, siempre con "no es oficial"; adentro de la app no aparece.
 Mantenerlo así.
