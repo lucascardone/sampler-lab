@@ -58,7 +58,7 @@ Elegila en **Ajustes → Estilo** y la app se vuelve una computadora rara, con *
 generan con tu canción** mientras suena. Conocen el tema de antemano: se juntan antes del drop y
 explotan justo ahí. Seis escenas, listas para un proyector.
 
-Para arrancar, **dale un sonido**, cualquiera: lo afina y lo deja en el teclado con un ritmo abajo.
+Para arrancar, **dale un sonido**, cualquiera: lo afina, le pone un ritmo abajo y arranca el show.
 La melodía es tuya.
 
 <img src="docs/marca/edicion-exe/momentos.jpg" alt="Seis momentos de las visuales: el arranque, el nombre de la canción, la calma rosa, la subida, la espera antes del drop y el drop" width="860">

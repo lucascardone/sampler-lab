@@ -332,7 +332,7 @@ In **Pattern** mode the pattern is exported; in **Song** mode, the whole track. 
 
 ## Start from one sound
 
-In the **Sampler Lab.exe** edition (**Settings → Style**) the app greets you with **Give me one sound**. Give it one, any one: it finds the best bit, tunes it if it can, and leaves it on the piano roll with a plain beat under it. The melody is yours.
+In the **Sampler Lab.exe** edition (**Settings → Style**) the app greets you with **Give me one sound**. Give it one, any one: it finds the best bit, tunes it if it can, and plays it back with a plain beat under it. The visuals open on their own; **Esc** takes you to the Studio, where your sound is waiting on the piano roll. The melody is yours.
 
 - **Record what's playing on this computer**: play something and click **Stop and use this**.
 - **Choose a file**, or drop it on the window.
@@ -341,7 +341,7 @@ In the **Sampler Lab.exe** edition (**Settings → Style**) the app greets you w
 
 It starts a new song: the one you had open stays saved in **My songs**. The whole recording or file stays in Samples, in case you want to cut another piece.
 
-**Accident** (above the pattern) breaks one small thing at random: a sound comes in late, two of them swap parts, a bar runs backwards. It tells you what happened. If you like it, keep going; if not, **Ctrl+Z**.
+**Accident** (above the pattern) does something to your sound at random: it comes out backwards, gets stuck, runs out of batteries or breaks into pieces. You hear it right away. If you don't like it, press again for another one, or **Put it back**. It happens to the channel you have selected, and the original audio is never touched.
 
 ## Visuals
 

@@ -960,11 +960,12 @@
   "onesound": {
     "open": "Start from one sound",
     "title": "Give me one sound",
-    "lead": "Any sound. I'll put it on the piano roll with a plain beat under it. The rest is yours. You can also drop a file here.",
+    "lead": "Any sound. I'll play it back with a plain beat under it. The rest is yours. You can also drop a file here.",
     "record": "Record what's playing on this computer",
     "file": "Choose a file",
     "own": "Start with a built-in sound",
     "ownName": "Pluck",
+    "yours": "Your sound",
     "recordingHint": "Play something on this computer: a video, a game, anything.",
     "stop": "Stop and use this",
     "working": "Getting it ready…",
@@ -974,18 +975,13 @@
   },
   "accident": {
     "button": "Accident",
-    "hint": "Breaks one small thing in the pattern. Ctrl+Z puts it back.",
-    "nothing": "This pattern is empty: add something to break first.",
-    "undo": "Ctrl+Z puts it back.",
+    "hint": "Something happens to {{name}}, at random. The original audio is never touched.",
+    "back": "Put it back",
     "what": {
-      "late": "{{name}} slipped off the beat.",
-      "stutter": "{{name}} got stuck.",
-      "swap": "{{name}} and {{other}} swapped parts.",
-      "hole": "{{name}} lost a piece.",
-      "backwards": "{{name}} runs backwards for a bar.",
-      "octave": "{{name}} jumped in pitch.",
-      "slip": "{{name}} slides from note to note.",
-      "ghost": "{{name}} picked up a few extra hits."
+      "backwards": "{{name}} came out backwards.",
+      "stuck": "{{name}} got stuck.",
+      "tape": "{{name}} ran out of batteries.",
+      "pieces": "{{name}} fell and broke into pieces."
     }
   },
   "settings": {

@@ -1,55 +1,60 @@
 import { describe, expect, it } from "vitest";
-import { ACCIDENTS, accident } from "./accident";
-import { addChannel, newSong, normalizeSong, setNotes, setStep, type Song } from "./song";
-import { hash } from "../visuals/analysis";
+import { ACCIDENTS, breakAudio, nextAccident, victim } from "./accident";
+import { addChannel, newSong, normalizeSong, updateChannel } from "./song";
 
+const RATE = 8000;
 const names = { kick: "Bombo", snare: "Caja", clap: "Palmas", hat: "Hi-hat", openHat: "Abierto", rim: "Aro" };
-const dice = (seed: number) => {
-  let i = 0;
-  return () => hash(seed, i++);
+const loud = (a: Float32Array) => a.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+const energy = (a: Float32Array) => a.reduce((s, v) => s + v * v, 0);
+
+/** Five very different sounds: a tone, noise, a chord, a long one that swells and a click. */
+const sounds: Record<string, Float32Array> = {
+  tone: Float32Array.from({ length: RATE }, (_, i) => Math.sin(i * 0.3) * Math.exp(-i / 3000)),
+  noise: Float32Array.from({ length: RATE / 2 }, (_, i) => Math.sin(i * i * 12.9898) * 0.8),
+  chord: Float32Array.from({ length: RATE }, (_, i) => (Math.sin(i * 0.2) + Math.sin(i * 0.25) + Math.sin(i * 0.3)) / 3),
+  long: Float32Array.from({ length: RATE * 2 }, (_, i) => Math.sin(i * 0.2) * Math.min(1, i / 4000)),
+  click: Float32Array.from({ length: 200 }, (_, i) => Math.exp(-i / 30)),
 };
 
-function beat(): Song {
-  let s = newSong(names);
-  const p = s.currentPatternId;
-  for (const i of [0, 4, 8, 12]) s = setStep(s, p, s.channels[0].id, i, 1);
-  for (const i of [4, 12]) s = setStep(s, p, s.channels[1].id, i, 1);
-  s = addChannel(s, { kind: "synth", preset: "pluck" }, "Pluck");
-  return setNotes(s, p, s.channels[s.channels.length - 1].id, [
-    { start: 0, length: 3, pitch: 60, velocity: 0.8 },
-    { start: 6, length: 4, pitch: 63, velocity: 0.8 },
-    { start: 12, length: 4, pitch: 67, velocity: 0.8 },
-  ]);
-}
+describe("breakAudio", () => {
+  for (const [name, src] of Object.entries(sounds))
+    it(`changes a ${name}, keeps it audible and never louder`, () => {
+      const before = src.slice();
+      for (const what of ACCIDENTS) {
+        const out = breakAudio(src, RATE, what);
+        expect(out.every(Number.isFinite)).toBe(true);
+        expect(Array.from(out)).not.toEqual(Array.from(src));
+        expect(loud(out)).toBeLessThanOrEqual(loud(src) + 1e-6);
+        // Heard inside one short note, not after it.
+        const held = out.subarray(0, Math.round(0.7 * RATE));
+        expect(energy(held)).toBeGreaterThan(energy(src.subarray(0, held.length)) * 0.1);
+      }
+      expect(src).toEqual(before);
+    });
 
-describe("accident", () => {
-  it("always changes the pattern, leaves a valid song and touches nothing else", () => {
-    const s = beat();
-    const seen = new Set<string>();
-    for (let k = 0; k < 300; k++) {
-      const a = accident(s, dice(k))!;
-      expect(a).not.toBeNull();
-      seen.add(a.what);
-      expect(a.song.patterns).not.toEqual(s.patterns);
-      expect(a.song.channels).toEqual(s.channels);
-      expect(a.song.clips).toEqual(s.clips);
-      expect(a.name).not.toBe("");
-      const p = a.song.patterns[0];
-      for (const row of Object.values(p.rows)) {
-        expect(row.length).toBeLessThanOrEqual(p.steps);
-        for (const v of row) expect(v >= 0 && v <= 1).toBe(true);
-      }
-      for (const n of Object.values(p.notes).flat()) {
-        expect(n.start).toBeGreaterThanOrEqual(0);
-        expect(n.length).toBeGreaterThanOrEqual(1);
-        expect(n.start + n.length).toBeLessThanOrEqual(p.steps);
-      }
-      expect(normalizeSong(JSON.parse(JSON.stringify(a.song)))!.patterns[0].notes).toEqual(p.notes);
-    }
-    expect([...seen].sort()).toEqual([...ACCIDENTS].sort());
+  it("survives a sound of a single sample", () => {
+    for (const what of ACCIDENTS) expect(breakAudio(Float32Array.of(0.5), RATE, what).every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe("who and what", () => {
+  const s = addChannel(newSong(names), { kind: "synth", preset: "pluck" }, "Pluck");
+  const mine = s.channels[s.channels.length - 1];
+
+  it("happens to your sound, not to the app's drums", () => {
+    expect(victim(s, [null, undefined])?.id).toBe(mine.id);
+    expect(victim(s, [null, s.channels[0].id])?.id).toBe(s.channels[0].id);
+    expect(victim(newSong(names), [])?.name).toBe("Bombo");
   });
 
-  it("has nothing to break in an empty pattern", () => {
-    expect(accident(newSong(names))).toBeNull();
+  it("never repeats the same accident", () => {
+    for (const now of ACCIDENTS) for (const d of [0, 0.4, 0.999]) expect(nextAccident(now, () => d)).not.toBe(now);
+  });
+
+  it("is saved with the song, and a made-up one is ignored", () => {
+    const load = (accident: unknown) => normalizeSong(JSON.parse(JSON.stringify(updateChannel(s, mine.id, { accident: accident as never }))))!.channels.find((c) => c.id === mine.id)!;
+    expect(load("tape").accident).toBe("tape");
+    expect(load("explode").accident ?? null).toBeNull();
+    expect(load(null).accident ?? null).toBeNull();
   });
 });

@@ -17,8 +17,9 @@ describe("startSong", () => {
     expect(song.channels.map((c) => c.name)).toEqual(["Kick", "Clap", "Open hat", "door"]);
     expect(song.channels.find((c) => c.id === channelId)!.rootNote).toBe(57);
     const mine = allHits(song, "pattern").filter((h) => h.channelId === channelId);
-    expect(mine).toHaveLength(1);
-    expect(mine[0].note).toBe(57);
+    expect(mine.map((h) => h.time / (60 / 130 / 4)).map(Math.round)).toEqual([0, 6, 12, 16, 22, 28]);
+    // One note only: the melody is theirs to write.
+    expect(new Set(mine.map((h) => h.note))).toEqual(new Set([57]));
   });
 
   it("is a valid song that sounds the same as a song or as a pattern", () => {

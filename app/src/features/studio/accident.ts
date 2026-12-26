@@ -1,125 +1,75 @@
-// "Accidente": breaks the open pattern in one small, unplanned way — a sound comes in late,
-// two parts swap, a bar runs backwards. It is dice, not a composer: no finished ideas, only
-// a mistake to keep or undo (one undo step). Pure; tested in accident.test.ts.
-import { channelNotes, setNotes, type Note, type Pattern, type Song } from "./song";
+// "Accidente": something happens to a sound. It comes out backwards, gets stuck, dies like a
+// tape or arrives in pieces. Only how the channel plays it changes: the audio file is never
+// touched, and undo (or "Dejarlo como era") brings it back. Pure; tested in accident.test.ts.
+import type { Channel, Song } from "./song";
 
-export const ACCIDENTS = ["late", "stutter", "swap", "hole", "backwards", "octave", "slip", "ghost"] as const;
+export const ACCIDENTS = ["backwards", "stuck", "tape", "pieces"] as const;
 export type AccidentId = (typeof ACCIDENTS)[number];
 
-export interface Accident {
-  song: Song;
-  what: AccidentId;
-  /** The sound(s) it happened to. */
-  name: string;
-  other: string;
+/** Seconds the accident has to be heard in: about what one short note holds. */
+const HEARD = 0.6;
+/** How long a stuck bit is, and how many times it repeats before moving on. */
+const BIT = 0.09;
+const TIMES = 4;
+/** The order the pieces arrive in. */
+const ORDER = [2, 0, 3, 0, 5, 1, 4, 2];
+
+/** Copy `from..to` of a sound into `out` at `at`, with tiny fades so the cut doesn't click. */
+function paste(out: Float32Array, at: number, src: Float32Array, from: number, to: number, fade: number) {
+  const n = Math.min(to, src.length) - from;
+  for (let i = 0; i < n && at + i < out.length; i++) out[at + i] = src[from + i] * Math.min(1, (i + 1) / fade, (n - i) / fade);
 }
 
-type Dice = () => number;
-
-const pick = <T,>(list: readonly T[], dice: Dice): T => list[Math.min(list.length - 1, Math.floor(dice() * list.length))];
-
-const rowOf = (p: Pattern, id: string) => Array.from({ length: p.steps }, (_, i) => p.rows[id]?.[i] ?? 0);
-const hasRow = (p: Pattern, id: string) => (p.rows[id] ?? []).some((v) => v > 0);
-
-function withPattern(song: Song, p: Pattern): Song {
-  return { ...song, patterns: song.patterns.map((x) => (x.id === p.id ? p : x)) };
-}
-
-/** Move every step/note of a part through `map` (old step → new step, null = gone). */
-function remap(song: Song, p: Pattern, id: string, map: (step: number, length: number) => number | null): Song {
-  if (channelNotes(p, id).length) {
-    const notes = channelNotes(p, id).flatMap((n): Note[] => {
-      const start = map(n.start, n.length);
-      return start === null ? [] : [{ ...n, start, length: Math.min(n.length, p.steps - start) }];
-    });
-    return setNotes(song, p.id, id, notes);
-  }
-  const old = rowOf(p, id);
-  const row = old.map(() => 0);
-  old.forEach((v, i) => {
-    const to = v > 0 ? map(i, 1) : null;
-    if (to !== null) row[to] = Math.max(row[to], v);
-  });
-  return withPattern(song, { ...p, rows: { ...p.rows, [id]: row } });
-}
-
-function attempt(song: Song, p: Pattern, what: AccidentId, id: string, dice: Dice): { song: Song; other?: string } | null {
-  const steps = p.steps;
-  const notes = channelNotes(p, id);
-  const wrap = (s: number) => ((s % steps) + steps) % steps;
-  const bar = Math.floor(dice() * (steps / 16)) * 16;
+/** One channel of audio after the accident. Every side of a stereo sound gets the same cuts. */
+export function breakAudio(src: Float32Array, rate: number, what: AccidentId): Float32Array {
+  const len = src.length;
+  const heard = Math.min(len, Math.round(HEARD * rate));
+  const fade = Math.max(1, Math.round(0.002 * rate));
   switch (what) {
-    case "late": {
-      const by = pick([1, 1, 2, 3, -1], dice);
-      return { song: remap(song, p, id, (s) => wrap(s + by)) };
+    case "backwards": {
+      // Only the part a note holds: the whole of a long sound would start with its silence.
+      const out = src.slice(0, heard).reverse();
+      for (let i = 0; i < fade && i < heard; i++) out[heard - 1 - i] *= i / fade;
+      return out;
     }
-    case "stutter": {
-      const size = pick([1, 2, 3], dice);
-      const from = bar + pick([0, 4, 8], dice);
-      if (notes.length) {
-        const src = notes.filter((n) => n.start >= from && n.start < from + size);
-        if (!src.length) return null; // nothing there to repeat
-        const copies = [1, 2, 3].flatMap((k) => src.map((n) => ({ ...n, start: n.start + k * size, length: size })));
-        const end = from + size * 4;
-        const kept = notes.filter((n) => n.start < from + size || n.start >= end);
-        return { song: setNotes(song, p.id, id, [...kept.map((n) => (src.includes(n) ? { ...n, length: size } : n)), ...copies.filter((n) => n.start < steps)]) };
+    case "stuck": {
+      const bit = Math.min(len, Math.round(BIT * rate));
+      const out = new Float32Array(len + bit * (TIMES - 1));
+      for (let k = 0; k < TIMES - 1; k++) paste(out, k * bit, src, 0, bit, fade);
+      out.set(src, bit * (TIMES - 1));
+      return out;
+    }
+    case "tape": {
+      // The speed falls from full to almost nothing, and the pitch with it.
+      const total = Math.round(HEARD * 1.3 * rate);
+      const out = new Float32Array(total);
+      let at = 0;
+      for (let i = 0; i < total && at < len - 1; i++) {
+        const k = i / total;
+        const a = Math.floor(at);
+        out[i] = (src[a] + (src[a + 1] - src[a]) * (at - a)) * Math.min(1, (1 - k) * 8);
+        at += (1 - k) ** 1.5;
       }
-      const row = rowOf(p, id);
-      if (!row.slice(from, from + size).some((v) => v > 0)) return null;
-      for (let i = size; i < size * 4 && from + i < steps; i++) row[from + i] = row[from + (i % size)];
-      return { song: withPattern(song, { ...p, rows: { ...p.rows, [id]: row } }) };
+      return out;
     }
-    case "swap": {
-      // Only step parts swap: a melody on a hi-hat is noise, not an accident.
-      const others = p.channels.filter((c) => c !== id && !channelNotes(p, c).length);
-      if (notes.length || !others.length) return null;
-      const o = pick(others, dice);
-      return { song: withPattern(song, { ...p, rows: { ...p.rows, [id]: rowOf(p, o), [o]: rowOf(p, id) } }), other: o };
-    }
-    case "hole": {
-      const from = bar + pick([4, 8, 12], dice);
-      return { song: remap(song, p, id, (s) => (s >= from && s < from + 4 ? null : s)) };
-    }
-    case "backwards":
-      return { song: remap(song, p, id, (s, len) => (s >= bar && s < bar + 16 ? Math.max(bar, bar + 16 - (s - bar) - len) : s)) };
-    case "octave": {
-      if (!notes.length) return null;
-      const which = Math.floor(dice() * notes.length);
-      const by = pick([12, -12, 7], dice);
-      return { song: setNotes(song, p.id, id, notes.map((n, i) => (i % 3 === which % 3 && n.pitch + by >= 24 && n.pitch + by <= 108 ? { ...n, pitch: n.pitch + by } : n))) };
-    }
-    case "slip": {
-      if (notes.length < 2) return null;
-      return { song: setNotes(song, p.id, id, notes.map((n, i) => (i && !n.glide && dice() < 0.5 ? { ...n, glide: Math.min(2, n.length) } : n))) };
-    }
-    case "ghost": {
-      if (notes.length) return null;
-      const row = rowOf(p, id);
-      const free = row.flatMap((v, i) => (v === 0 && i % 4 !== 0 ? [i] : []));
-      for (let k = 0; k < 2 && free.length; k++) row[free.splice(Math.floor(dice() * free.length), 1)[0]] = 0.35;
-      return { song: withPattern(song, { ...p, rows: { ...p.rows, [id]: row } }) };
+    case "pieces": {
+      const piece = Math.max(1, Math.floor(heard / 6));
+      const out = new Float32Array(piece * ORDER.length);
+      ORDER.forEach((p, i) => paste(out, i * piece, src, p * piece, (p + 1) * piece, fade));
+      return out;
     }
   }
 }
 
-const print = (s: Song, id: string) => {
-  const p = s.patterns.find((x) => x.id === id);
-  return JSON.stringify([p?.rows, p?.notes]);
-};
+/** Whose turn it is: the sound being looked at, or else the first one that isn't a drum of the app. */
+export function victim(song: Song, preferred: (string | null | undefined)[]): Channel | undefined {
+  const by = (id: string | null | undefined) => song.channels.find((c) => c.id === id);
+  const here = song.patterns.find((p) => p.id === song.currentPatternId)?.channels ?? [];
+  return preferred.map(by).find(Boolean) ?? here.map(by).find((c) => c && c.sound.kind !== "builtin") ?? by(here[0]);
+}
 
-/** One accident in the open pattern, or null if there is nothing in it to break. */
-export function accident(song: Song, dice: Dice = Math.random): Accident | null {
-  const p = song.patterns.find((x) => x.id === song.currentPatternId);
-  const parts = p?.channels.filter((id) => hasRow(p, id) || channelNotes(p, id).length) ?? [];
-  if (!p || !parts.length) return null;
-  const name = (id?: string) => song.channels.find((c) => c.id === id)?.name ?? "";
-  const before = print(song, p.id);
-  // Some rolls change nothing (a hole where there was silence): roll again.
-  for (let i = 0; i < 40; i++) {
-    const what = pick(ACCIDENTS, dice);
-    const id = pick(parts, dice);
-    const r = attempt(song, p, what, id, dice);
-    if (r && print(r.song, p.id) !== before) return { song: r.song, what, name: name(id), other: name(r.other) };
-  }
-  return null;
+/** Another accident than the one it already had. */
+export function nextAccident(now: AccidentId | null | undefined, dice: () => number = Math.random): AccidentId {
+  const rest = ACCIDENTS.filter((a) => a !== now);
+  return rest[Math.min(rest.length - 1, Math.floor(dice() * rest.length))];
 }

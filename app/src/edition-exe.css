@@ -127,7 +127,6 @@
 :root[data-edition="exe"] .pr-key.tonic { background: var(--exe-blue); color: #fff; }
 
 /* ---- Accidente ---------------------------------------------------------------------- */
-.accident-btn { border-color: var(--exe-red); color: var(--exe-red); }
 
 /* ---- "Un sonido": a black room with one window in it --------------------------------- */
 .onesound { position: fixed; inset: 0; z-index: 48; background: #000; display: grid; place-items: center; padding: var(--sp-4); overflow: auto; }

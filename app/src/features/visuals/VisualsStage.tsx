@@ -28,13 +28,15 @@ async function setFullscreen(on: boolean) {
 }
 
 interface Props {
+  /** It opened by itself with a new sound: start with nothing on top of the picture. */
+  show?: boolean;
   prefs: VisualsPrefs;
   onPrefs: (patch: Partial<VisualsPrefs>) => void;
   onTogglePlay: () => void;
   onClose: () => void;
 }
 
-export function VisualsStage({ prefs, onPrefs, onTogglePlay, onClose }: Props) {
+export function VisualsStage({ show, prefs, onPrefs, onTogglePlay, onClose }: Props) {
   const { t } = useTranslation();
   const engine = studioEngine();
   const playing = useSyncExternalStore(
@@ -42,7 +44,7 @@ export function VisualsStage({ prefs, onPrefs, onTogglePlay, onClose }: Props) {
     () => engine.isPlaying(),
   );
   const [full, setFull] = useState(false);
-  const [awake, setAwake] = useState(true);
+  const [awake, setAwake] = useState(!show);
   const [more, setMore] = useState(false);
   const [drops, setDrops] = useState(0);
   const words = useVisualWords();
@@ -75,7 +77,7 @@ export function VisualsStage({ prefs, onPrefs, onTogglePlay, onClose }: Props) {
         else setAwake(false);
       }, IDLE_MS);
     };
-    wake();
+    if (!show) wake();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Tab") {
         wake();
@@ -101,7 +103,7 @@ export function VisualsStage({ prefs, onPrefs, onTogglePlay, onClose }: Props) {
       window.removeEventListener("pointerdown", wake);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [onClose]);
+  }, [onClose, show]);
 
   return createPortal(
     <div className={`visuals ${awake || !playing ? "" : "asleep"}`} role="dialog" aria-modal="true" aria-label={t("visuals.title")} ref={root}>

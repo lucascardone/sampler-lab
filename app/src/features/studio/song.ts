@@ -6,6 +6,7 @@
 // clips and audio clips are placed. Time unit inside a pattern is the step: a 16th
 // note in 4/4, so a bar has 16 steps.
 
+import { ACCIDENTS, type AccidentId } from "./accident";
 import { normalizeBend, type NoteBend } from "./bend";
 import { SCALES, type NoteLike, type ScaleId } from "./theory";
 
@@ -80,6 +81,8 @@ export interface Channel {
   warp: { on: boolean; bpm: number };
   mute: boolean;
   solo: boolean;
+  /** What "Accidente" did to the sound (accident.ts); the audio itself is untouched. */
+  accident?: AccidentId | null;
 }
 
 export type DriveType = "off" | "soft" | "hard" | "crush";
@@ -1273,6 +1276,7 @@ export function normalizeSong(raw: unknown): Song | null {
       fx: normalizeFx(c.fx),
       mute: !!c.mute,
       solo: !!c.solo,
+      ...(ACCIDENTS.includes(c.accident as AccidentId) ? { accident: c.accident } : {}),
     }));
   const ids = new Set(channels.map((c) => c.id));
   const dropBadDuck = (fx: ChannelFx, own: string) => {

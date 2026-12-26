@@ -54,7 +54,7 @@ describe("manual", () => {
   it("explains starting from one sound with the words the UI shows", () => {
     const sec = parseManual(md)[0].sections.find((s) => s.title === "Empezar con un sonido");
     expect(sec).toBeDefined();
-    for (const word of ["Dame un sonido", "Grabar lo que suena en la compu", "Elegir un archivo", "Empezar con uno de la app", "Ahora no", "Parar y usar esto", "Accidente"]) expect(sec!.body).toContain(word);
+    for (const word of ["Dame un sonido", "Grabar lo que suena en la compu", "Elegir un archivo", "Empezar con uno de la app", "Ahora no", "Parar y usar esto", "Accidente", "Dejarlo como era"]) expect(sec!.body).toContain(word);
   });
 
   it("explains playing from different homes with the words the UI shows", () => {

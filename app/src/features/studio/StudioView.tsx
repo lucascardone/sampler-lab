@@ -25,7 +25,7 @@ import { PatternsPanel } from "./PatternsPanel";
 import { StudioSidebar } from "./StudioSidebar";
 import { patternColor } from "./colors";
 import { songToMidi } from "./smf";
-import { accident } from "./accident";
+import { nextAccident, victim, type AccidentId } from "./accident";
 import { useEdition } from "../../lib/edition";
 import { useLiveInput } from "./useLiveInput";
 import { useMidi } from "./useMidi";
@@ -425,16 +425,22 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
       setModeState("pattern");
       setSelection({ kind: "channel", id: channelId });
       setRollId(channelId);
+      // The visuals are about to open on top: the song has to be sounding by then.
+      engine.setSong(next, "pattern");
+      await engine.loadSounds(next, false);
+      await engine.play();
     },
     [engine, flush, reset, inRoom, t],
   );
 
-  /** Break the open pattern a little; undo puts it back. */
-  const breakIt = () => {
-    const a = song && accident(song);
-    if (!a) return onInfo(t("accident.nothing"));
-    update(() => a.song);
-    onInfo(`${t(`accident.what.${a.what}`, { name: a.name, other: a.other })} ${t("accident.undo")}`);
+  /** Something happens to the sound in front of you (or to yours), and you hear it at once. */
+  const hurt = song ? victim(song, [rollId, selection?.kind === "channel" ? selection.id : null]) : undefined;
+  const breakIt = (what: AccidentId | null) => {
+    if (!hurt) return;
+    update((s) => updateChannel(s, hurt.id, { accident: what }));
+    const low = song?.patterns.find((p) => p.id === song.currentPatternId)?.notes[hurt.id]?.[0]?.pitch;
+    engine.previewNote({ ...hurt, accident: what }, low ?? hurt.rootNote, 0.8).catch(onError);
+    if (what) onInfo(t(`accident.what.${what}`, { name: hurt.name }));
   };
 
   useImperativeHandle(ref, () => ({ addSound, openExport: () => setExportOpen(true), togglePlay, startSong }), [addSound, togglePlay, startSong]);
@@ -940,8 +946,13 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
               <Icon name="toSong" /> {t("studio.putInSong")}
             </button>
             {edition === "exe" && (
-              <button className="accident-btn" onClick={breakIt} title={t("accident.hint")}>
+              <button onClick={() => breakIt(nextAccident(hurt?.accident))} disabled={!hurt} title={t("accident.hint", { name: hurt?.name ?? "" })}>
                 {t("accident.button")}
+              </button>
+            )}
+            {hurt?.accident && (
+              <button onClick={() => breakIt(null)}>
+                <Icon name="undo" /> {t("accident.back")}
               </button>
             )}
             <div className="spacer" />

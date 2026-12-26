@@ -25,7 +25,15 @@ Evitar: neón cyberpunk, ciudades futuristas, renders 3D genéricos y degradés 
 
 La primera pantalla pide **un sonido**. Lo recorta, lo afina y lo deja en el piano roll con un ritmo
 simple abajo (`app/src/features/onesound/`). No escribe la melodía ni arma el tema: la gracia es
-probar. **Accidente** (`studio/accident.ts`) va por el mismo lado: rompe algo chiquito y vos decidís.
+probar.
+
+Apenas lo recibe, **la app arranca sola con las visuales**: el nombre del sonido gigante, el sonido con el
+ritmo y, a los cuatro compases, el primer drop. Al cerrar queda el Estudio con todo listo. Es el momento más
+importante del regalo: que no vuelva a terminar en una pantalla de trabajo. Si el archivo se llama
+`audio_final_03`, dice "Tu sonido" (`niceName.ts`).
+
+**Accidente** (`studio/accident.ts`) le hace algo **a tu sonido**, no a los pasos: sale al revés, se traba, se
+queda sin pilas o queda en pedacitos. El audio original no se toca y "Dejarlo como era" lo devuelve.
 
 ![Dame un sonido](un-sonido.jpg)
 
@@ -50,7 +58,7 @@ el drop. Todas las escenas pasan por lo mismo:
 
 | | |
 |---|---|
-| ![](ventanas.jpg) **Ventanas.** La grande es del bombo; en el drop sale volando y deja copias. | ![](codigo.jpg) **Código.** La canción como programa. En el drop se abre un agujero. |
+| ![](ventanas.jpg) **Ventanas.** La grande es de tu sonido; en el drop sale volando y deja copias. | ![](codigo.jpg) **Código.** La canción como programa. En el drop se abre un agujero. |
 | ![](copiando.jpg) **Copiando.** Una barra trabada en 99 % hasta que cae el drop. | ![](plano.jpg) **Plano.** Una máquina vieja enorme, en alambre sobre rojo. |
 | ![](tuberias.jpg) **Tuberías.** Cada sonido construye su caño; el drop gira el cuarto. | ![](cielo.jpg) **Cielo.** Fondo de pantalla y palabras que no entran. |
 

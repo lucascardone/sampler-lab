@@ -67,11 +67,18 @@ export default function App() {
     setOneSound(true);
   }, []);
   const closeOneSound = useCallback(() => setOneSound(false), []);
-  const closeVisuals = useCallback(() => setVisualsOpen(false), []);
+  /** The visuals opened by themselves with a new sound: what comes next is said when they close. */
+  const [show, setShow] = useState(false);
   const [remote, setRemote] = useState<RemoteInfo | null>(null);
 
   const showError = useCallback((e: unknown) => setToast({ kind: "error", text: String(e) }), []);
   const showInfo = useCallback((text: string) => setToast({ kind: "info", text }), []);
+
+  const closeVisuals = useCallback(() => {
+    setVisualsOpen(false);
+    if (show) showInfo(t("onesound.ready"));
+    setShow(false);
+  }, [show, showInfo, t]);
 
   // The Rust side words its errors and the tray menu in the UI language (i18n.rs).
   useEffect(() => {
@@ -488,7 +495,7 @@ export default function App() {
 
 
       {visualsOpen && edition === "exe" && (
-        <VisualsStage prefs={visuals} onPrefs={changeVisuals} onTogglePlay={() => studioRef.current?.togglePlay()} onClose={closeVisuals} />
+        <VisualsStage show={show} prefs={visuals} onPrefs={changeVisuals} onTogglePlay={() => studioRef.current?.togglePlay()} onClose={closeVisuals} />
       )}
       {oneSound && edition === "exe" && (
         <OneSound
@@ -500,9 +507,11 @@ export default function App() {
           incoming={incoming}
           onSession={applySession}
           onStart={async (song, channelId) => {
-            await studioRef.current?.startSong(song, channelId);
+            // The tab first: hidden, the piano roll can't scroll to the notes.
             setTab("studio");
-            showInfo(t("onesound.ready"));
+            await studioRef.current?.startSong(song, channelId);
+            setShow(true);
+            setVisualsOpen(true);
           }}
           onClose={closeOneSound}
         />

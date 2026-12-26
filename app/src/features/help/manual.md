@@ -332,7 +332,7 @@ En modo **Patrón** se exporta el patrón; en modo **Canción**, el tema entero.
 
 ## Empezar con un sonido
 
-En la edición **Sampler Lab.exe** (**Ajustes → Estilo**) la app te recibe con **Dame un sonido**. Le das uno solo, cualquiera, y ella encuentra el mejor pedacito, lo afina si puede y lo deja en el piano roll con un ritmo simple abajo. La melodía la hacés vos.
+En la edición **Sampler Lab.exe** (**Ajustes → Estilo**) la app te recibe con **Dame un sonido**. Le das uno solo, cualquiera, y ella encuentra el mejor pedacito, lo afina si puede y lo pone a sonar con un ritmo simple abajo. Las visuales se abren solas; con **Esc** volvés al Estudio, donde tu sonido te espera en el piano roll. La melodía la hacés vos.
 
 - **Grabar lo que suena en la compu**: hacé sonar algo y tocá **Parar y usar esto**.
 - **Elegir un archivo**, o arrastralo hasta la ventana.
@@ -341,7 +341,7 @@ En la edición **Sampler Lab.exe** (**Ajustes → Estilo**) la app te recibe con
 
 Se arma como una canción nueva: la que tenías abierta queda guardada en **Mis canciones**. La grabación o el archivo entero quedan en Samples, por si querés cortar otro pedazo.
 
-**Accidente** (arriba del patrón) rompe algo chiquito al azar: un sonido entra tarde, dos se cambian las partes, un compás va al revés. Te dice qué pasó. Si te gusta, seguí; si no, **Ctrl+Z**.
+**Accidente** (arriba del patrón) le hace algo al azar a tu sonido: sale al revés, se traba, se queda sin pilas o queda en pedacitos. Lo escuchás al toque. Si no te gusta, tocá otra vez para probar otro, o **Dejarlo como era**. Le pasa al canal que tengas elegido, y el audio original no se toca.
 
 ## Visuales
 

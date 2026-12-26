@@ -13,6 +13,7 @@ import i18n from "../../i18n";
 import type { PackInfo } from "../../lib/api";
 import { expandIncludes, joinInside, parseSfz, pickZone, zonesToLoad, type Zone } from "./sfz";
 import { api } from "../../lib/api";
+import { breakAudio, type AccidentId } from "./accident";
 import { synthClick, synthDrum } from "./drums";
 import { Mixer, REVERB_LENGTH } from "./mixer";
 import { limit } from "./limiter";
@@ -79,21 +80,40 @@ const isInstrument = (s: Source | undefined): s is Instrument => !!s && "zones" 
 const sourceSeconds = (s: Source | undefined) =>
   !s ? 0 : isInstrument(s) ? Math.max(0, ...s.zones.map((z) => z.buffer.duration)) : s.duration;
 
+/** Sounds after an accident, made once per recording. */
+const brokenBuffers = new WeakMap<AudioBuffer, Map<AccidentId, AudioBuffer>>();
+function broken(b: AudioBuffer, what: AccidentId | null | undefined): AudioBuffer {
+  if (!what) return b;
+  const made = brokenBuffers.get(b) ?? new Map<AccidentId, AudioBuffer>();
+  brokenBuffers.set(b, made);
+  let out = made.get(what);
+  if (!out) {
+    const sides = Array.from({ length: b.numberOfChannels }, (_, i) => breakAudio(b.getChannelData(i), b.sampleRate, what));
+    out = new AudioBuffer({ length: Math.max(1, sides[0].length), sampleRate: b.sampleRate, numberOfChannels: sides.length });
+    sides.forEach((d, i) => out!.copyToChannel(d as Float32Array<ArrayBuffer>, i));
+    made.set(what, out);
+  }
+  return out;
+}
+
+/** A synth has no recording to break: its own note is recorded first, at the root. */
+const synthTake = (ch: Pick<Channel, "sound" | "rootNote">) => `take:${soundId(ch.sound)}/${ch.rootNote}`;
+
 /**
  * The recording, playback rate and level for a note. Plain sounds are repitched from the
  * channel's root note; instruments use the zone made for that key, so they stay natural.
  */
 function voiceFor(
-  ch: Pick<Channel, "rootNote" | "pitch">,
+  ch: Pick<Channel, "rootNote" | "pitch" | "accident">,
   source: Source | undefined,
   note: number,
 ): { buffer: AudioBuffer; rate: number; gain: number; release: number } | null {
   if (!source) return null;
-  if (!isInstrument(source)) return { buffer: source, rate: Math.pow(2, (note - ch.rootNote + ch.pitch) / 12), gain: 1, release: GATE_RELEASE };
+  if (!isInstrument(source)) return { buffer: broken(source, ch.accident), rate: Math.pow(2, (note - ch.rootNote + ch.pitch) / 12), gain: 1, release: GATE_RELEASE };
   const z = pickZone(source.zones, note + ch.pitch);
   if (!z) return null;
   return {
-    buffer: z.buffer,
+    buffer: broken(z.buffer, ch.accident),
     rate: Math.pow(2, (note + ch.pitch - z.root) / 12 + z.tuneCents / 1200),
     gain: Math.pow(10, z.gainDb / 20),
     release: Math.max(GATE_RELEASE, Math.min(2, z.release)),
@@ -160,7 +180,7 @@ function applyBend(param: AudioParam, bend: NoteBend, when: number, seconds: num
  */
 function playNote(
   ctx: BaseAudioContext,
-  ch: Pick<Channel, "sound" | "rootNote" | "pitch" | "gate">,
+  ch: Pick<Channel, "sound" | "rootNote" | "pitch" | "gate" | "accident">,
   source: Source | undefined,
   dest: AudioNode,
   when: number,
@@ -170,7 +190,7 @@ function playNote(
   opts: NoteOpts = {},
 ): AudioScheduledSourceNode[] {
   if (opts.clip) dest = clipEnvelope(ctx, opts.clip, dest, when);
-  if (ch.sound.kind === "synth") {
+  if (ch.sound.kind === "synth" && !ch.accident) {
     const glide = opts.glide && { ...opts.glide, from: opts.glide.from + ch.pitch };
     const oscs = synthVoice(ctx, ch.sound.preset, dest, when, duration || 0.25, note + ch.pitch, velocity, glide);
     if (opts.bend) for (const o of oscs) applyBend(o.detune, opts.bend, when, duration);
@@ -459,9 +479,17 @@ export class StudioEngine {
     const jobs = song.channels.map((ch) => {
       const f = warpFactor(ch, song.bpm);
       // Also the plain version: previews and the clip length need it.
-      return Promise.all([this.loadSound(ch.sound, refresh), f !== 1 ? this.loadSound(ch.sound, refresh, f) : null]);
+      return Promise.all([this.loadSound(ch.sound, refresh), f !== 1 ? this.loadSound(ch.sound, refresh, f) : null, this.recordSynth(ch)]);
     });
     return Promise.all(jobs).then(() => {});
+  }
+
+  private async recordSynth(ch: Pick<Channel, "sound" | "rootNote" | "accident">) {
+    const key = synthTake(ch);
+    if (ch.sound.kind !== "synth" || !ch.accident || this.buffers.has(key)) return;
+    const off = new OfflineAudioContext(1, Math.ceil(this.ctx.sampleRate * 1.2), this.ctx.sampleRate);
+    synthVoice(off, ch.sound.preset, off.destination, 0, 0.8, ch.rootNote, 1);
+    this.buffers.set(key, await off.startRendering());
   }
 
   private loadSound(sound: SoundRef, refresh: boolean, factor = 1): Promise<void> {
@@ -522,6 +550,7 @@ export class StudioEngine {
 
   /** What a channel plays: its stretched version if warped (or the last one ready). */
   private bufferForCh(ch: Channel, bpm: number): Source | undefined {
+    if (ch.sound.kind === "synth") return this.buffers.get(synthTake(ch));
     const f = warpFactor(ch, bpm);
     const exact = this.bufferFor(ch.sound, f);
     if (exact || f === 1) return exact;
@@ -533,10 +562,10 @@ export class StudioEngine {
   /** How long sounds can keep ringing after the last bar (for the export tail). */
   private tailSeconds(song: Song): number {
     const sounds = song.channels.map((c) =>
-      c.sound.kind === "synth"
+      c.sound.kind === "synth" && !c.accident
         ? synthRelease(c.sound.preset)
-        : // Lowest note used makes the slowest (longest) playback.
-          sourceSeconds(this.bufferForCh(c, song.bpm)) / Math.pow(2, (lowestNote(song, c) - c.rootNote + c.pitch) / 12),
+        : // Lowest note used makes the slowest (longest) playback. An accident can add a little.
+          (sourceSeconds(this.bufferForCh(c, song.bpm)) + (c.accident ? 0.8 : 0)) / Math.pow(2, (lowestNote(song, c) - c.rootNote + c.pitch) / 12),
     );
     const sends = mixStrips(song).some(({ mix }) => mix.fx.reverb > 0 || mix.fx.delay > 0);
     return Math.max(0, ...sounds) + (sends ? REVERB_LENGTH[song.fx.reverbSize] + 1 : 0) + 0.1;
@@ -655,10 +684,10 @@ export class StudioEngine {
    * Audition a note on a channel (piano roll keys and new notes). With a pitch curve the
    * note is held for `seconds` (even on a one-shot sound) so the whole curve is heard.
    */
-  async previewNote(ch: Pick<Channel, "sound" | "rootNote" | "pitch" | "gate">, note: number, seconds = 0.35, bend?: NoteBend) {
+  async previewNote(ch: Pick<Channel, "sound" | "rootNote" | "pitch" | "gate" | "accident">, note: number, seconds = 0.35, bend?: NoteBend) {
     await this.ctx.resume();
-    await this.loadSound(ch.sound, false);
-    const b = this.bufferFor(ch.sound);
+    await Promise.all([this.loadSound(ch.sound, false), this.recordSynth(ch)]);
+    const b = ch.sound.kind === "synth" ? this.buffers.get(synthTake(ch)) : this.bufferFor(ch.sound);
     const dur = ch.sound.kind === "synth" || ch.gate || bend ? seconds : 0;
     playNote(this.ctx, ch, b, this.mixer.master, this.ctx.currentTime + 0.02, 0.9, note, dur, { bend }).forEach((v) => this.track(v));
   }
@@ -672,7 +701,7 @@ export class StudioEngine {
     // Live notes go through the channel's mix in the pattern being edited.
     const dest = this.mixer.input(ch.id, this.song?.currentPatternId) ?? this.mixer.master;
     const now = this.ctx.currentTime;
-    if (ch.sound.kind === "synth") {
+    if (ch.sound.kind === "synth" && !ch.accident) {
       const v = synthNoteOn(this.ctx, ch.sound.preset, dest, now, note + ch.pitch, velocity);
       v.oscs.forEach((o) => this.wheels(o, o.detune));
       this.live.set(id, v.release);

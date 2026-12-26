@@ -260,7 +260,8 @@ function windowsScene(): Scene {
     const home = { x: (w - bw) / 2, y: (h - bh) / 2 };
     for (const hit of f.hits) {
       if (hit.kick) {
-        bigName = hit.name;
+        // The kick moves it, but the window is about the song's own sound, not the app's drum.
+        bigName = f.song?.channels.find((c) => c.sound.kind !== "builtin" && !c.mute)?.name ?? hit.name;
         f.aim(home.x + bw - 8, home.y + 7);
         continue;
       }

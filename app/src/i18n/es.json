@@ -930,11 +930,12 @@
   "onesound": {
     "open": "Empezar con un sonido",
     "title": "Dame un sonido",
-    "lead": "Cualquiera. Lo dejo en el piano roll con un ritmo simple abajo y el resto lo hacés vos. También podés arrastrar un archivo hasta acá.",
+    "lead": "Cualquiera. Lo pongo a sonar con un ritmo simple abajo y el resto lo hacés vos. También podés arrastrar un archivo hasta acá.",
     "record": "Grabar lo que suena en la compu",
     "file": "Elegir un archivo",
     "own": "Empezar con uno de la app",
     "ownName": "Pluck",
+    "yours": "Tu sonido",
     "recordingHint": "Hacé sonar algo en la compu: un video, un juego, lo que sea.",
     "stop": "Parar y usar esto",
     "working": "Preparando…",
@@ -944,18 +945,13 @@
   },
   "accident": {
     "button": "Accidente",
-    "hint": "Rompe algo chiquito del patrón. Ctrl+Z lo deja como estaba.",
-    "nothing": "Este patrón está vacío: primero poné algo para romper.",
-    "undo": "Ctrl+Z lo deja como estaba.",
+    "hint": "Le pasa algo a {{name}}, al azar. El audio original no se toca.",
+    "back": "Dejarlo como era",
     "what": {
-      "late": "{{name}} se corrió de lugar.",
-      "stutter": "{{name}} se trabó.",
-      "swap": "{{name}} y {{other}} intercambiaron sus partes.",
-      "hole": "{{name}} perdió un pedazo.",
-      "backwards": "{{name}} va al revés en un compás.",
-      "octave": "{{name}} saltó de altura.",
-      "slip": "{{name}} se resbala de una nota a otra.",
-      "ghost": "A {{name}} le aparecieron golpes de más."
+      "backwards": "{{name}} salió al revés.",
+      "stuck": "{{name}} se trabó.",
+      "tape": "{{name}} se quedó sin pilas.",
+      "pieces": "{{name}} se cayó y quedó en pedacitos."
     }
   },
   "settings": {

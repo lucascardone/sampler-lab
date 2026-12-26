@@ -1,6 +1,7 @@
 // "Un sonido": the .exe edition's first screen. The computer asks for one sound (record what
 // is playing, drop a file, or use the one it has), cuts its best moment and leaves it on the
-// piano roll over a plain beat. It never writes the melody. Shown the first time and from
+// piano roll over a plain beat. It never writes the melody. Then the visuals open on their
+// own and play it. Shown the first time and from
 // the start screen and "Mis canciones" afterwards.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -11,10 +12,10 @@ import { api, AUDIO_EXTENSIONS, type Session } from "../../lib/api";
 import { LETTER } from "../../lib/gift";
 import { formatShort } from "../../lib/format";
 import { Icon } from "../../ui/Icon";
-import { prettyName } from "../recording/RecordingsList";
 import { studioEngine } from "../studio/engine";
 import { BUILTIN_DRUMS, type DrumNames, type Song } from "../studio/song";
 import { LetterDialog } from "./LetterDialog";
+import { niceName } from "./niceName";
 import { pickSlice } from "./slice";
 import { startSong } from "./startSong";
 
@@ -114,14 +115,16 @@ export function OneSound({ hasSession, recording, seconds, level, onToggleRecord
           return r.arrayBuffer();
         });
         const audio = await studioEngine().ctx.decodeAudioData(data);
-        const name = prettyName(source.name).slice(0, 32).trim();
+        const name = niceName(source.name, t("onesound.yours"));
         const cut = await api.createSample(sourceId, pickSlice(mono(audio), audio.sampleRate), name);
-        onSession(cut.session, cut.sampleId);
+        // A quiet recording would be lost under the beat. It is one more effect of the sample: it can be undone.
+        const level = await api.addEffect(cut.sampleId, { type: "normalize", peakDb: -1, range: null });
+        onSession(level, cut.sampleId);
         const pitch = (await api.libraryAnalyze(cut.session.id, cut.sampleId).catch(() => null))?.pitch;
         const made = startSong(names(), { kind: "sample", sessionId: cut.session.id, sampleId: cut.sampleId }, name, pitch && pitch.confidence >= 0.6 ? pitch.midi : 60);
         await onStart(made.song, made.channelId);
       }),
-    [work, hasSession, onSession, onStart, names],
+    [work, hasSession, onSession, onStart, names, t],
   );
 
   // Each file once, even if the callbacks change while it is being worked on.
