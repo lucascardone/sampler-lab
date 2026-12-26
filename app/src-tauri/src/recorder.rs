@@ -16,7 +16,7 @@ use serde::Serialize;
 use std::fs::File;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender, TryRecvError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -179,7 +179,9 @@ fn run(
 
     let mut last_tick = Instant::now();
     let result = loop {
-        if stop_rx.try_recv().is_ok() {
+        // Disconnected = nobody holds this recording any more (e.g. the start timed out while the
+        // macOS permission prompt was open): stop too, never record on our own.
+        if !matches!(stop_rx.try_recv(), Err(TryRecvError::Empty)) {
             break Ok(());
         }
         match rx.recv_timeout(Duration::from_millis(50)) {

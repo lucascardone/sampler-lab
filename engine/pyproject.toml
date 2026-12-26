@@ -53,6 +53,13 @@ packages = ["sampler_engine"]
 # installs with `--no-default-groups --group <variant>`.
 default-groups = ["dev", "cu130"]
 conflicts = [[{ group = "cpu" }, { group = "cu126" }, { group = "cu130" }]]
+# Demucs asks for sphn >= 0.1.12, which has no Intel Mac build (it would need Rust and CMake
+# on the user's machine). 0.1.4 is the last one that does; the app only separates audio it
+# already decoded, so sphn just has to import.
+override-dependencies = [
+    "sphn>=0.1.12; sys_platform != 'darwin' or platform_machine != 'x86_64'",
+    "sphn==0.1.4; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+]
 
 # macOS uses the default PyPI wheel (supports Apple's MPS).
 [tool.uv.sources]

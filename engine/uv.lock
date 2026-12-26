@@ -31,6 +31,12 @@ conflicts = [[
     { package = "sampler-engine", group = "cu130" },
 ]]
 
+[manifest]
+overrides = [
+    { name = "sphn", marker = "platform_machine != 'x86_64' or sys_platform != 'darwin'", specifier = ">=0.1.12" },
+    { name = "sphn", marker = "platform_machine == 'x86_64' and sys_platform == 'darwin'", specifier = "==0.1.4" },
+]
+
 [[package]]
 name = "annotated-doc"
 version = "0.0.5"
@@ -288,7 +294,8 @@ dependencies = [
     { name = "numpy", version = "1.26.4", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'x86_64' and sys_platform == 'darwin') or (platform_machine != 'x86_64' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126') or (platform_machine != 'x86_64' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu130') or (platform_machine != 'x86_64' and extra == 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130') or (sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126') or (sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu130') or (sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130')" },
     { name = "pyyaml" },
     { name = "safetensors" },
-    { name = "sphn" },
+    { name = "sphn", version = "0.1.4", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'x86_64' and sys_platform == 'darwin') or (platform_machine != 'x86_64' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126') or (platform_machine != 'x86_64' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu130') or (platform_machine != 'x86_64' and extra == 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130') or (sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126') or (sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu130') or (sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130')" },
+    { name = "sphn", version = "0.2.1", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'x86_64' or sys_platform != 'darwin' or (extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126') or (extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu130') or (extra == 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130')" },
     { name = "torch", version = "2.2.2", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'x86_64' and sys_platform == 'darwin') or (platform_machine != 'x86_64' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126') or (platform_machine != 'x86_64' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu130') or (platform_machine != 'x86_64' and extra == 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130') or (sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126') or (sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu130') or (sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130')" },
     { name = "torch", version = "2.14.1", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine != 'x86_64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126') or (platform_machine == 'x86_64' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu130') or (platform_machine == 'x86_64' and extra == 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130') or (sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126') or (sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu130') or (sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130') or (sys_platform != 'darwin' and extra != 'group-14-sampler-engine-cpu' and extra != 'group-14-sampler-engine-cu126' and extra != 'group-14-sampler-engine-cu130')" },
     { name = "torch", version = "2.14.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cpu') or (extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126') or (extra == 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu130') or (extra == 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130')" },
@@ -1389,8 +1396,46 @@ wheels = [
 
 [[package]]
 name = "sphn"
+version = "0.1.4"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.12' and platform_machine == 'x86_64' and sys_platform == 'darwin'",
+    "python_full_version < '3.12' and platform_machine == 'x86_64' and sys_platform == 'darwin'",
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ef/3d/0dbc3434bde93b85238adb64564e60e9c908c738985113957afcae2e0f3e/sphn-0.1.4.tar.gz", hash = "sha256:d0f20333ee55056929ce13cce174adf438ba9ef021840f30fd7b446aaad4c771", size = 26801, upload-time = "2024-09-12T17:33:10.385Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/69/05/d47de8fd87d43aaeafc2c44b9426bb28239b920d1b97d575a293f2be8d01/sphn-0.1.4-cp311-cp311-macosx_10_12_x86_64.whl", hash = "sha256:dd232d0fea145e294fdcfe195f95f5be89369989c3a4f5cbc7eca8226a7f2d72", size = 1700265, upload-time = "2024-09-12T17:32:28.699Z" },
+    { url = "https://files.pythonhosted.org/packages/6f/e9/c7c30ef20a7e0eb83ccfd88a6398a2ab985e29b2719115f2fba7f8e7fe3e/sphn-0.1.4-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:18570be3343fb520a7cbf38734fc6771c655e4991d8adba433c6710b2abd383b", size = 1551788, upload-time = "2024-09-12T17:32:30.551Z" },
+    { url = "https://files.pythonhosted.org/packages/e9/29/5a3ee590f0cb57003a4b6975c3aa118d50788874fdc68a6680ad782fa33b/sphn-0.1.4-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:32bfc97f02f348c0c271282018b51da9519fd42cf2f4f8ad50d490d0e97d901b", size = 12147842, upload-time = "2024-09-12T17:32:33.002Z" },
+    { url = "https://files.pythonhosted.org/packages/44/1f/826008e14c2b327a09313288e612479b4acc24ca2c00ef6f15ce3fd63c25/sphn-0.1.4-cp311-none-win32.whl", hash = "sha256:cd41f36db406eef8307c29335a2db15ad1e1151fd03655cb37c453bc3ea62f45", size = 1250894, upload-time = "2024-09-12T17:32:35.362Z" },
+    { url = "https://files.pythonhosted.org/packages/5b/aa/58dad670585876f8db904e001f874d580412b99a240bf8706aa02cccb46c/sphn-0.1.4-cp311-none-win_amd64.whl", hash = "sha256:72fe94debd3324be2a8e5f0b49c0c82a4d1b8be06a80eff6cfaae3290369d32c", size = 1433718, upload-time = "2024-09-12T17:32:37.091Z" },
+    { url = "https://files.pythonhosted.org/packages/a2/39/3c745971cf6859a32758cdcce2082f11c8732a7265ce54962fb214ab7d03/sphn-0.1.4-cp312-cp312-macosx_10_12_x86_64.whl", hash = "sha256:ad24711df1adad3c380f098732b537e22e819b3d3f2c46963df1e0ec0e6fcc6e", size = 1699592, upload-time = "2024-09-12T17:32:38.514Z" },
+    { url = "https://files.pythonhosted.org/packages/45/23/636e8f1daef2daa5b8083c4a61dd8931182bd3e73df791d1cde3a794aa21/sphn-0.1.4-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:34d2934c2bd70e8fd1ca1d044baa5bc3b30885ddd118365c97282dc2a08222b1", size = 1550742, upload-time = "2024-09-12T17:32:39.962Z" },
+    { url = "https://files.pythonhosted.org/packages/0e/7b/cbb848269dc657ef0bf62fe695761d866bfd4a030c3ea92f1e31151b973e/sphn-0.1.4-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:5db18b108e0feff02a3f560ecb6d0367891293c61edcdcd759fc515cd7b0d1bc", size = 12164924, upload-time = "2024-09-12T17:32:41.774Z" },
+    { url = "https://files.pythonhosted.org/packages/e0/3c/756329a8d14c07231fe652c7336fb1101d0db912f6f295c51d3393533f2d/sphn-0.1.4-cp312-none-win32.whl", hash = "sha256:a994cfed5c9e0ae0c2ba3ccceeefbadc390c8a94189baf6e3573afb6d1d4ad8e", size = 1252164, upload-time = "2024-09-12T17:32:44.328Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/0e/31e65613f3584129340f131e98df92f018396a658caf4a73402397be215e/sphn-0.1.4-cp312-none-win_amd64.whl", hash = "sha256:459cf2a238780d063b461fdd2043a86846961407b86c4e9e68e387faab5f45e9", size = 1433608, upload-time = "2024-09-12T17:32:46.131Z" },
+]
+
+[[package]]
+name = "sphn"
 version = "0.2.1"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.12' and sys_platform != 'darwin' and extra != 'group-14-sampler-engine-cpu' and extra != 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130'",
+    "python_full_version >= '3.12' and platform_machine != 'x86_64' and sys_platform == 'darwin' and extra != 'group-14-sampler-engine-cpu' and extra != 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130'",
+    "python_full_version >= '3.12' and sys_platform != 'darwin' and extra != 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126' and extra != 'group-14-sampler-engine-cu130'",
+    "python_full_version >= '3.12' and platform_machine != 'x86_64' and sys_platform == 'darwin' and extra != 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126' and extra != 'group-14-sampler-engine-cu130'",
+    "python_full_version >= '3.12' and sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cpu' and extra != 'group-14-sampler-engine-cu126' and extra != 'group-14-sampler-engine-cu130'",
+    "python_full_version >= '3.12' and platform_machine != 'x86_64' and sys_platform == 'darwin' and extra == 'group-14-sampler-engine-cpu' and extra != 'group-14-sampler-engine-cu126' and extra != 'group-14-sampler-engine-cu130'",
+    "(python_full_version >= '3.12' and platform_machine != 'x86_64' and extra != 'group-14-sampler-engine-cpu' and extra != 'group-14-sampler-engine-cu126' and extra != 'group-14-sampler-engine-cu130') or (python_full_version >= '3.12' and sys_platform != 'darwin' and extra != 'group-14-sampler-engine-cpu' and extra != 'group-14-sampler-engine-cu126' and extra != 'group-14-sampler-engine-cu130')",
+    "python_full_version < '3.12' and sys_platform != 'darwin' and extra != 'group-14-sampler-engine-cpu' and extra != 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130'",
+    "python_full_version < '3.12' and platform_machine != 'x86_64' and sys_platform == 'darwin' and extra != 'group-14-sampler-engine-cpu' and extra != 'group-14-sampler-engine-cu126' and extra == 'group-14-sampler-engine-cu130'",
+    "python_full_version < '3.12' and sys_platform != 'darwin' and extra != 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126' and extra != 'group-14-sampler-engine-cu130'",
+    "python_full_version < '3.12' and platform_machine != 'x86_64' and sys_platform == 'darwin' and extra != 'group-14-sampler-engine-cpu' and extra == 'group-14-sampler-engine-cu126' and extra != 'group-14-sampler-engine-cu130'",
+    "python_full_version < '3.12' and sys_platform != 'darwin' and extra == 'group-14-sampler-engine-cpu' and extra != 'group-14-sampler-engine-cu126' and extra != 'group-14-sampler-engine-cu130'",
+    "python_full_version < '3.12' and platform_machine != 'x86_64' and sys_platform == 'darwin' and extra == 'group-14-sampler-engine-cpu' and extra != 'group-14-sampler-engine-cu126' and extra != 'group-14-sampler-engine-cu130'",
+    "(python_full_version < '3.12' and platform_machine != 'x86_64' and extra != 'group-14-sampler-engine-cpu' and extra != 'group-14-sampler-engine-cu126' and extra != 'group-14-sampler-engine-cu130') or (python_full_version < '3.12' and sys_platform != 'darwin' and extra != 'group-14-sampler-engine-cpu' and extra != 'group-14-sampler-engine-cu126' and extra != 'group-14-sampler-engine-cu130')",
+]
 sdist = { url = "https://files.pythonhosted.org/packages/b7/94/0957f866030d6071bcfd285977ff3652bacf85e663a634d3172cf47055a7/sphn-0.2.1.tar.gz", hash = "sha256:3b19b1fece67d979d84080458bed545d1f55ddc5abac6ca5deae2672a184c7fe", size = 33477, upload-time = "2026-01-07T12:00:32.277Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/6c/4c/cda94a813ef7f41bdb241577b7b51e453b59b8b20b184f6bd73ee2f3bdb8/sphn-0.2.1-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:a2238bcb66c21322ddc4a9308d7fbd4903175951ee4357cad8056c5e371e447f", size = 1755729, upload-time = "2026-01-07T12:00:26.067Z" },
