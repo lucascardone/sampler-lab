@@ -1,12 +1,13 @@
-// What the visuals screen remembers on this PC: the scene, "Cambiar solas" and "Suave".
-// The small monitor and the full screen share it.
+// What the visuals remember on this PC: the scene, "Cambiar solas", "Suave" and the place
+// behind the studio ("Fondo").
 import { useCallback, useState } from "react";
-import { SCENES, type SceneId } from "./scenes";
+import { DESKS, SCENES, type DeskId, type SceneId } from "./scenes";
 
 export interface VisualsPrefs {
   scene: SceneId;
   auto: boolean;
   soft: boolean;
+  desk: DeskId;
 }
 
 const KEY = "sampler-lab.visuals";
@@ -14,12 +15,13 @@ const KEY = "sampler-lab.visuals";
 function load(): VisualsPrefs {
   // Someone who asked Windows for less motion starts in "Suave".
   const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  const base: VisualsPrefs = { scene: "windows", auto: true, soft: calm };
+  const base: VisualsPrefs = { scene: "sky", auto: true, soft: calm, desk: "sky" };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     return {
       scene: SCENES.includes(raw.scene) ? raw.scene : base.scene,
       auto: typeof raw.auto === "boolean" ? raw.auto : base.auto,
+      desk: raw.desk === "none" || DESKS.includes(raw.desk) ? raw.desk : base.desk,
       soft: typeof raw.soft === "boolean" ? raw.soft : base.soft,
     };
   } catch {

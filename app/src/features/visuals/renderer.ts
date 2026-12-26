@@ -1,7 +1,7 @@
 // Runs a scene on a canvas, in time with the studio engine: reads the speakers' signal and
 // the playhead, asks the director where the song is, builds the Frame, paints, then adds
 // what lives above every scene: the arrow, the cuts, the silence and the pigeons.
-// Two of these can run at once (the small monitor in the top bar and the full screen).
+// It runs in two places: the full screen (`stage`) and, quietly, behind the studio.
 import { studioEngine } from "../studio/engine";
 import type { PlayMode, Song } from "../studio/song";
 import { FlashGuard, Onset, bandMean, hash, logBands } from "./analysis";
@@ -88,7 +88,7 @@ export class VisualsRenderer {
 
   /**
    * `lines` is about how many internal pixels tall the picture is: fewer = chunkier.
-   * `fps` caps the small monitor so it stays cheap while you work. `stage` = the full
+   * `fps` caps the one behind the studio so it stays cheap while you work. `stage` = the full
    * screen, with everything on.
    */
   constructor(
@@ -231,14 +231,16 @@ export class VisualsRenderer {
     const { soft } = this.opts;
     const base = {
       g, w: paper.width, h: paper.height, t: now / 1000, dt, bands: this.bands, wave: this.wave, level, bass, song,
-      title: song?.title || this.opts.title, words: this.opts.words, soft,
+      title: song?.title || this.opts.title, words: this.opts.words, soft, bare: !this.stage,
       flash: () => this.guard.allow(now / 1000, soft),
     };
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
 
     if (!head) {
-      if (this.index >= 0 || !this.idle) this.idle = idleScene();
+      // Behind the studio the place just goes on, with nobody playing.
+      if (!this.stage) this.idle = this.painter;
+      else if (this.index >= 0 || !this.idle) this.idle = idleScene();
       this.index = -1;
       this.pending = [];
       this.punch = this.wasDrop = this.quiet = this.playedFor = this.darkSince = 0;
@@ -261,7 +263,8 @@ export class VisualsRenderer {
     const steps = this.pass * this.plan.total + this.index + Math.min(0.99, (now - this.stepAt) / 1000 / perStep);
     const act = actAt(this.plan, steps);
     // A drop by hand: the same shape, in seconds.
-    const asked = this.handDue;
+    // One at a time, however fast the button is pressed: a string of them would flicker.
+    const asked = this.handDue && now - this.handAt > 900;
     if (asked) this.handAt = now;
     this.handDue = false;
     const hand = (now - this.handAt) / 1000;
@@ -293,7 +296,9 @@ export class VisualsRenderer {
     const since = steps - this.startedAt;
     // The light only lingers at full on the drop itself; the rest of the time blacks stay black.
     let trail = TRAILS[this.painting] * (act.drop === 1 ? 1 : 0.55);
-    if (this.boot && since < BOOT && hand > 4) {
+    if (!this.stage) {
+      this.painter(frame);
+    } else if (this.boot && since < BOOT && hand > 4) {
       trail = 0;
       this.boot({ ...frame, steps: since });
     } else if (this.darkSince || (this.quiet > QUIET && now - this.litAt > LIT * 1000 && !!song && restsFor(song, mode, this.index, 8))) {
@@ -314,10 +319,8 @@ export class VisualsRenderer {
       this.painter(frame);
       this.leave(now);
       if (!soft) this.corrupt(now, act.drop);
-      if (this.stage) {
-        this.point(dt);
-        this.visit(now / 1000);
-      }
+      this.point(dt);
+      this.visit(now / 1000);
     }
     this.post?.draw(paper, { dt, trail, punch: this.punch, build: act.build, drop: act.drop, soft, ...cover });
   };

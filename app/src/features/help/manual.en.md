@@ -332,7 +332,7 @@ In **Pattern** mode the pattern is exported; in **Song** mode, the whole track. 
 
 ## Start from one sound
 
-In the **Sampler Lab.exe** edition (**Settings → Style**) the app greets you with **Give me one sound**. Give it one, any one: it finds the best bit, tunes it if it can, and plays it back with a plain beat under it. The visuals open on their own; **Esc** takes you to the Studio, where your sound is waiting on the piano roll. The melody is yours.
+In the **Sampler Lab.exe** edition (**Settings → Style**) the app greets you with **Give me one sound**. Give it one, any one: it finds the best bit, tunes it if it can, and plays it back with a plain beat under it. The visuals open on their own and, after the first drop, the app appears over them with your sound on the piano roll (**Esc** brings it sooner). The melody is yours.
 
 - **Record what's playing on this computer**: play something and click **Stop and use this**.
 - **Choose a file**, or drop it on the window.
@@ -348,14 +348,15 @@ It starts a new song: the one you had open stays saved in **My songs**. The whol
 The special edition, **Sampler Lab.exe**, comes with visuals: the whole screen follows your music. They are made on the spot from your song (its sounds, steps, notes and name), so every track looks different.
 
 1. In **Settings → Style** pick **Sampler Lab.exe**.
-2. In the Studio, click **Visuals** at the top.
-3. Press **Play**. You can keep playing your MIDI keyboard meanwhile, and **Space** stops or starts.
+2. They are already there: you see them **behind the app** while you work. In the Studio, at the top, **Backdrop** changes the place: Sky, Sea, Grass or Cables. **No backdrop** leaves it plain black.
+3. To see them whole, words and all, click **Visuals**.
+4. Press **Play**. You can keep playing your MIDI keyboard meanwhile, and **Space** stops or starts.
 
 The visuals know your song ahead of time. If the kick goes quiet for a bar or more and then returns, that return is the **drop**: the picture pulls together, goes dark for an instant and bursts. If it stays quiet for longer, everything calms down. If your loop never stops, the drop comes every four bars.
 
 The controls are at the bottom. They hide if you don't move the mouse while it plays; move it and they come back.
 
-- **Scene**: Windows, Code, Copying, Blueprint, Pipes or Sky.
+- **Scene**: Sky, Sea (every kick brings a wave), Grass (every hit grows a flower), Cables, Windows, Code or Copying.
 - **Drop**: sets off the big moment whenever you like.
 - **Full screen**: for a projector or a TV.
 - **More → Auto-change scenes**: every 8 bars or more, cuts to another scene right on the drop.

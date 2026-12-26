@@ -6,13 +6,17 @@
 import type { Song } from "../studio/song";
 import { hash } from "./analysis";
 import { BLUE, INK, MESHES, MONO, PIGEON, PINK, RED, SYS, VOID, sprite, stretched, windowBox, wire } from "./draw";
+import { cablesScene, duskHill, grassScene, seaScene, skyPainter } from "./land";
 import { songListing } from "./listing";
 
-export const SCENES = ["windows", "code", "copy", "machine", "pipes", "sky"] as const;
+export const SCENES = ["sky", "sea", "grass", "cables", "windows", "code", "copy"] as const;
 export type SceneId = (typeof SCENES)[number];
+/** The ones that can live behind the studio: places, with nothing to read in them. */
+export const DESKS = ["sky", "sea", "grass", "cables"] as const satisfies readonly SceneId[];
+export type DeskId = (typeof DESKS)[number] | "none";
 
 /** How much the glow keeps of the past in each one (post.ts); bright pictures keep none. */
-export const TRAILS: Record<SceneId, number> = { windows: 0.85, code: 0.9, copy: 0.5, machine: 0, pipes: 0.6, sky: 0 };
+export const TRAILS: Record<SceneId, number> = { sky: 0, sea: 0, grass: 0, cables: 0.35, windows: 0, code: 0, copy: 0 };
 
 export interface VisualHit {
   name: string;
@@ -68,6 +72,8 @@ export interface Frame {
   title: string;
   words: VisualWords;
   soft: boolean;
+  /** Behind the studio: only the place, nothing written, nothing sudden. */
+  bare: boolean;
   /** May the whole screen change its light now? */
   flash: () => boolean;
   /** Send the arrow somewhere. */
@@ -75,8 +81,6 @@ export interface Frame {
 }
 
 export type Scene = (f: Frame) => void;
-
-const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
 function clear(f: Frame, color = VOID) {
   f.g.fillStyle = color;
@@ -119,9 +123,10 @@ function waveLine(f: Frame, x: number, y: number, w: number, h: number, thick = 
 /** A tidy desktop with the song's sounds on it, waiting. */
 export function idleScene(): Scene {
   let since = 0;
+  const sky = skyPainter();
   return (f) => {
     const { g, w, h } = f;
-    clear(f);
+    sky(f);
     since += f.dt;
     const chans = f.song?.channels.slice(0, 5) ?? [];
     chans.forEach((c, i) => {
@@ -236,8 +241,10 @@ interface Win {
 function windowsScene(): Scene {
   let wins: Win[] = [];
   let count = 0;
-  let first = true;
-  let fade = 0;
+  const place = duskHill();
+  /** The place without windows, for the windows to show. */
+  const shot = document.createElement("canvas");
+  let thrown: { x: number; y: number }[] = [];
   let bigName = "";
   let pop = -9;
   let stamp = 0;
@@ -245,16 +252,12 @@ function windowsScene(): Scene {
   const dropped = dropWatch();
   return (f) => {
     const { g, w, h } = f;
-    if (first) clear(f);
-    first = false;
-    // Old frames stay and sink into black: that is the trail. In fixed ticks, so it looks
-    // the same at any frame rate.
-    fade += f.dt;
-    if (fade > 1 / 30) {
-      fade %= 1 / 30;
-      g.fillStyle = `rgba(0,0,0,${f.drop > 0.9 ? 0.06 : 0.16})`;
-      g.fillRect(0, 0, w, h);
+    place(f);
+    if (shot.width !== w || shot.height !== h) {
+      shot.width = w;
+      shot.height = h;
     }
+    shot.getContext("2d")!.drawImage(g.canvas, 0, 0);
     const bw = w * 0.55;
     const bh = h * 0.56;
     const home = { x: (w - bw) / 2, y: (h - bh) / 2 };
@@ -278,10 +281,22 @@ function windowsScene(): Scene {
 
     if (dropped(f)) {
       pop = f.t;
+      thrown = [];
       if (!f.soft) Object.assign(big, { x: home.x, y: home.y, vx: (f.drops % 2 ? 1 : -1) * w * 0.55, vy: -h * 0.5, loose: true });
     }
     if (big.loose && f.drop < 0.55) big.loose = false;
 
+    // Each window looks at the same place, from closer. What it frames never depends on where
+    // the window is, and it is kept dark: a flying window would flicker otherwise.
+    const view = (b: { x: number; y: number; w: number; h: number }, zoom: number, seed: number) => {
+      const vw = b.w / zoom;
+      const vh = b.h / zoom;
+      g.imageSmoothingEnabled = false;
+      g.drawImage(shot, (w - vw) * (0.15 + 0.7 * hash(seed, 31)), (h - vh) * 0.45, vw, vh, b.x, b.y, b.w, b.h);
+      g.fillStyle = "rgba(0, 0, 0, 0.6)";
+      g.fillRect(b.x, b.y, b.w, b.h);
+      g.fillStyle = INK;
+    };
     const small = (v: Win) => {
       const b = windowBox(g, v.x, v.y, v.w, v.h, v.title, v.kind === 1 ? BLUE : INK);
       g.save();
@@ -290,6 +305,7 @@ function windowsScene(): Scene {
       g.clip();
       g.strokeStyle = INK;
       g.fillStyle = INK;
+      if (v.kind !== 1) view(b, 4, Math.round(v.x));
       if (v.kind === 0) waveLine(f, b.x, b.y, b.w, b.h);
       else if (v.kind === 1) {
         for (let i = 0; i < b.w / 5; i++) {
@@ -308,6 +324,7 @@ function windowsScene(): Scene {
       g.beginPath();
       g.rect(b.x, b.y, b.w, b.h);
       g.clip();
+      view(b, 2.4, 1);
       waveLine(f, b.x, b.y, b.w, b.h, 2 + Math.round(f.punch * 3));
       g.restore();
     };
@@ -326,10 +343,13 @@ function windowsScene(): Scene {
         big.vx *= -1;
       }
       stamp += f.dt;
-      if (stamp > 0.04) {
+      if (stamp > 0.05) {
         stamp = 0;
-        main(big.x, big.y, 1);
+        thrown.push({ x: big.x, y: big.y });
       }
+      thrown = thrown.slice(-26);
+      for (const p of thrown) main(p.x, p.y, 1);
+      main(big.x, big.y, 1);
     } else {
       for (const v of wins) small(v);
       main(home.x, home.y, (1 - f.build * 0.35) * (1 + f.punch * 0.07));
@@ -366,12 +386,12 @@ function codeScene(): Scene {
   a.font = `11px ${MONO}`;
   a.textBaseline = "top";
   for (let row = 0; row < 2; row++) {
-    a.fillStyle = row ? RED : INK;
+    a.fillStyle = row ? "#ffd84a" : INK;
     for (let i = 0; i < 96; i++) a.fillText(String.fromCharCode(32 + i), i * CW, row * CH + 1);
   }
   return (f) => {
     const { g, w, h } = f;
-    clear(f);
+    clear(f, BLUE);
     if (f.song && f.song !== from) {
       from = f.song;
       // The atlas is plain ASCII: accents lose their mark instead of leaving a hole.
@@ -460,6 +480,7 @@ function copyScene(): Scene {
   }
   let sheets: Sheet[] = [];
   let current = "";
+  const sky = skyPainter();
   const paper = (g: CanvasRenderingContext2D, x: number, y: number, s: number, ink: string) => {
     g.fillStyle = ink;
     g.fillRect(x, y, s * 0.78, s);
@@ -476,7 +497,7 @@ function copyScene(): Scene {
   };
   return (f) => {
     const { g, w, h } = f;
-    clear(f);
+    sky(f);
     for (const hit of f.hits) {
       sheets.push({ born: f.t, name: hit.name, kick: hit.kick });
       current = hit.name;
@@ -530,245 +551,18 @@ function copyScene(): Scene {
   };
 }
 
-// ---- Plano: one enormous machine on alarm red ---------------------------------------------------
-
-function machineScene(): Scene {
-  let turn = 0;
-  let shape = 0;
-  let night = false;
-  const lit = new Float32Array(16);
-  const dropped = dropWatch();
-  return (f) => {
-    const { g, w, h } = f;
-    if (dropped(f)) {
-      shape++;
-      if (f.flash()) night = !night;
-    }
-    clear(f, night ? VOID : RED);
-    turn += f.dt * (0.3 + f.level * 0.7) + f.punch * f.dt * 2.4;
-    // One machine, then four, then sixteen: the build cuts it into pieces, the drop puts
-    // it back together.
-    // At the top it flips through the same few machines, one per beat.
-    const mesh = MESHES[(shape + (f.drop > 0.6 && !f.soft ? dropBeat(f) : 0)) % MESHES.length];
-    const n = f.drop > 0.3 || f.progress < 0.5 ? 1 : f.build > 0 ? 4 : 2;
-    for (const hit of f.hits) {
-      lit[hit.row % 16] = 1;
-      f.aim(w * (0.5 + 0.28 * Math.cos(hit.row * 2.4)), h * (0.5 + 0.28 * Math.sin(hit.row * 2.4)));
-    }
-    g.strokeStyle = night ? RED : VOID;
-    g.lineJoin = "round";
-    let any = 0;
-    for (let i = 0; i < 16; i++) {
-      lit[i] = Math.max(0, lit[i] - f.dt * 8);
-      any = Math.max(any, lit[i]);
-    }
-    for (let j = 0; j < n; j++)
-      for (let i = 0; i < n; i++) {
-        const k = j * n + i;
-        const glow = n === 1 ? any : lit[k % Math.max(1, Math.min(16, f.song?.channels.length ?? 1))];
-        const size = (h / n) * 0.36 * (1 + f.punch * 0.08 + (n === 1 ? f.drop * 0.35 : 0));
-        const x = ((i + 0.5) / n) * w;
-        const y = ((j + 0.5) / n) * h;
-        const ax = 0.42 + Math.sin(turn * 0.6) * 0.3 + k * 0.105;
-        const ay = turn + k * 0.105;
-        // The last positions, thin, behind it: a print that didn't advance.
-        if (n === 1 && !f.soft) {
-          g.lineWidth = 1;
-          for (let e = 1; e <= 5; e++) wire(g, mesh, x, y, size, ax, ay - e * 0.07, -e * (4 + f.punch * 16));
-        }
-        g.lineWidth = (n === 1 ? 3 : 2) + glow * 2;
-        wire(g, mesh, x, y, size, ax, ay);
-      }
-    g.fillStyle = g.strokeStyle;
-    g.textBaseline = "bottom";
-    g.font = `700 11px ${SYS}`;
-    g.fillText(f.hits[0]?.name ?? f.title, 10, h - 8);
-  };
-}
-
-// ---- Tuberías: every sound lays its own pipe; the drop turns the room -----------------------------
-
-const DIRS = [
-  [1, 0, 0],
-  [-1, 0, 0],
-  [0, 1, 0],
-  [0, -1, 0],
-  [0, 0, 1],
-  [0, 0, -1],
-] as const;
-const ROOM = [4, 2, 3] as const;
-
-function pipesScene(): Scene {
-  interface Head {
-    at: [number, number, number];
-    dir: number;
-    last?: Bit;
-  }
-  interface Bit {
-    a: readonly number[];
-    /** Where it reached before it last grew. */
-    grown: readonly number[];
-    b: readonly number[];
-    color: string;
-    born: number;
-  }
-  let bits: Bit[] = [];
-  const heads = new Map<number, Head>();
-  const kinds = new Map<number, VisualHit>();
-  let rush = 0;
-  let burst = 0;
-  let seed = 1;
-  let angle = 0.5;
-  let goal = 0.5;
-  const dropped = dropWatch();
-  return (f) => {
-    const { g, w, h } = f;
-    clear(f);
-    if (dropped(f)) {
-      goal += Math.PI / 2;
-      rush = f.soft ? 0 : 7;
-      bits = bits.slice(-40);
-    }
-    goal += f.dt * 0.06;
-    angle += (goal - angle) * Math.min(1, f.dt * (f.soft ? 1.5 : 7));
-    const scale = Math.min(w / 10.5, h / 6.6) * (1 - f.build * 0.12 + f.drop * 0.2);
-    const [ca, sa] = [Math.cos(angle), Math.sin(angle)];
-    const spot = (p: readonly number[]) => {
-      const x = p[0] * ca + p[2] * sa;
-      const z = -p[0] * sa + p[2] * ca;
-      const y = p[1] * 0.94 - z * 0.34;
-      const k = 15 / (15 + z);
-      return [w / 2 + x * scale * k, h / 2 + y * scale * k, z, k] as const;
-    };
-    const grow = (hit: Pick<VisualHit, "row" | "kick" | "snare">, cells: number) => {
-      let head = heads.get(hit.row);
-      if (!head) {
-        head = { at: [0, 1, 2].map((i) => Math.round((hash(hit.row * 3 + 1, i) * 2 - 1) * ROOM[i] * 0.7)) as Head["at"], dir: Math.floor(hash(hit.row, 9) * 6) };
-        heads.set(hit.row, head);
-      }
-      for (let c = 0; c < cells; c++) {
-        const inside = (d: number) => DIRS[d].every((v, i) => Math.abs(head.at[i] + v) <= ROOM[i]);
-        const before = head.dir;
-        if (!inside(head.dir) || hash(seed, 1) < 0.35) {
-          const options = [0, 1, 2, 3, 4, 5].filter((d) => d !== (before ^ 1) && d !== before && inside(d));
-          head.dir = options[Math.floor(hash(seed, 2) * options.length)] ?? before ^ 1;
-        }
-        seed++;
-        const next = head.at.map((v, i) => v + DIRS[head.dir][i]) as Head["at"];
-        // Straight on: the same pipe gets longer. A turn starts another one at an elbow.
-        if (before === head.dir && head.last && bits.includes(head.last)) Object.assign(head.last, { grown: head.last.b, b: next, born: f.t });
-        else {
-          head.last = { a: head.at, grown: head.at, b: next, color: hit.kick ? RED : hit.snare ? BLUE : INK, born: f.t };
-          bits.push(head.last);
-        }
-        head.at = next;
-      }
-      return head.at;
-    };
-    for (const hit of f.hits) {
-      kinds.set(hit.row, hit);
-      const [x, y] = spot(grow(hit, hit.kick ? 2 : 1));
-      f.aim(x, y);
-    }
-    // The drop: every pipe in the room runs at once.
-    if (!f.soft) burst += f.dt;
-    for (; burst > 0.06 && rush > 0; burst -= 0.06, rush--) for (const kind of kinds.values()) grow(kind, 1);
-    if (!rush) burst = 0;
-    if (bits.length > 110) bits = bits.slice(-110);
-    const fat = scale * 0.42 * (1 + f.punch * 0.18);
-    const drawn = bits
-      .map((b) => {
-        const p = spot(b.a);
-        const grow = Math.min(1, (f.t - b.born) / 0.09);
-        const end = b.grown.map((v, i) => v + (b.b[i] - v) * grow);
-        const q = spot(end);
-        return { p, q, z: (p[2] + q[2]) / 2, b };
-      })
-      .sort((m, n) => n.z - m.z);
-    for (const { p, q, b } of drawn) {
-      const t = fat * p[3];
-      const line = (width: number, color: string, off = 0) => {
-        g.strokeStyle = color;
-        g.lineWidth = Math.max(1, width);
-        g.beginPath();
-        g.moveTo(p[0] - off, p[1] - off);
-        g.lineTo(q[0] - off, q[1] - off);
-        g.stroke();
-      };
-      g.lineCap = "round";
-      line(t + 3, VOID);
-      line(t, b.color);
-      line(t * 0.12, VOID, -t * 0.24);
-      for (const [r, color] of [[t * 0.76, VOID], [t * 0.76 - 1.5, b.color]] as const) {
-        g.fillStyle = color;
-        g.beginPath();
-        g.arc(p[0], p[1], Math.max(0, r), 0, 6.2832);
-        g.fill();
-      }
-    }
-    g.lineCap = "butt";
-  };
-}
-
-// ---- Cielo: a desktop wallpaper sky, one word at a time -----------------------------------------
-
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const SKY = [
-  [38, 92, 214],
-  [96, 158, 246],
-  [184, 216, 255],
-  [255, 255, 255],
-];
+// ---- Cielo: a wallpaper and words that don't fit -------------------------------------------------
 
 function skyScene(): Scene {
-  const CELL = 3;
-  const small = document.createElement("canvas");
-  let img: ImageData | null = null;
+  const sky = skyPainter();
   let word = "";
   let wordAt = -9;
   let place = 0;
   let loudAt = -9;
-  let drift = 0;
-  const noise = (x: number, y: number) => {
-    const xi = Math.floor(x);
-    const yi = Math.floor(y);
-    const u = x - xi;
-    const v = y - yi;
-    const s = u * u * (3 - 2 * u);
-    const r = v * v * (3 - 2 * v);
-    const top = hash(xi, yi) * (1 - s) + hash(xi + 1, yi) * s;
-    const low = hash(xi, yi + 1) * (1 - s) + hash(xi + 1, yi + 1) * s;
-    return top * (1 - r) + low * r;
-  };
   return (f) => {
     const { g, w, h } = f;
-    const sw = Math.ceil(w / CELL);
-    const sh = Math.ceil(h / CELL);
-    const sg = small.getContext("2d")!;
-    if (!img || small.width !== sw || small.height !== sh) {
-      small.width = sw;
-      small.height = sh;
-      img = sg.createImageData(sw, sh);
-    }
-    // The wind holds its breath, then blows.
-    drift += f.dt * (1.2 + f.level * 5) * (1 - f.build * 0.85) * (1 + f.drop * (f.soft ? 0.5 : 5));
-    const px = img.data;
-    for (let y = 0; y < sh; y++) {
-      const low = y / sh;
-      for (let x = 0; x < sw; x++) {
-        const c = noise((x + drift) / 34, y / 17) * 0.6 + noise((x + drift * 1.6) / 13, y / 8) * 0.28 + noise(x / 5 + drift * 0.3, y / 4) * 0.12;
-        const v = clamp((c - 0.4 + low * 0.1) * 3.6) * 3;
-        const i = Math.min(3, Math.floor(v + (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16));
-        const o = (y * sw + x) * 4;
-        px[o] = SKY[i][0];
-        px[o + 1] = SKY[i][1];
-        px[o + 2] = SKY[i][2];
-        px[o + 3] = 255;
-      }
-    }
-    sg.putImageData(img, 0, 0);
-    g.imageSmoothingEnabled = false;
-    g.drawImage(small, 0, 0, sw * CELL, sh * CELL);
+    sky(f);
+    if (f.bare) return;
     const loud = f.hits.find((x) => x.kick) ?? f.hits.find((x) => !x.minor);
     if (loud) loudAt = f.t;
     // Hats only get the sky when nothing else has played for a while.
@@ -811,10 +605,12 @@ export function makeScene(id: SceneId): Scene {
       return codeScene();
     case "copy":
       return copyScene();
-    case "machine":
-      return machineScene();
-    case "pipes":
-      return pipesScene();
+    case "sea":
+      return seaScene();
+    case "grass":
+      return grassScene();
+    case "cables":
+      return cablesScene();
     case "sky":
       return skyScene();
   }

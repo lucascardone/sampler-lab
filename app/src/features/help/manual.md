@@ -332,7 +332,7 @@ En modo **Patrón** se exporta el patrón; en modo **Canción**, el tema entero.
 
 ## Empezar con un sonido
 
-En la edición **Sampler Lab.exe** (**Ajustes → Estilo**) la app te recibe con **Dame un sonido**. Le das uno solo, cualquiera, y ella encuentra el mejor pedacito, lo afina si puede y lo pone a sonar con un ritmo simple abajo. Las visuales se abren solas; con **Esc** volvés al Estudio, donde tu sonido te espera en el piano roll. La melodía la hacés vos.
+En la edición **Sampler Lab.exe** (**Ajustes → Estilo**) la app te recibe con **Dame un sonido**. Le das uno solo, cualquiera, y ella encuentra el mejor pedacito, lo afina si puede y lo pone a sonar con un ritmo simple abajo. Las visuales se abren solas y, después del primer drop, la app aparece encima con tu sonido en el piano roll (con **Esc** la traés antes). La melodía la hacés vos.
 
 - **Grabar lo que suena en la compu**: hacé sonar algo y tocá **Parar y usar esto**.
 - **Elegir un archivo**, o arrastralo hasta la ventana.
@@ -348,14 +348,15 @@ Se arma como una canción nueva: la que tenías abierta queda guardada en **Mis 
 La edición especial **Sampler Lab.exe** trae visuales: la pantalla entera sigue tu música. Se generan en el momento con tu canción (sus sonidos, pasos, notas y nombre), así que cada tema se ve distinto.
 
 1. En **Ajustes → Estilo** elegí **Sampler Lab.exe**.
-2. En el Estudio, arriba, tocá **Visuales**.
-3. Dale a **Reproducir**. Mientras tanto podés seguir tocando con el teclado MIDI, y **Espacio** para o arranca.
+2. Ya están: se ven **detrás de la app** mientras trabajás. En el Estudio, arriba, **Fondo** cambia el lugar: Cielo, Mar, Pasto o Cables. **Sin fondo** lo deja negro liso.
+3. Para verlas enteras, con palabras y todo, tocá **Visuales**.
+4. Dale a **Reproducir**. Mientras tanto podés seguir tocando con el teclado MIDI, y **Espacio** para o arranca.
 
 Las visuales conocen tu canción de antemano. Si el bombo se calla un compás o más y después vuelve, ese regreso es el **drop**: la imagen se junta, se apaga un instante y explota. Si se calla por más tiempo, todo queda en calma. Si tu loop no para nunca, el drop llega cada cuatro compases.
 
 Abajo están los controles. Se esconden si no movés el mouse mientras suena; movelo y vuelven.
 
-- **Escena**: Ventanas, Código, Copiando, Plano, Tuberías o Cielo.
+- **Escena**: Cielo, Mar (cada bombo trae una ola), Pasto (cada golpe hace crecer una flor), Cables, Ventanas, Código o Copiando.
 - **Drop**: lanza el momento fuerte cuando vos quieras.
 - **Pantalla completa**: para un proyector o una tele.
 - **Más → Cambiar solas**: cada 8 compases o más, corta a otra escena justo en el drop.

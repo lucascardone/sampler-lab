@@ -14,10 +14,10 @@ export const MONO = '"Lucida Console", Consolas, monospace';
 type G = CanvasRenderingContext2D;
 
 /** Big serif words squeezed or pulled to fill a box exactly. */
-export function stretched(g: G, text: string, x: number, y: number, w: number, h: number, color: string) {
+export function stretched(g: G, text: string, x: number, y: number, w: number, h: number, color: string, face = SERIF) {
   if (!text.trim() || w <= 0 || h <= 0) return;
   g.save();
-  g.font = `700 100px ${SERIF}`;
+  g.font = `700 100px ${face}`;
   g.textBaseline = "alphabetic";
   g.textAlign = "left";
   const m = g.measureText(text);

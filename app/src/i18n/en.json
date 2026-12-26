@@ -930,10 +930,30 @@
       "back": "%s is back",
       "copying": "Copying %s"
     },
+    "desk": "Backdrop",
+    "deskHint": "The place you see behind the app; it follows your music",
+    "deskNone": "No backdrop",
+    "deskNoneHint": "Plain black, to focus or use less power",
     "scenes": {
+      "sky": {
+        "name": "Sky",
+        "desc": "Clouds that run with the wind of your song"
+      },
+      "sea": {
+        "name": "Sea",
+        "desc": "Every kick brings a wave"
+      },
+      "grass": {
+        "name": "Grass",
+        "desc": "Every hit grows a flower"
+      },
+      "cables": {
+        "name": "Cables",
+        "desc": "At night: each sound runs along its cable"
+      },
       "windows": {
         "name": "Windows",
-        "desc": "Every sound opens a window; the big one belongs to the kick"
+        "desc": "Each sound opens a window at dusk"
       },
       "code": {
         "name": "Code",
@@ -942,18 +962,6 @@
       "copy": {
         "name": "Copying",
         "desc": "A progress bar waiting for the drop"
-      },
-      "machine": {
-        "name": "Blueprint",
-        "desc": "One enormous old machine, drawn on red"
-      },
-      "pipes": {
-        "name": "Pipes",
-        "desc": "Every sound lays its own pipe"
-      },
-      "sky": {
-        "name": "Sky",
-        "desc": "Wallpaper clouds and enormous words"
       }
     }
   },

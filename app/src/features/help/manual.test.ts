@@ -47,7 +47,7 @@ describe("manual", () => {
   it("explains the visuals with the words the UI shows", () => {
     const sec = parseManual(md)[0].sections.find((s) => s.title === "Visuales");
     expect(sec).toBeDefined();
-    for (const word of ["Sampler Lab.exe", "Escena", "Cambiar solas", "Suave", "Drop", "Más", "Pantalla completa", "Cerrar", "Ventanas", "Código", "Copiando", "Plano", "Tuberías", "Cielo"])
+    for (const word of ["Sampler Lab.exe", "Escena", "Cambiar solas", "Suave", "Drop", "Más", "Pantalla completa", "Cerrar", "Ventanas", "Código", "Copiando", "Mar", "Pasto", "Cables", "Fondo", "Sin fondo", "Cielo"])
       expect(sec!.body).toContain(word);
   });
 

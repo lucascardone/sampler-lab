@@ -16,6 +16,8 @@ import type { VisualsPrefs } from "./useVisuals";
 import { VisualsCanvas } from "./VisualsCanvas";
 
 const IDLE_MS = 3000;
+/** The show ends by itself a bar after its first drop: the app comes back over the picture. */
+const SHOW_STEPS = 80;
 
 /** The real window goes full screen; in a plain browser (dev), the page does. */
 async function setFullscreen(on: boolean) {
@@ -59,6 +61,16 @@ export function VisualsStage({ show, prefs, onPrefs, onTogglePlay, onClose }: Pr
     return () => before?.focus?.();
   }, []);
 
+  // Unless somebody has taken the controls: then it is theirs.
+  const touched = useRef(false);
+  const leave = useRef(onClose);
+  leave.current = onClose;
+  useEffect(() => {
+    if (!show) return;
+    const id = setTimeout(() => touched.current || leave.current(), (SHOW_STEPS * 15000) / (engine.heardSong()?.bpm ?? 120));
+    return () => clearTimeout(id);
+  }, [show, engine]);
+
   // Leaving the screen always gives the window back.
   useEffect(() => {
     if (!full) return;
@@ -94,13 +106,17 @@ export function VisualsStage({ show, prefs, onPrefs, onTogglePlay, onClose }: Pr
         onClose();
       }
     };
+    const hold = () => {
+      touched.current = true;
+      wake();
+    };
     window.addEventListener("pointermove", wake);
-    window.addEventListener("pointerdown", wake);
+    window.addEventListener("pointerdown", hold);
     window.addEventListener("keydown", onKey, true);
     return () => {
       clearTimeout(id);
       window.removeEventListener("pointermove", wake);
-      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("pointerdown", hold);
       window.removeEventListener("keydown", onKey, true);
     };
   }, [onClose, show]);

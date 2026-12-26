@@ -20,10 +20,10 @@ import { HelpDialog } from "./features/help/HelpDialog";
 import { SettingsDialog } from "./features/settings/SettingsDialog";
 import type { RemoteInfo } from "./lib/api";
 import { currentEdition, useEdition } from "./lib/edition";
+import { Picker } from "./ui/Picker";
 import { VisualsCanvas } from "./features/visuals/VisualsCanvas";
 import { VisualsStage } from "./features/visuals/VisualsStage";
-import { nextOf } from "./features/visuals/analysis";
-import { SCENES } from "./features/visuals/scenes";
+import { DESKS, type DeskId } from "./features/visuals/scenes";
 import { useVisualsPrefs } from "./features/visuals/useVisuals";
 import { useVisualWords } from "./features/visuals/useVisualWords";
 import { OneSound, oneSoundSeen, type Incoming } from "./features/onesound/OneSound";
@@ -57,6 +57,7 @@ export default function App() {
   const [visualsOpen, setVisualsOpen] = useState(false);
   const [visuals, changeVisuals] = useVisualsPrefs();
   const words = useVisualWords();
+  const desk = edition === "exe" && visuals.desk !== "none" ? visuals.desk : null;
   const [oneSound, setOneSound] = useState(false);
   /** While "Un sonido" is open, files that are dropped or recorded go to it. */
   const asking = useRef(oneSound);
@@ -335,7 +336,10 @@ export default function App() {
   );
 
   return (
-    <div className={`app ${dragOver ? "drag-over" : ""}`}>
+    <div className={`app ${dragOver ? "drag-over" : ""} ${desk ? "on-desk" : ""} ${desk && oneSound ? "asking" : ""}`}>
+      {/* The place the app lives in: it follows the song behind the panels. The full screen
+          has its own, so this one rests meanwhile. */}
+      {desk && !visualsOpen && <VisualsCanvas className="desk" lines={300} fps={30} scene={desk} soft={visuals.soft} title="" words={words} />}
       <header className="topbar">
         <h1>
           {t("app.title")}
@@ -370,23 +374,23 @@ export default function App() {
           <Icon name="phone" /> {remote ? t("phone.buttonOn") : t("phone.button")}
         </button>
         {edition === "exe" && tab === "studio" && (
-          <button className="visuals-btn" onClick={() => setVisualsOpen(true)} title={t("visuals.buttonHint")}>
-            {visualsOpen ? (
-              <span className="visuals-mini" />
-            ) : (
-              <VisualsCanvas
-                className="visuals-mini"
-                lines={120}
-                fps={20}
-                scene={visuals.scene}
-                soft={visuals.soft}
-                title={t("app.title")}
-                words={words}
-                onCut={visuals.auto ? () => changeVisuals({ scene: nextOf(SCENES, visuals.scene) }) : undefined}
-              />
-            )}
-            {t("visuals.button")}
-          </button>
+          <>
+            <Picker
+              className="desk-pick"
+              label={t("visuals.deskHint")}
+              prefix={t("visuals.desk")}
+              value={visuals.desk}
+              align="end"
+              groups={[
+                { options: DESKS.map((s) => ({ value: s as DeskId, label: t(`visuals.scenes.${s}.name`), desc: t(`visuals.scenes.${s}.desc`) })) },
+                { options: [{ value: "none" as DeskId, label: t("visuals.deskNone"), desc: t("visuals.deskNoneHint") }] },
+              ]}
+              onPick={(desk) => changeVisuals({ desk })}
+            />
+            <button className="visuals-btn" onClick={() => setVisualsOpen(true)} title={t("visuals.buttonHint")}>
+              <Icon name="expand" /> {t("visuals.button")}
+            </button>
+          </>
         )}
         {tab === "studio" && (
           <button className="export-btn" onClick={() => studioRef.current?.openExport()}>
@@ -510,6 +514,8 @@ export default function App() {
             // The tab first: hidden, the piano roll can't scroll to the notes.
             setTab("studio");
             await studioRef.current?.startSong(song, channelId);
+            // The show happens in the same place the app is about to appear in.
+            changeVisuals({ scene: desk ?? "sky" });
             setShow(true);
             setVisualsOpen(true);
           }}

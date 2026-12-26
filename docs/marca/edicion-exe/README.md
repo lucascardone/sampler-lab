@@ -11,7 +11,7 @@ compu vieja. Se elige en **Ajustes → Estilo**; el estilo Clásico y su marca q
 | Pieza | Qué es |
 |---|---|
 | Negro `#000000` y blanco `#FFFFFF` | Casi todo. Lo elegido invierte tinta y papel. |
-| Rojo alarma `#FF2A1C` | Parar, errores, la escena Plano. Nunca como adorno. |
+| Rojo alarma `#FF2A1C` | Parar y errores. Nunca como adorno. |
 | Azul escritorio `#2B45FF` | Selección, sombra dura de los diálogos, avisos. |
 | Títulos | Times New Roman Bold **estirada** a lo alto. |
 | Interfaz | Tahoma. Las dos letras ya vienen con Windows. |
@@ -56,11 +56,26 @@ el drop. Todas las escenas pasan por lo mismo:
 
 ![Del arranque al drop](momentos.jpg)
 
+**Lugares, no pantallas.** La primera versión eran líneas sobre negro, "computadora vieja" en general, y se
+notaba la imitación. Sus videos son otra cosa: luz de día, mar, pasto, cielo, fotos de cámara barata y
+palabras en tipografías mezcladas. Por eso las escenas son lugares pintados píxel por píxel (`land.ts`), y
+todo lo que se mueve es la canción.
+
 | | |
 |---|---|
-| ![](ventanas.jpg) **Ventanas.** La grande es de tu sonido; en el drop sale volando y deja copias. | ![](codigo.jpg) **Código.** La canción como programa. En el drop se abre un agujero. |
-| ![](copiando.jpg) **Copiando.** Una barra trabada en 99 % hasta que cae el drop. | ![](plano.jpg) **Plano.** Una máquina vieja enorme, en alambre sobre rojo. |
-| ![](tuberias.jpg) **Tuberías.** Cada sonido construye su caño; el drop gira el cuarto. | ![](cielo.jpg) **Cielo.** Fondo de pantalla y palabras que no entran. |
+| ![](cielo.jpg) **Cielo.** Fondo de pantalla y palabras que no entran. | ![](mar.jpg) **Mar.** Cada bombo trae una ola. |
+| ![](pasto.jpg) **Pasto.** Cada golpe hace crecer una flor; el drop, un montón. | ![](cables.jpg) **Cables.** De noche, cada sonido viaja por el suyo. |
+| ![](ventanas.jpg) **Ventanas.** Al atardecer; miran el mismo lugar de cerca. | ![](copiando.jpg) **Copiando.** Una barra trabada en 99 % hasta el drop. |
+
+Y **Código**: la canción como programa sobre azul; en el drop se abre un agujero.
+
+### La app vive adentro
+
+Cielo, Mar, Pasto y Cables también son el **fondo de la app** (`Fondo`, arriba en el Estudio): los paneles son
+ventanas sobre un lugar que sigue la música. Ahí van sin palabras, sin cortes y sin apagones, para no
+molestar. Después del show de "Dame un sonido", la app se abre sobre la misma imagen.
+
+![El Estudio con fondo](estudio.jpg)
 
 A pantalla completa pasan por un "vidrio" en WebGL (`post.ts`): luz que queda, líneas de tubo y
 colores que se separan. Sin WebGL se ven igual, sin eso.
@@ -79,6 +94,12 @@ el archivo esté.
 
 ## De dónde sale
 
+- Los videos oficiales de [iPod Touch](https://www.youtube.com/watch?v=MxekyGtqcNE) y
+  [Fuck My Computer](https://www.youtube.com/watch?v=HWl1Tu9oZmY): paisajes a pleno sol y palabras estiradas
+  encima; ventanas sobre un fondo de pasto → **Mar, Pasto, Ventanas**. El visualizador de
+  [Fuck Mon Ordinateur](https://www.youtube.com/watch?v=RZw2wH82KTQ): cables y verde nocturno → **Cables**.
+  Los lugares, las palabras y los dibujos son nuestros.
+
 **Confirmado de Ninajirachi**
 
 - [Infohazard, video oficial](https://www.youtube.com/watch?v=p2ZdeIKJA8c), de Aria Zarzycki
@@ -89,7 +110,7 @@ el archivo esté.
   pantalla y luces de un solo color.
   [![iPod Touch en vivo](https://img.youtube.com/vi/YlcyB-3gGr0/mqdefault.jpg)](https://www.youtube.com/watch?v=YlcyB-3gGr0)
 - [Fotos de la gira en NYLON](https://www.nylon.com/nylon-nights/on-tour-with-ninajirachi): pantalla
-  roja con dibujo técnico negro repetido → **Plano**.
+  roja con dibujo técnico negro repetido → el rojo alarma.
 - [Reseña del Enmore, Rolling Stone Australia](https://au.rollingstone.com/music/music-live-reviews/ninajirachi-sydney-enmore-theatre-live-review-98028/):
   gráficos de Windows de los 2000 y lo-fi en una pantalla enorme → **Ventanas**.
 - [Reseña de Vancouver, Exclaim!](https://exclaim.ca/music/article/ninajirachi-i-love-my-computer-vancouver-concert-review):

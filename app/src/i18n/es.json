@@ -900,10 +900,30 @@
       "back": "Volvió %s",
       "copying": "Copiando %s"
     },
+    "desk": "Fondo",
+    "deskHint": "El lugar que se ve detrás de la app y sigue tu música",
+    "deskNone": "Sin fondo",
+    "deskNoneHint": "Negro liso, para concentrarse o gastar menos",
     "scenes": {
+      "sky": {
+        "name": "Cielo",
+        "desc": "Nubes que corren con el viento de tu canción"
+      },
+      "sea": {
+        "name": "Mar",
+        "desc": "Cada bombo trae una ola"
+      },
+      "grass": {
+        "name": "Pasto",
+        "desc": "Cada golpe hace crecer una flor"
+      },
+      "cables": {
+        "name": "Cables",
+        "desc": "De noche: cada sonido viaja por su cable"
+      },
       "windows": {
         "name": "Ventanas",
-        "desc": "Cada sonido abre una ventana; la grande es del bombo"
+        "desc": "Cada sonido abre una ventana al atardecer"
       },
       "code": {
         "name": "Código",
@@ -912,18 +932,6 @@
       "copy": {
         "name": "Copiando",
         "desc": "Una barra de progreso que espera el drop"
-      },
-      "machine": {
-        "name": "Plano",
-        "desc": "Una máquina vieja enorme, dibujada sobre rojo"
-      },
-      "pipes": {
-        "name": "Tuberías",
-        "desc": "Cada sonido construye su propio caño"
-      },
-      "sky": {
-        "name": "Cielo",
-        "desc": "Nubes de fondo de pantalla y palabras enormes"
       }
     }
   },
