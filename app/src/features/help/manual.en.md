@@ -348,8 +348,8 @@ It starts a new song: the one you had open stays saved in **My songs**. The whol
 The special edition, **Sampler Lab.exe**, comes with visuals: the whole screen follows your music. They are made on the spot from your song (its sounds, steps, notes and name), so every track looks different.
 
 1. In **Settings → Style** pick **Sampler Lab.exe**.
-2. They are already there: you see them **behind the app** while you work. In the Studio, at the top, **Backdrop** changes the place: Sky, Sea, Grass or Cables. **No backdrop** leaves it plain black.
-3. To see them whole, words and all, click **Visuals**.
+2. They are already there: you see them **behind the app** while you work. At the top, **Backdrop** changes the place: Sky, Sea, Grass or Cables. The app takes its colour, and you see the whole place where you build the song. **No backdrop** leaves it plain black.
+3. To see that same place without windows, words and all, click **Visuals**. When you come back it is as you left it.
 4. Press **Play**. You can keep playing your MIDI keyboard meanwhile, and **Space** stops or starts.
 
 The visuals know your song ahead of time. If the kick goes quiet for a bar or more and then returns, that return is the **drop**: the picture pulls together, goes dark for an instant and bursts. If it stays quiet for longer, everything calms down. If your loop never stops, the drop comes every four bars.
@@ -367,7 +367,7 @@ The visuals follow what plays in the Studio, not what you listen to in the Sampl
 
 ## Settings: style, color, volume and language
 
-**Style**: **Classic** is the usual one; **Sampler Lab.exe** is the special edition, in black, white, red and blue (see **Visuals**). It changes instantly and doesn't touch your songs. The app color can only be picked in Classic.
+**Style**: **Classic** is the usual one; **Sampler Lab.exe** is the special edition, with places that follow your music (see **Visuals**). It changes instantly and doesn't touch your songs. The app color can only be picked in Classic.
 
 The **Settings** button (at the top) opens the app's settings on this computer. In **App color** pick the color of the main buttons and of what's picked: Orange, Yellow, Green, Teal, Light blue, Violet, Pink, Red or **Other color…** (any). It shows instantly and is saved. If you pick a very dark color, the app lightens it a bit so it's readable. **Back to orange** brings back the usual one.
 

@@ -907,7 +907,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
         </div>
 
         {/* ---- editor: steps or piano roll of the current pattern ---- */}
-        <section className="pane editor-pane" aria-label={t("studio.editor")}>
+        <section className="pane editor-pane" data-title={`${pattern.name} - ${rollChannel ? rollChannel.name : t("studio.viewSteps")}`} aria-label={t("studio.editor")}>
           <header className="pane-head">
             <div className="pattern-current">
               <Picker
@@ -1021,7 +1021,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
         />
 
         {/* ---- song ---- */}
-        <section className="pane song-pane" style={{ height: songHeight }} aria-label={t("timeline.title")}>
+        <section className="pane song-pane" data-title={t("timeline.title")} style={{ height: songHeight }} aria-label={t("timeline.title")}>
           <Timeline
             song={song}
             playStep={songMode && head ? head.songStep : null}

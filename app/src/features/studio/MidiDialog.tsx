@@ -7,6 +7,7 @@
 // option on screen as a short tile, instead of long "Distorsión de Hi-hat abierto"
 // lists: the sound is picked once, the tiles only say "Distorsión". Tiles that already
 // have a knob show its number. Assigned knobs are listed grouped by sound.
+import { useEdition } from "../../lib/edition";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -214,10 +215,12 @@ export function MidiDialog({ song, midi, onClose }: { song: Song; midi: MidiStor
 /** The transport-bar button: always visible, says how many devices are listening. */
 export function MidiButton({ midi, onClick }: { midi: MidiStore; onClick: () => void }) {
   const { t } = useTranslation();
+  // The .exe one says it with its frame: the row has to fit.
+  const edition = useEdition();
   const n = midi.devices.filter((d) => d.connected).length;
   return (
     <button className={`midi-btn ${n ? "on" : ""}`} onClick={onClick} title={t("midi.buttonHint")}>
-      <Icon name="midi" /> {n ? t("midi.buttonOn", { count: n }) : t("midi.button")}
+      <Icon name="midi" /> {n && edition === "classic" ? t("midi.buttonOn", { count: n }) : t("midi.button")}
       {midi.learning && <i className="midi-dot" aria-hidden />}
     </button>
   );

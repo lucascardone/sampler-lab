@@ -348,8 +348,8 @@ Se arma como una canción nueva: la que tenías abierta queda guardada en **Mis 
 La edición especial **Sampler Lab.exe** trae visuales: la pantalla entera sigue tu música. Se generan en el momento con tu canción (sus sonidos, pasos, notas y nombre), así que cada tema se ve distinto.
 
 1. En **Ajustes → Estilo** elegí **Sampler Lab.exe**.
-2. Ya están: se ven **detrás de la app** mientras trabajás. En el Estudio, arriba, **Fondo** cambia el lugar: Cielo, Mar, Pasto o Cables. **Sin fondo** lo deja negro liso.
-3. Para verlas enteras, con palabras y todo, tocá **Visuales**.
+2. Ya están: se ven **detrás de la app** mientras trabajás. Arriba, **Fondo** cambia el lugar: Cielo, Mar, Pasto o Cables. La app toma su color, y donde armás la canción se ve el lugar entero. **Sin fondo** lo deja negro liso.
+3. Para ver ese mismo lugar sin ventanas, con palabras y todo, tocá **Visuales**. Al volver sigue como lo dejaste.
 4. Dale a **Reproducir**. Mientras tanto podés seguir tocando con el teclado MIDI, y **Espacio** para o arranca.
 
 Las visuales conocen tu canción de antemano. Si el bombo se calla un compás o más y después vuelve, ese regreso es el **drop**: la imagen se junta, se apaga un instante y explota. Si se calla por más tiempo, todo queda en calma. Si tu loop no para nunca, el drop llega cada cuatro compases.
@@ -367,7 +367,7 @@ Las visuales siguen lo que suena en el Estudio, no lo que escuchás en la pesta�
 
 ## Ajustes: estilo, color, volumen e idioma
 
-**Estilo**: **Clásico** es el de siempre; **Sampler Lab.exe** es la edición especial, en negro, blanco, rojo y azul (mirá **Visuales**). Cambia al instante y no toca tus canciones. El color de la app se elige solo en el Clásico.
+**Estilo**: **Clásico** es el de siempre; **Sampler Lab.exe** es la edición especial, con paisajes que siguen tu música (mirá **Visuales**). Cambia al instante y no toca tus canciones. El color de la app se elige solo en el Clásico.
 
 El botón **Ajustes** (arriba) abre los ajustes de la app en esta compu. En **Color de la app** elegí el color de los botones principales y de lo elegido: Naranja, Amarillo, Verde, Turquesa, Celeste, Violeta, Rosa, Rojo u **Otro color…** (cualquiera). Se ve al instante y queda guardado. Si elegís un color muy oscuro, la app lo aclara un poco para que se lea bien. **Volver al naranja** deja el de siempre.
 

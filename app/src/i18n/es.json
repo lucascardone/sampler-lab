@@ -1145,7 +1145,7 @@
     "openRoll": "Piano roll",
     "scope": "Volumen y efectos",
     "scopeLabel": "En el patrón",
-    "scopeCurrent": "{{name}} (el que estás editando)",
+    "scopeCurrent": "{{name}} (actual)",
     "scopeClips": "Clips de audio",
     "scopeNote": "El volumen, el paneo y los efectos de este canal valen solo en «{{name}}». Cada patrón tiene los suyos.",
     "scopeClipsNote": "Esto vale cuando el sonido está puesto directo en la línea de tiempo (clips de audio).",

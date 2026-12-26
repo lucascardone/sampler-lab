@@ -10,7 +10,7 @@ compu vieja. Se elige en **Ajustes → Estilo**; el estilo Clásico y su marca q
 
 | Pieza | Qué es |
 |---|---|
-| Negro `#000000` y blanco `#FFFFFF` | Casi todo. Lo elegido invierte tinta y papel. |
+| Blanco `#FFFFFF` y el color del lugar | Casi todo. Sin fondo, negro `#000000`. Lo elegido invierte tinta y papel. |
 | Rojo alarma `#FF2A1C` | Parar y errores. Nunca como adorno. |
 | Azul escritorio `#2B45FF` | Selección, sombra dura de los diálogos, avisos. |
 | Títulos | Times New Roman Bold **estirada** a lo alto. |
@@ -71,9 +71,15 @@ Y **Código**: la canción como programa sobre azul; en el drop se abre un aguje
 
 ### La app vive adentro
 
-Cielo, Mar, Pasto y Cables también son el **fondo de la app** (`Fondo`, arriba en el Estudio): los paneles son
-ventanas sobre un lugar que sigue la música. Ahí van sin palabras, sin cortes y sin apagones, para no
-molestar. Después del show de "Dame un sonido", la app se abre sobre la misma imagen.
+Cielo, Mar, Pasto y Cables también son el **fondo de la app** (`Fondo`, arriba), y siguen la música sin
+palabras, sin cortes y sin apagones. Reglas para que se sienta un lugar y no un fondo de pantalla:
+
+- **Las ventanas son del color del lugar** (`--ink` en `edition-exe.css`) y casi sólidas. Negro transparente
+  sobre nubes da gris sucio, y las olas se confunden con las filas del piano roll.
+- **Una sola abertura grande:** la grilla de Canción. Ahí se disfruta el lugar.
+- **Un marco blanco por ventana.** Los botones son rellenos, sin borde; blanco lleno es solo lo elegido.
+- **El lugar tiene memoria:** Visuales es el mismo sin ventanas, y al volver siguen las nubes y las flores
+  (`place` en `land.ts`).
 
 ![El Estudio con fondo](estudio.jpg)
 

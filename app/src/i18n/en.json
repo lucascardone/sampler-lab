@@ -1175,7 +1175,7 @@
     "openRoll": "Piano roll",
     "scope": "Volume and effects",
     "scopeLabel": "In the pattern",
-    "scopeCurrent": "{{name}} (the one you're editing)",
+    "scopeCurrent": "{{name}} (current)",
     "scopeClips": "Audio clips",
     "scopeNote": "This channel's volume, pan and effects only apply in \"{{name}}\". Each pattern has its own.",
     "scopeClipsNote": "This applies when the sound is placed straight on the timeline (audio clips).",

@@ -58,6 +58,11 @@ export default function App() {
   const [visuals, changeVisuals] = useVisualsPrefs();
   const words = useVisualWords();
   const desk = edition === "exe" && visuals.desk !== "none" ? visuals.desk : null;
+  // On <html>, so menus and dialogs take the colour of the place too.
+  useEffect(() => {
+    if (desk) document.documentElement.dataset.desk = desk;
+    else delete document.documentElement.dataset.desk;
+  }, [desk]);
   const [oneSound, setOneSound] = useState(false);
   /** While "Un sonido" is open, files that are dropped or recorded go to it. */
   const asking = useRef(oneSound);
@@ -70,6 +75,8 @@ export default function App() {
   const closeOneSound = useCallback(() => setOneSound(false), []);
   /** The visuals opened by themselves with a new sound: what comes next is said when they close. */
   const [show, setShow] = useState(false);
+  /** Right after the show: the windows open over the picture, once. */
+  const [opening, setOpening] = useState(false);
   const [remote, setRemote] = useState<RemoteInfo | null>(null);
 
   const showError = useCallback((e: unknown) => setToast({ kind: "error", text: String(e) }), []);
@@ -77,7 +84,11 @@ export default function App() {
 
   const closeVisuals = useCallback(() => {
     setVisualsOpen(false);
-    if (show) showInfo(t("onesound.ready"));
+    if (show) {
+      showInfo(t("onesound.ready"));
+      setOpening(true);
+      setTimeout(() => setOpening(false), 800);
+    }
     setShow(false);
   }, [show, showInfo, t]);
 
@@ -336,7 +347,7 @@ export default function App() {
   );
 
   return (
-    <div className={`app ${dragOver ? "drag-over" : ""} ${desk ? "on-desk" : ""} ${desk && oneSound ? "asking" : ""}`}>
+    <div className={`app ${dragOver ? "drag-over" : ""} ${desk ? "on-desk" : ""} ${desk && oneSound ? "asking" : ""} ${opening ? "opening" : ""}`}>
       {/* The place the app lives in: it follows the song behind the panels. The full screen
           has its own, so this one rests meanwhile. */}
       {desk && !visualsOpen && <VisualsCanvas className="desk" lines={300} fps={30} scene={desk} soft={visuals.soft} title="" words={words} />}
@@ -373,7 +384,7 @@ export default function App() {
         <button className={`phone-btn ${remote ? "on" : ""}`} onClick={() => setPhoneOpen(true)} title={t("phone.buttonHint")}>
           <Icon name="phone" /> {remote ? t("phone.buttonOn") : t("phone.button")}
         </button>
-        {edition === "exe" && tab === "studio" && (
+        {edition === "exe" && (
           <>
             <Picker
               className="desk-pick"
@@ -387,7 +398,13 @@ export default function App() {
               ]}
               onPick={(desk) => changeVisuals({ desk })}
             />
-            <button className="visuals-btn" onClick={() => setVisualsOpen(true)} title={t("visuals.buttonHint")}>
+            <button
+              className="visuals-btn"
+              onClick={() => {
+                // The same place, without the windows.
+                if (desk) changeVisuals({ scene: desk });
+                setVisualsOpen(true);
+              }} title={t("visuals.buttonHint")}>
               <Icon name="expand" /> {t("visuals.button")}
             </button>
           </>
@@ -425,16 +442,23 @@ export default function App() {
             </div>
             <h2>{t("empty.title")}</h2>
             <p className="muted">{t("empty.or")}</p>
-            <button className="primary" disabled={busy}>
+            {edition === "exe" && (
+              <button
+                className="primary"
+                disabled={jam.role !== "off"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openOneSound();
+                }}
+              >
+                <Icon name="record" /> {t("onesound.open")}
+              </button>
+            )}
+            <button className={edition === "exe" ? "" : "primary"} disabled={busy}>
               {busy ? t("status.loading") : t("empty.open")}
             </button>
             <p className="muted small">{t("empty.formats")}</p>
           </div>
-          {edition === "exe" && (
-            <button onClick={openOneSound} disabled={jam.role !== "off"}>
-              <Icon name="record" /> {t("onesound.open")}
-            </button>
-          )}
           <section className="empty-recordings">
             <h3>{t("recording.title")}</h3>
             <p className="muted small">{t("recording.trayHint")}</p>

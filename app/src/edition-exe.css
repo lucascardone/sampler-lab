@@ -80,42 +80,105 @@
 :root[data-edition="exe"] .drop-target { border-color: #fff; }
 :root[data-edition="exe"] .drop-target h2 { font: 700 30px/1 "Times New Roman", Times, serif; transform: scaleY(1.6); margin: var(--sp-4) 0; }
 
-/* ---- the desk: the app is a few windows over a living place ------------------------- */
+/* ---- the desk: the app is a few windows open in a living place ----------------------
+   The windows are made of the place's own colour, nearly solid, so what you read stays still.
+   The song is the one big opening: that is where the place is enjoyed. */
 .visuals-btn { flex-shrink: 0; border-color: #fff; font-weight: 600; }
 .desk { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; display: block; image-rendering: pixelated; pointer-events: none; }
-.app.on-desk { position: relative; z-index: 0; isolation: isolate; --glass: rgba(0, 0, 0, 0.84); --surface-1: var(--glass); }
-.app.on-desk .studio-main { gap: 14px; padding: 14px; }
-.app.on-desk .splitter { margin: -11px 0; }
-.app.on-desk :is(.sidebar, .inspector) { margin: 14px 0; border: 1px solid #8a8a8a; }
-.app.on-desk .sidebar { border-left: 0; }
-.app.on-desk .inspector { border-right: 0; }
-.app.on-desk :is(.pane, .transport-bar, .sidebar, .inspector) { border-color: #fff; }
+:root[data-desk="sky"] { --ink: 11 28 84; --ink-up: 27 50 124; --ink-top: 46 74 164; --ink-low: 6 16 54; }
+:root[data-desk="sea"] { --ink: 6 54 72; --ink-up: 16 82 104; --ink-top: 30 112 136; --ink-low: 3 34 47; }
+:root[data-desk="grass"] { --ink: 16 58 22; --ink-up: 32 86 36; --ink-top: 52 116 54; --ink-low: 8 36 12; }
+:root[data-desk="cables"] { --ink: 5 32 22; --ink-up: 14 56 40; --ink-top: 26 84 60; --ink-low: 2 18 12; }
+:root[data-edition="exe"][data-desk] {
+  --bg: rgb(var(--ink)); --surface-1: rgb(var(--ink) / 0.96); --surface-2: rgb(var(--ink-up)); --surface-3: rgb(var(--ink-top)); --groove: rgb(var(--ink-low));
+  --border: rgba(255, 255, 255, 0.24); --border-strong: rgba(255, 255, 255, 0.6); --text-muted: rgba(255, 255, 255, 0.8);
+  --danger: #ff8d80; --info: #d3dbff; --success: #d3dbff;
+}
+:root[data-desk] :is(.dialog, .menu-panel, .popover) { background-color: rgb(var(--ink)); }
+/* Two selectors on purpose: they beat the edition's blue shadow. */
+:root[data-edition="exe"][data-desk] .dialog { box-shadow: 8px 8px 0 rgb(var(--ink-low)); }
+:root[data-edition="exe"][data-desk] .menu-panel { box-shadow: 5px 5px 0 rgb(var(--ink-low)); }
+:root[data-desk] .topbar { background: rgb(var(--ink) / 0.96); }
+:root[data-desk] .topbar h1 i { color: #ff6a5c; }
+/* One frame per window. A button is a filled shape; white is only for what is chosen. */
+:root[data-desk] button:not(.primary, .active, .on, .step, .link, .ghost, .clip, .visuals-btn):not(:hover, :focus-visible) { border-color: transparent; }
+:root[data-desk] .lib-pack-actions .primary { background: var(--surface-2); color: #fff; border-color: transparent; font-weight: 400; }
+:root[data-desk] .lib-pack-actions button { padding-inline: 6px; }
+
+.app.on-desk { position: relative; z-index: 0; isolation: isolate; }
+.app.on-desk .studio-main { gap: 12px; padding: 12px; }
+.app.on-desk .splitter { margin: -10px 0; }
+.app.on-desk .splitter::after { background: none; }
+.app.on-desk .splitter:hover::after { background: #fff; }
+.app.on-desk :is(.sidebar, .inspector) { margin: 12px 0; border: 1px solid #fff; }
+.app.on-desk .sidebar { margin-left: 12px; }
+.app.on-desk .inspector { margin-right: 12px; }
+.app.on-desk :is(.pane, .transport-bar) { border-color: #fff; }
 .app.on-desk .pane { background: none; }
-.app.on-desk .song-pane { background: rgba(0, 0, 0, 0.55); }
-.app.on-desk .song-pane :is(.tl-bar, .tl-toolbar, .tl-head, .tl-corner, .tl-ruler) { background: rgba(0, 0, 0, 0.86); }
-.app.on-desk .pane-head { background: rgba(0, 0, 0, 0.9); }
-/* Where the music is written, the place shows through. */
-.app.on-desk .pane-body { background: rgba(0, 0, 0, 0.64); }
-.app.on-desk :is(.pr-toolbar, .pr-help, .sg-hint) { background: rgba(0, 0, 0, 0.72); }
-.app.on-desk .editor-pane .muted { color: #d6d6d6; }
-.app.on-desk .pr-row.black { background: rgba(0, 0, 0, 0.3); }
-.app.on-desk .pr-row.white { background: none; }
-.app.on-desk .pr-row.in-scale.white { background: rgba(255, 255, 255, 0.1); }
-.app.on-desk .pr-row.in-scale.black { background: rgba(255, 255, 255, 0.05); }
-.app.on-desk .pr-row.tonic { background: rgba(255, 255, 255, 0.18) !important; }
-/* Samples: the invitation is a window too, and the waveform editor a darker one. */
+.app.on-desk .pane[data-title]::before {
+  content: attr(data-title); flex-shrink: 0; padding: 2px var(--sp-2) 3px; background: #fff; color: rgb(var(--ink)); font-weight: 700; font-size: var(--fs-sm);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.app.on-desk .pane-head > .spacer { background: none; }
+.app.on-desk :is(.pane-head, .pane-body) { background: var(--surface-1); border-color: var(--border); }
+.app.on-desk .pr-row.black { background: rgb(var(--ink-low)); }
+.app.on-desk .pr-row.white { background: rgb(var(--ink)); }
+.app.on-desk .pr-row.in-scale.white { background: rgb(var(--ink-up)); }
+.app.on-desk .pr-row.in-scale.black { background: rgb(var(--ink-up) / 0.55); }
+.app.on-desk .pr-row.tonic { background: rgb(var(--ink-top)) !important; }
+.app.on-desk .step:not(.on) { background: rgb(var(--ink-low)); }
+.app.on-desk .step.odd-beat:not(.on) { background: rgb(var(--ink-up)); }
+/* The opening. Every white line has a dark one next to it: it reads on a cloud too. */
+.app.on-desk .song-pane { background: rgb(var(--ink) / 0.16); }
+.app.on-desk .song-pane :is(.tl-toolbar, .tl-head, .tl-corner, .tl-ruler) { background-color: var(--surface-1); }
+.app.on-desk .song-pane .tl-toolbar > strong { display: none; }
+.app.on-desk .tl-lane { border-bottom-color: rgb(var(--ink-low) / 0.7); }
+.app.on-desk .tl-track { background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.6) 0 1px, rgb(var(--ink-low) / 0.6) 1px 2px, transparent 2px var(--bar)), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 1px, transparent 1px var(--beat)); }
+
+.app.on-desk .tl-clip { outline: 1px solid rgb(var(--ink-low)); }
+.app.on-desk .tl-playhead { box-shadow: 0 0 0 1px rgb(var(--ink-low)); }
+
+/* Rows that fit: undo sits by Play, and what is already said elsewhere goes. */
+.app.on-desk .transport-bar { gap: 6px; }
+.app.on-desk :is(.transport-bar, .pane) button { padding-inline: 8px; }
+.app.on-desk .pane .icon-btn { padding-inline: 6px; }
+.app.on-desk .transport-bar .play-btn { min-width: 104px; }
+.app.on-desk .transport-bar .spacer { display: none; }
+.app.on-desk .transport-bar .song-btn-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.app.on-desk .transport-bar > .undo-pair { order: -1; }
+.app.on-desk .transport-bar > :is(.song-btn, .play-btn) { order: -2; }
+.app.on-desk .undo-pair { gap: 0; }
+.app.on-desk .editor-pane .pattern-current button { max-width: 132px; }
+.app.on-desk .tl-toolbar .picker-btn { max-width: 250px; }
+@media (max-width: 1400px) {
+  .app.on-desk .transport-bar .tb-field output { display: none; }
+  .app.on-desk .editor-pane .pattern-current button { max-width: 104px; }
+}
+@media (max-width: 1500px) {
+  .app.on-desk .inspector { width: 236px; }
+  .app.on-desk .inspector button { padding-inline: 8px; }
+  .app.on-desk .transport-bar .screen { gap: 10px; padding-inline: 6px; min-width: 0; }
+  .app.on-desk .transport-bar .song-btn-name { max-width: 84px; }
+  .app.on-desk .transport-bar .tb-field input[type="range"] { width: 48px; }
+  .app.on-desk .transport-bar .play-btn { min-width: 0; }
+}
+.app.on-desk .editor-pane .pane-head { gap: 5px; }
+.app.on-desk .editor-pane .pane-head .tb-field > .muted { display: none; }
+.app.on-desk .editor-pane .view-switch { order: -1; margin-left: 0; }
+
+/* Samples. */
 .app.on-desk .empty { justify-content: safe center; }
-.app.on-desk .drop-target { background: rgba(0, 0, 0, 0.86); border-style: solid; box-shadow: 8px 8px 0 var(--exe-blue); }
-.app.on-desk :is(.empty-recordings, .legal) { background: var(--glass); padding: var(--sp-3); }
+.app.on-desk .drop-target { background: var(--surface-1); border-style: solid; box-shadow: 8px 8px 0 rgb(var(--ink-low)); }
+.app.on-desk .drop-target .primary { margin: 0 var(--sp-2); }
+.app.on-desk :is(.empty-recordings, .legal) { background: var(--surface-1); padding: var(--sp-3); }
 .app.on-desk .legal { margin: 0; padding-block: var(--sp-2); }
-.app.on-desk .editor { background: var(--glass); margin: 14px; border: 1px solid #fff; }
-.app.on-desk .muted { color: #d0d0d0; }
+.app.on-desk .editor { background: var(--surface-1); margin: 12px; border: 1px solid #fff; }
 .app.asking > :not(.desk) { visibility: hidden; }
-/* Coming back from the show, the windows open over the same picture. */
+/* Coming back from the show, the windows open over the same picture. Only then. */
 @media (prefers-reduced-motion: no-preference) {
-  .app.on-desk :is(.transport-bar, .pane, .sidebar, .inspector) { animation: desk-open 0.22s steps(4) backwards; }
-  .app.on-desk .pane { animation-delay: 0.08s; }
-  .app.on-desk .song-pane { animation-delay: 0.16s; }
+  .app.opening :is(.transport-bar, .pane, .sidebar, .inspector) { animation: desk-open 0.22s steps(4) backwards; }
+  .app.opening .pane { animation-delay: 0.08s; }
+  .app.opening .song-pane { animation-delay: 0.16s; }
 }
 @keyframes desk-open { from { clip-path: inset(49% 30%); } to { clip-path: inset(0); } }
 

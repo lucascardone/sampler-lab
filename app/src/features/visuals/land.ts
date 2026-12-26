@@ -71,6 +71,12 @@ const put = (out: Float32Array, c: RGB, k = 1) => {
   out[2] = c[2] * k;
 };
 
+/**
+ * What the place remembers: the same clouds, waves and flowers are there when you go full
+ * screen, come back or resize the window. Only one picture runs at a time.
+ */
+const place = { drift: 0, waves: [0.15, 0.4, 0.7].map((at, i) => ({ at, size: 0.7, seed: i * 17 })) as Wave[], flowers: [] as Flower[], planted: 0 };
+
 /** How far the wind has blown: it holds its breath in the build and lets go on the drop. */
 const wind = (f: Frame) => f.dt * (1.2 + f.level * 5) * (1 - f.build * 0.85) * (1 + f.drop * (f.soft || f.bare ? 0.6 : 5));
 
@@ -130,9 +136,8 @@ const SKY: RGB[] = [[36, 92, 214], [92, 154, 240], [186, 216, 255], [255, 255, 2
 
 export function skyPainter(): Scene {
   const paint = picture();
-  let drift = 0;
   return (f) => {
-    drift += wind(f);
+    const drift = (place.drift += wind(f));
     paint(f, (y, _w, h) => (x, out) => {
       const v = cloud(x, y, h, drift) * 3;
       const i = Math.min(2, Math.floor(v));
@@ -155,15 +160,13 @@ interface Wave {
 export function seaScene(): Scene {
   const paint = picture();
   const say = words(["#0a0a0a"]);
-  let waves: Wave[] = [0.15, 0.4, 0.7].map((at, i) => ({ at, size: 0.7, seed: i * 17 }));
-  let drift = 0;
   let last = 0;
   let drops = 0;
   let n = 5;
   return (f) => {
-    drift += wind(f);
+    const drift = (place.drift += wind(f));
     const add = (size: number) => {
-      waves.push({ at: 0.02, size, seed: ++n * 17 });
+      place.waves.push({ at: 0.02, size, seed: ++n * 17 });
       last = f.t;
     };
     if (f.kick && f.t - last > 0.3) add(0.8 + f.punch * 0.5);
@@ -172,8 +175,8 @@ export function seaScene(): Scene {
       if (f.drops > drops && !f.bare) add(f.soft ? 1.6 : 4);
       drops = f.drops;
     }
-    for (const v of waves) v.at += f.dt * (0.05 + v.at * 0.42) * (1 - f.build * 0.8);
-    waves = waves.filter((v) => v.at < 1.15).slice(-9);
+    for (const v of place.waves) v.at += f.dt * (0.05 + v.at * 0.42) * (1 - f.build * 0.8);
+    const waves = (place.waves = place.waves.filter((v) => v.at < 1.15).slice(-9));
     const tide = Math.sin(f.t * 0.55) * 0.025;
     paint(f, (y, w, h) => {
       const line = h * 0.36;
@@ -231,12 +234,11 @@ const ridge = (u: number) => 0.58 + 0.06 * Math.sin(u * 3.3 + 0.5) + 0.012 * Mat
 /** The hill. At dusk the same place turns violet. */
 function hill(dusk = false) {
   const paint = picture();
-  let drift = 0;
   const [far, front] = dusk ? ([[92, 96, 120], [26, 46, 52]] as RGB[]) : ([[158, 204, 78], [48, 128, 32]] as RGB[]);
   const [high, low] = dusk ? ([[70, 66, 150], [250, 176, 150]] as RGB[]) : ([[34, 98, 218], [150, 200, 250]] as RGB[]);
   const puff: RGB = dusk ? [255, 214, 200] : [255, 255, 255];
   return (f: Frame) => {
-    drift += wind(f);
+    const drift = (place.drift += wind(f));
     paint(f, (y, w, h) => {
       const v = y / h;
       const air = mix(high, low, clamp(v / 0.6));
@@ -260,12 +262,10 @@ function hill(dusk = false) {
 export function grassScene(): Scene {
   const paint = hill();
   const say = words(["#ffffff", "#0a0a0a"]);
-  let flowers: Flower[] = [];
-  let n = 0;
   let drops = 0;
   const plant = (f: Frame, row: number) => {
-    n++;
-    flowers.push({ x: hash(n, 1), d: hash(n, 2) ** 0.8 * 0.96 + 0.03, ink: PETALS[row % PETALS.length], born: f.t });
+    const n = ++place.planted;
+    place.flowers.push({ x: hash(n, 1), d: hash(n, 2) ** 0.8 * 0.96 + 0.03, ink: PETALS[row % PETALS.length], born: f.t });
   };
   return (f) => {
     paint(f);
@@ -275,9 +275,10 @@ export function grassScene(): Scene {
       if (f.drops > drops) for (let i = 0; i < 70; i++) plant(f, i);
       drops = f.drops;
     }
-    flowers = flowers.slice(-320);
-    const k = h / 200;
-    for (const v of [...flowers].sort((a, b) => a.d - b.d)) {
+    const flowers = (place.flowers = place.flowers.slice(-320));
+    // Behind the app they are small and few: the clips on top have to win.
+    const k = (h / 200) * (f.bare ? 0.55 : 1);
+    for (const v of flowers.slice(f.bare ? -90 : 0).sort((a, b) => a.d - b.d)) {
       const top = ridge(v.x);
       const grown = clamp((f.t - v.born) * 5);
       const size = (1 + v.d * 3.2) * k * grown;
