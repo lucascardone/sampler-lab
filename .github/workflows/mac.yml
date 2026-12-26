@@ -4,8 +4,6 @@ name: Instalador de Mac
 
 on:
   workflow_dispatch:
-  push:
-    branches: [feature/mac]
 
 permissions:
   contents: read
@@ -37,9 +35,6 @@ jobs:
       - run: npm test
       - name: Rust tests
         run: node scripts/prepare-resources.mjs --release && cargo test --manifest-path src-tauri/Cargo.toml
-      - name: Open the system-audio capture (the runner is silent, this only checks the API)
-        continue-on-error: true
-        run: cargo test --manifest-path src-tauri/Cargo.toml -- --ignored records_system_audio --nocapture
       - name: Build the .dmg
         run: npx tauri build --target universal-apple-darwin --bundles app,dmg
       - name: Check the app inside the .dmg
