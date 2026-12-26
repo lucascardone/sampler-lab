@@ -75,6 +75,18 @@ Escaneás un QR y el celu se vuelve pads y grilla de pasos, conectado a la misma
 Teclado o controlador MIDI (se conecta solo, con perillas asignables también para los efectos) · varias canciones guardadas y archivos .json · exportar a WAV, por
 pistas (stems) o MIDI · deshacer en todo · se guarda solo · manual completo adentro de la app.
 
+## <img src="docs/img/ediciones/encabezado.png" alt="Ediciones especiales" width="100%">
+
+La misma app, metida en otro mundo. Cada edición tiene su propia rama, su descarga y algún botón que no
+existe en ninguna otra. Se instalan encima de Sampler Lab y tus canciones quedan.
+
+<a href="https://github.com/lucascardone/sampler-lab/tree/se-ninajirachi"><img src="docs/img/ediciones/se-ninajirachi.png" alt="Sampler Lab.exe: la app sobre un cielo pixelado. Inspirada en Ninajirachi, no es oficial" width="100%"></a>
+
+**Sampler Lab.exe** · Una compu rara que tiene cielo, mar y pasto, y se mueve con tu canción. Le das un
+sonido y arranca el show. Su botón propio: **Accidente**.<br>
+[Conocerla](https://github.com/lucascardone/sampler-lab/tree/se-ninajirachi) ·
+[Descargarla](https://github.com/lucascardone/sampler-lab/releases/tag/se-ninajirachi-v0.4.1)
+
 ## Descargar e instalar
 
 1. Bajá `Sampler Lab_x.y.z_x64-setup.exe` de la
