@@ -10,3 +10,6 @@ __pycache__/
 app/src-tauri/resources/engine/
 app/src-tauri/resources/bin/
 .pytest_cache/
+
+# The gift build's letter (docs/marca/edicion-exe/): personal, never in the repo
+app/gift/

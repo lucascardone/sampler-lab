@@ -21,7 +21,9 @@ export function Dialog({ title, onClose, children, closeLabel, className }: Prop
     (ref.current?.querySelector<HTMLElement>("[data-autofocus]") ?? ref.current?.querySelector<HTMLElement>("button, select, input"))?.focus();
     const onKey = (e: KeyboardEvent) => {
       // An open menu inside the dialog takes the Esc first (see Popover).
-      if (e.key === "Escape" && !document.querySelector("body > .popover")) {
+      // With one dialog over another, only the one on top closes.
+      const top = [...document.querySelectorAll(".backdrop")].pop()?.contains(ref.current);
+      if (e.key === "Escape" && top && !document.querySelector("body > .popover")) {
         e.stopPropagation();
         onClose();
       }

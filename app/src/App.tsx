@@ -19,12 +19,14 @@ import { useJam } from "./features/jam/useJam";
 import { HelpDialog } from "./features/help/HelpDialog";
 import { SettingsDialog } from "./features/settings/SettingsDialog";
 import type { RemoteInfo } from "./lib/api";
-import { useEdition } from "./lib/edition";
+import { currentEdition, useEdition } from "./lib/edition";
 import { VisualsCanvas } from "./features/visuals/VisualsCanvas";
 import { VisualsStage } from "./features/visuals/VisualsStage";
 import { nextOf } from "./features/visuals/analysis";
 import { SCENES } from "./features/visuals/scenes";
 import { useVisualsPrefs } from "./features/visuals/useVisuals";
+import { useVisualWords } from "./features/visuals/useVisualWords";
+import { OneSound, oneSoundSeen, type Incoming } from "./features/onesound/OneSound";
 import { formatShort } from "./lib/format";
 import { Icon } from "./ui/Icon";
 import { isTextEntry } from "./ui/keys";
@@ -54,6 +56,17 @@ export default function App() {
   const edition = useEdition();
   const [visualsOpen, setVisualsOpen] = useState(false);
   const [visuals, changeVisuals] = useVisualsPrefs();
+  const words = useVisualWords();
+  const [oneSound, setOneSound] = useState(false);
+  /** While "Un sonido" is open, files that are dropped or recorded go to it. */
+  const asking = useRef(oneSound);
+  asking.current = oneSound;
+  const [incoming, setIncoming] = useState<Incoming | null>(null);
+  const openOneSound = useCallback(() => {
+    setIncoming(null);
+    setOneSound(true);
+  }, []);
+  const closeOneSound = useCallback(() => setOneSound(false), []);
   const closeVisuals = useCallback(() => setVisualsOpen(false), []);
   const [remote, setRemote] = useState<RemoteInfo | null>(null);
 
@@ -84,14 +97,23 @@ export default function App() {
   }, [toast]);
 
   useEffect(() => {
-    api.lastSession().then(setLastSession).catch(() => {});
+    api
+      .lastSession()
+      .then((last) => {
+        setLastSession(last);
+        // The first time only: somebody who already works here isn't interrupted.
+        if (!last && currentEdition() === "exe" && !oneSoundSeen()) setOneSound(true);
+      })
+      .catch(() => {});
   }, []);
 
   const recorder = useRecorder(
-    (r) =>
-      r.silent
-        ? setToast({ kind: "error", text: t("recording.silent") })
-        : setToast({ kind: "info", text: t("recording.saved", { length: formatShort(r.seconds) }) }),
+    (r) => {
+      if (r.silent && asking.current) return setIncoming({ problem: t("recording.silent") });
+      if (r.silent) return setToast({ kind: "error", text: t("recording.silent") });
+      if (asking.current) return setIncoming({ path: r.path });
+      setToast({ kind: "info", text: t("recording.saved", { length: formatShort(r.seconds) }) });
+    },
     showError,
   );
 
@@ -162,7 +184,9 @@ export default function App() {
       else if (p.type === "drop") {
         setDragOver(false);
         const file = p.paths.find((f) => AUDIO_EXTENSIONS.includes(f.split(".").pop()?.toLowerCase() ?? ""));
-        if (file) openPath(file);
+        if (file && asking.current) setIncoming({ path: file });
+        else if (file) openPath(file);
+        else if (p.paths.length && asking.current) setIncoming({ problem: t("errors.unsupportedFile") });
         else if (p.paths.length) showError(t("errors.unsupportedFile"));
       }
     });
@@ -350,8 +374,8 @@ export default function App() {
                 scene={visuals.scene}
                 soft={visuals.soft}
                 title={t("app.title")}
-                dialogs={t("visuals.dialogs", { returnObjects: true }) as string[]}
-                onEightBars={visuals.auto ? () => changeVisuals({ scene: nextOf(SCENES, visuals.scene) }) : undefined}
+                words={words}
+                onCut={visuals.auto ? () => changeVisuals({ scene: nextOf(SCENES, visuals.scene) }) : undefined}
               />
             )}
             {t("visuals.button")}
@@ -374,6 +398,7 @@ export default function App() {
         <StudioView
           ref={studioRef}
           active={tab === "studio"}
+          onOneSound={edition === "exe" ? openOneSound : undefined}
           exportSettings={exportSettings}
           setExportSettings={setExportSettings}
           onError={showError}
@@ -394,6 +419,11 @@ export default function App() {
             </button>
             <p className="muted small">{t("empty.formats")}</p>
           </div>
+          {edition === "exe" && (
+            <button onClick={openOneSound} disabled={jam.role !== "off"}>
+              <Icon name="record" /> {t("onesound.open")}
+            </button>
+          )}
           <section className="empty-recordings">
             <h3>{t("recording.title")}</h3>
             <p className="muted small">{t("recording.trayHint")}</p>
@@ -459,6 +489,23 @@ export default function App() {
 
       {visualsOpen && edition === "exe" && (
         <VisualsStage prefs={visuals} onPrefs={changeVisuals} onTogglePlay={() => studioRef.current?.togglePlay()} onClose={closeVisuals} />
+      )}
+      {oneSound && edition === "exe" && (
+        <OneSound
+          hasSession={!!session}
+          recording={recorder.status.recording}
+          seconds={recorder.status.seconds}
+          level={recorder.level}
+          onToggleRecord={recorder.toggle}
+          incoming={incoming}
+          onSession={applySession}
+          onStart={async (song, channelId) => {
+            await studioRef.current?.startSong(song, channelId);
+            setTab("studio");
+            showInfo(t("onesound.ready"));
+          }}
+          onClose={closeOneSound}
+        />
       )}
       {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} onError={showError} />}

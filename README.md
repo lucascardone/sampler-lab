@@ -55,9 +55,13 @@ mueve su afinación: vibrato, subidas, caídas, wobble.
 ### Sampler Lab.exe, la edición especial
 
 Elegila en **Ajustes → Estilo** y la app se vuelve una computadora rara, con **visuales que se
-generan con tu canción** mientras suena: seis escenas, listas para un proyector.
+generan con tu canción** mientras suena. Conocen el tema de antemano: se juntan antes del drop y
+explotan justo ahí. Seis escenas, listas para un proyector.
 
-<img src="docs/marca/edicion-exe/plano.jpg" alt="Escena Plano: máquinas viejas en líneas negras sobre rojo, una por cada sonido de la canción" width="860">
+Para arrancar, **dale un sonido**, cualquiera: lo afina y lo deja en el teclado con un ritmo abajo.
+La melodía es tuya.
+
+<img src="docs/marca/edicion-exe/momentos.jpg" alt="Seis momentos de las visuales: el arranque, el nombre de la canción, la calma rosa, la subida, la espera antes del drop y el drop" width="860">
 
 ### Tocar juntos
 

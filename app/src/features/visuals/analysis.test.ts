@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FlashGuard, hash, logBands, nextOf, Onset, phraseBreak } from "./analysis";
+import { FlashGuard, hash, logBands, nextOf, Onset } from "./analysis";
 import { songListing } from "./listing";
 import { newSong, setStep } from "../studio/song";
 import { parseEdition } from "../../lib/edition";
@@ -29,14 +29,6 @@ describe("visuals analysis", () => {
     for (let i = 0; i < 600; i++) if (g.allow(i / 60, false)) n++;
     expect(n).toBeLessThanOrEqual(20);
     expect(new FlashGuard().allow(0, true)).toBe(false);
-  });
-
-  it("breaks the picture only in the last bar of four", () => {
-    expect(phraseBreak(0)).toBe(0);
-    expect(phraseBreak(47)).toBe(0);
-    expect(phraseBreak(48)).toBeGreaterThan(0);
-    expect(phraseBreak(63)).toBe(1);
-    expect(phraseBreak(64)).toBe(0);
   });
 
   it("walks the scenes in a circle and repeats its noise", () => {

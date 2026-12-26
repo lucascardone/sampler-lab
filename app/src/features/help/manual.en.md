@@ -325,25 +325,41 @@ Over the internet everything takes a bit longer: Play may start an instant later
 **Export** (top right) opens the options:
 
 - **WAV mix**: one file with everything.
-- **Stems**: one file per sound, to keep going in another program.
+- **Stems**: a folder with one WAV per sound, all the same length, plus the notes as MIDI. Ready to keep going in Ableton Live or another program.
 - **MIDI**: the notes, to use other instruments. If a sound has notes with a **pitch curve**, that track is saved "MPE style": each note goes on its own channel with its own pitch bend (48-semitone range), so each note moves on its own even when they play together. In the other program, put that track in MPE mode (or use an instrument that understands it) to hear them right.
 
 In **Pattern** mode the pattern is exported; in **Song** mode, the whole track. **With tail** lets the ending ring; **Exact length** cuts right at the end, ideal for loops.
+
+## Start from one sound
+
+In the **Sampler Lab.exe** edition (**Settings → Style**) the app greets you with **Give me one sound**. Give it one, any one: it finds the best bit, tunes it if it can, and leaves it on the piano roll with a plain beat under it. The melody is yours.
+
+- **Record what's playing on this computer**: play something and click **Stop and use this**.
+- **Choose a file**, or drop it on the window.
+- **Start with a built-in sound**: to try it right away.
+- **Not now** closes it. To come back: **Start from one sound**, in the Samples tab when nothing is open or in **My songs**.
+
+It starts a new song: the one you had open stays saved in **My songs**. The whole recording or file stays in Samples, in case you want to cut another piece.
+
+**Accident** (above the pattern) breaks one small thing at random: a sound comes in late, two of them swap parts, a bar runs backwards. It tells you what happened. If you like it, keep going; if not, **Ctrl+Z**.
 
 ## Visuals
 
 The special edition, **Sampler Lab.exe**, comes with visuals: the whole screen follows your music. They are made on the spot from your song (its sounds, steps, notes and name), so every track looks different.
 
 1. In **Settings → Style** pick **Sampler Lab.exe**.
-2. In the Studio, **Visuals** shows up at the top with a tiny monitor that already moves. Click it to make it big.
+2. In the Studio, click **Visuals** at the top.
 3. Press **Play**. You can keep playing your MIDI keyboard meanwhile, and **Space** stops or starts.
+
+The visuals know your song ahead of time. If the kick goes quiet for a bar or more and then returns, that return is the **drop**: the picture pulls together, goes dark for an instant and bursts. If it stays quiet for longer, everything calms down. If your loop never stops, the drop comes every four bars.
 
 The controls are at the bottom. They hide if you don't move the mouse while it plays; move it and they come back.
 
-- **Scene**: Windows, Code, Signal, Blueprint, Gaze or Sky.
-- **Change by themselves**: moves to the next scene every 8 bars.
-- **Gentle**: no flashes or sudden cuts. **Turn it on if you or anyone watching is sensitive to flickering lights.**
+- **Scene**: Windows, Code, Copying, Blueprint, Pipes or Sky.
+- **Drop**: sets off the big moment whenever you like.
 - **Full screen**: for a projector or a TV.
+- **More → Auto-change scenes**: every 8 bars or more, cuts to another scene right on the drop.
+- **More → Gentle**: no flashes or sudden cuts. **Turn it on if you or anyone watching is sensitive to flickering lights.**
 - **Close** (or **Esc**): back to the Studio without stopping the music.
 
 The visuals follow what plays in the Studio, not what you listen to in the Samples tab.

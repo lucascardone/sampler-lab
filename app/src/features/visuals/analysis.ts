@@ -55,16 +55,6 @@ export class FlashGuard {
   }
 }
 
-/** Steps in a phrase (4 bars) and in the "drop" window that ends it (its last bar). */
-export const PHRASE = 64;
-const DROP = 16;
-
-/** 0..1 inside the last bar of every phrase (the picture breaks apart), else 0. */
-export function phraseBreak(steps: number): number {
-  const into = (((steps % PHRASE) + PHRASE) % PHRASE) - (PHRASE - DROP);
-  return into < 0 ? 0 : (into + 1) / DROP;
-}
-
 /** The scene to show after `scene` ("Cambiar solas"). */
 export function nextOf<T>(list: readonly T[], scene: T): T {
   return list[(list.indexOf(scene) + 1) % list.length];

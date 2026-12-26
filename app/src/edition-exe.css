@@ -10,7 +10,7 @@
   --surface-2: #0e0e0e;
   --surface-3: #242424;
   --groove: #000;
-  --border: #4a4a4a;
+  --border: #6a6a6a;
   --border-strong: #a8a8a8;
   --text: #fff;
   --text-muted: #b4b4b4;
@@ -39,7 +39,7 @@
 :root[data-edition="exe"] .topbar { background: #000; border-bottom: 1px solid #fff; }
 :root[data-edition="exe"] .topbar h1 {
   font: 700 17px/1 "Times New Roman", Times, serif;
-  letter-spacing: -0.2px; color: #fff; transform: scaleY(1.65); transform-origin: 0 55%;
+  letter-spacing: -0.2px; color: #fff; transform: scaleY(1.65); transform-origin: 0 55%; white-space: nowrap; flex-shrink: 0;
 }
 :root[data-edition="exe"] .topbar h1 i { font-style: normal; color: var(--exe-red); }
 :root[data-edition="exe"] .tabs { background: none; padding: 0; gap: 0; border-color: #fff; }
@@ -81,19 +81,15 @@
 :root[data-edition="exe"] .drop-target h2 { font: 700 30px/1 "Times New Roman", Times, serif; transform: scaleY(1.6); margin: var(--sp-4) 0; }
 
 /* ---- visuals: the small monitor in the top bar --------------------------------- */
-.visuals-btn { padding: 0 var(--sp-3) 0 0; overflow: hidden; border-color: #fff; font-weight: 600; }
+.visuals-btn { flex-shrink: 0; padding: 0 var(--sp-3) 0 0; overflow: hidden; border-color: #fff; font-weight: 600; }
 .visuals-mini { width: 84px; height: 30px; display: block; background: #000; border-right: 1px solid #fff; }
 
 /* ---- visuals: the whole window. Under dialogs (50) and menus (55). --------------- */
 .visuals { position: fixed; inset: 0; z-index: 45; background: #000; overflow: hidden; }
 .visuals.asleep { cursor: none; }
 .visuals-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-.visuals-idle {
-  position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); margin: 0; padding: 6px var(--sp-3);
-  background: var(--exe-blue, #2b45ff); color: #fff; font-size: var(--fs-lg); white-space: nowrap;
-}
 .visuals-bar {
-  position: absolute; left: 50%; bottom: var(--sp-5); transform: translateX(-50%); max-width: calc(100vw - 24px);
+  position: absolute; left: 50%; bottom: var(--sp-5); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px);
   display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); padding: var(--sp-2); background: #000; border: 1px solid #fff;
   transition: opacity 0.25s;
 }
@@ -108,3 +104,46 @@
 .edition-art.classic { background: #15171c; border: 1px solid #333847; border-radius: 6px; color: #ffb547; font: 700 20px "Archivo Variable", sans-serif; }
 .edition-art.exe { background: #ff2a1c; color: #000; }
 .edition-art.exe span { font: 700 25px/1 "Times New Roman", Times, serif; transform: scaleY(1.9); letter-spacing: -0.5px; }
+.visuals-more { background: #000; border: 1px solid #fff; display: grid; gap: var(--sp-2); padding: var(--sp-2); max-width: 300px; }
+.visuals-more button { display: grid; gap: 2px; text-align: left; white-space: normal; justify-items: start; }
+.visuals-more button span { font-size: var(--fs-sm); opacity: 0.8; }
+
+/* ---- small windows: the name and Visuales keep their place ------------------------- */
+@media (max-width: 1240px) {
+  :root[data-edition="exe"] .visuals-mini { display: none; }
+  :root[data-edition="exe"] .visuals-btn { padding: 0 var(--sp-2); }
+  :root[data-edition="exe"] .topbar { gap: 6px; padding-inline: var(--sp-2); }
+}
+:root[data-edition="exe"] .transport-bar { flex-wrap: wrap; overflow-x: visible; }
+
+/* ---- leftovers of the classic look: rounded corners, glow, cream keys --------------- */
+:root[data-edition="exe"] :is(.drop-target, .clip, .empty-recordings .recordings) { border-radius: 0; }
+:root[data-edition="exe"] ::-webkit-scrollbar-thumb { border-radius: 0; }
+:root[data-edition="exe"] :is(.pr-glides path, .pr-glide-start, .pr-glide-end, .pr-bend-dot, .eq-led) { filter: none !important; }
+:root[data-edition="exe"] .pr-note.selected .pr-note-body { filter: none; box-shadow: 0 0 0 1px #000, 0 0 0 3px #fff; }
+:root[data-edition="exe"] .pr-bends { --bend: #8ea2ff; }
+:root[data-edition="exe"] .pr-key.in-scale.white { background: #fff; }
+:root[data-edition="exe"] .pr-key.in-scale.black { background: #444; }
+:root[data-edition="exe"] .pr-key.tonic { background: var(--exe-blue); color: #fff; }
+
+/* ---- Accidente ---------------------------------------------------------------------- */
+.accident-btn { border-color: var(--exe-red); color: var(--exe-red); }
+
+/* ---- "Un sonido": a black room with one window in it --------------------------------- */
+.onesound { position: fixed; inset: 0; z-index: 48; background: #000; display: grid; place-items: center; padding: var(--sp-4); overflow: auto; }
+.onesound-window { width: min(560px, 100%); border: 1px solid #fff; background: #000; box-shadow: 10px 10px 0 var(--exe-blue); display: grid; justify-items: center; gap: var(--sp-3); padding-bottom: var(--sp-4); text-align: center; }
+.onesound-window header { width: 100%; background: #fff; color: #000; font-weight: 700; text-align: left; padding: 5px var(--sp-3); }
+.onesound-window h2 { font: 700 38px/1 "Times New Roman", Times, serif; letter-spacing: -0.5px; transform: scaleY(1.7); margin: 34px 0 22px; }
+.onesound-window > p { margin: 0 var(--sp-5); max-width: 44ch; color: var(--text-muted); }
+.onesound-ways { display: grid; gap: var(--sp-2); width: min(340px, 86%); margin-top: var(--sp-2); }
+.onesound-ways button { justify-content: center; min-height: 40px; }
+.onesound-window .onesound-status { min-height: 1.4em; color: #fff; }
+.onesound-level { display: flex; gap: 3px; height: 28px; }
+.onesound-level i { width: 8px; background: #242424; }
+.onesound-level i.on { background: var(--exe-red); }
+.onesound-letter { position: absolute; right: 28px; bottom: 28px; display: grid; justify-items: center; gap: 6px; background: none; border: 1px solid transparent; color: #fff; }
+.onesound-letter span { width: 30px; height: 38px; background: linear-gradient(#000, #000) 6px 12px / 18px 2px no-repeat, linear-gradient(#000, #000) 6px 18px / 18px 2px no-repeat, linear-gradient(#000, #000) 6px 24px / 12px 2px no-repeat, #fff; clip-path: polygon(0 0, 70% 0, 100% 22%, 100% 100%, 0 100%); }
+.letter pre { margin: 0; white-space: pre-wrap; font: 15px/1.6 "Lucida Console", Consolas, monospace; max-width: 58ch; }
+@media (max-width: 1000px) {
+  :root[data-edition="exe"] .topbar { flex-wrap: wrap; height: auto; padding-block: 6px; }
+}

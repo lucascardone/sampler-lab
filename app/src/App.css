@@ -322,6 +322,7 @@ button.record.on .rec-dot { animation: pulse 1.2s ease-in-out infinite; }
   padding: 6px var(--sp-2); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-lg);
   overflow-x: auto;
 }
+.undo-pair { display: inline-flex; gap: var(--sp-2); }
 .play-btn { min-width: 112px; justify-content: center; }
 .tb-field { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); white-space: nowrap; }
 .tb-field input, .tb-field select { color: var(--text); }
@@ -404,7 +405,7 @@ button.record.on .rec-dot { animation: pulse 1.2s ease-in-out infinite; }
 .pr-opt { display: inline-flex; align-items: center; gap: 6px; }
 .pr-toolbar label { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); }
 .pr-toolbar label select { color: var(--text); }
-.pr-scroll { flex: 1; min-height: 0; overflow: auto; }
+.pr-scroll { flex: 1 0 160px; min-height: 0; overflow: auto; }
 .pr-body { display: grid; grid-template-columns: 52px auto; position: relative; }
 .pr-corner { position: sticky; top: 0; left: 0; z-index: 4; background: var(--surface-2); height: 20px; }
 .pr-ruler { position: sticky; top: 0; z-index: 3; height: 20px; background: var(--surface-2); border-bottom: 1px solid var(--border); }

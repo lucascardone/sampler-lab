@@ -2,11 +2,17 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
+// @ts-expect-error type error without @types/node package
+import { readFileSync } from "node:fs";
+
+/** The gift build's letter (src/lib/gift.ts). Asked for and missing = fail, not a silent normal build. */
+const letter = process.env.SAMPLER_LAB_GIFT === "1" ? readFileSync(new URL("./gift/letter.txt", import.meta.url), "utf8").trim() : null;
 const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
   plugins: [react()],
+  define: { __LETTER__: JSON.stringify(letter) },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

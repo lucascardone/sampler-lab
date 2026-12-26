@@ -23,9 +23,11 @@ interface Props {
   onInfo: (msg: string) => void;
   onError: (e: unknown) => void;
   onClose: () => void;
+  /** "Empezar con un sonido" (the .exe edition). */
+  onOneSound?: () => void;
 }
 
-export function SongsDialog({ song, store, inRoom, onBeforeSwitch, onInfo, onError, onClose }: Props) {
+export function SongsDialog({ song, store, inRoom, onBeforeSwitch, onInfo, onError, onClose, onOneSound }: Props) {
   const { t } = useTranslation();
   const [list, setList] = useState<SongEntry[] | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -124,6 +126,11 @@ export function SongsDialog({ song, store, inRoom, onBeforeSwitch, onInfo, onErr
         <button className="primary" onClick={makeNew} disabled={busy || inRoom}>
           <Icon name="plus" /> {t("songs.new")}
         </button>
+        {onOneSound && (
+          <button onClick={onOneSound} disabled={busy || inRoom}>
+            <Icon name="record" /> {t("onesound.open")}
+          </button>
+        )}
         <button onClick={() => start(copyOf(song, t("songs.copyTitle", { name: nameOf(song.title) })))} disabled={busy || inRoom}>
           <Icon name="copy" /> {t("songs.saveCopy")}
         </button>

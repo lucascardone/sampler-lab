@@ -870,10 +870,10 @@
   },
   "stems2": {
     "button": "Exportar stems",
-    "hint": "Un WAV por canal, todos del mismo largo, para mezclar en otro DAW.",
+    "hint": "Un WAV por canal, todos del mismo largo, y las notas en MIDI: una carpeta lista para Ableton u otro programa.",
     "title": "Carpeta para los stems",
     "progress": "Stem {{n}}/{{total}}…",
-    "done": "{{n}} stems exportados en {{dir}}",
+    "done": "{{n}} stems y el MIDI exportados en {{dir}}",
     "nothing": "No hay canales que suenen para exportar."
   },
   "ui": {
@@ -886,44 +886,76 @@
     "controls": "Controles de las visuales",
     "scene": "Escena",
     "auto": "Cambiar solas",
-    "autoHint": "Pasa a la escena siguiente cada 8 compases",
+    "autoHint": "Cada 8 compases o más, corta a otra escena justo en el drop",
     "soft": "Suave",
     "softHint": "Sin destellos ni cortes bruscos de imagen",
     "full": "Pantalla completa",
     "close": "Cerrar",
     "idle": "Dale a Reproducir y la pantalla sigue tu canción",
-    "dialogs": [
-      "¿Seguir bailando?",
-      "El bombo dejó de responder",
-      "Falta más volumen",
-      "Se encontró un temazo",
-      "Esta canción ya es tuya"
-    ],
+    "more": "Más",
+    "drop": "Drop",
+    "dropHint": "Lanza el momento fuerte ahora mismo, cuando vos quieras",
+    "words": {
+      "idle": "Dale a Reproducir",
+      "back": "Volvió %s",
+      "copying": "Copiando %s"
+    },
     "scenes": {
       "windows": {
         "name": "Ventanas",
-        "desc": "Cada sonido abre una ventana"
+        "desc": "Cada sonido abre una ventana; la grande es del bombo"
       },
       "code": {
         "name": "Código",
         "desc": "Tu canción escrita como un programa"
       },
-      "signal": {
-        "name": "Señal",
-        "desc": "El sonido como códigos de barras"
+      "copy": {
+        "name": "Copiando",
+        "desc": "Una barra de progreso que espera el drop"
       },
-      "blueprint": {
+      "machine": {
         "name": "Plano",
-        "desc": "Máquinas viejas dibujadas sobre rojo"
+        "desc": "Una máquina vieja enorme, dibujada sobre rojo"
       },
-      "gaze": {
-        "name": "Mirada",
-        "desc": "Una cara repartida en pantallitas"
+      "pipes": {
+        "name": "Tuberías",
+        "desc": "Cada sonido construye su propio caño"
       },
       "sky": {
         "name": "Cielo",
-        "desc": "Nubes de fondo de pantalla y letras enormes"
+        "desc": "Nubes de fondo de pantalla y palabras enormes"
       }
+    }
+  },
+  "onesound": {
+    "open": "Empezar con un sonido",
+    "title": "Dame un sonido",
+    "lead": "Cualquiera. Lo dejo en el piano roll con un ritmo simple abajo y el resto lo hacés vos. También podés arrastrar un archivo hasta acá.",
+    "record": "Grabar lo que suena en la compu",
+    "file": "Elegir un archivo",
+    "own": "Empezar con uno de la app",
+    "ownName": "Pluck",
+    "recordingHint": "Hacé sonar algo en la compu: un video, un juego, lo que sea.",
+    "stop": "Parar y usar esto",
+    "working": "Preparando…",
+    "skip": "Ahora no",
+    "failed": "No se pudo usar ese sonido. Probá con otro archivo o empezá con uno de la app.",
+    "ready": "Ya es tuya. Cuando termines, Exportar → Stems deja todo en una carpeta para Ableton u otro programa."
+  },
+  "accident": {
+    "button": "Accidente",
+    "hint": "Rompe algo chiquito del patrón. Ctrl+Z lo deja como estaba.",
+    "nothing": "Este patrón está vacío: primero poné algo para romper.",
+    "undo": "Ctrl+Z lo deja como estaba.",
+    "what": {
+      "late": "{{name}} se corrió de lugar.",
+      "stutter": "{{name}} se trabó.",
+      "swap": "{{name}} y {{other}} intercambiaron sus partes.",
+      "hole": "{{name}} perdió un pedazo.",
+      "backwards": "{{name}} va al revés en un compás.",
+      "octave": "{{name}} saltó de altura.",
+      "slip": "{{name}} se resbala de una nota a otra.",
+      "ghost": "A {{name}} le aparecieron golpes de más."
     }
   },
   "settings": {

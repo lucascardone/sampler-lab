@@ -4,6 +4,7 @@
 // edition-exe.css hangs from, plus the pad colours (studio/colors.ts). The phone keeps the
 // classic look: it is another browser, with its own storage.
 import { useSyncExternalStore } from "react";
+import { isGift } from "./gift";
 import { applyAccent, loadAccent } from "./theme";
 
 export const EDITIONS = ["classic", "exe"] as const;
@@ -30,7 +31,8 @@ export function applyEdition(e: Edition) {
 
 export function loadEdition(): Edition {
   try {
-    return parseEdition(localStorage.getItem(KEY));
+    // The gift opens as what it is; picking Classic is remembered.
+    return parseEdition(localStorage.getItem(KEY) ?? (isGift ? "exe" : null));
   } catch {
     return "classic";
   }
@@ -38,8 +40,7 @@ export function loadEdition(): Edition {
 
 export function saveEdition(e: Edition) {
   try {
-    if (e === "classic") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, e);
+    localStorage.setItem(KEY, e);
   } catch {
     /* private mode: it still applies for this run */
   }

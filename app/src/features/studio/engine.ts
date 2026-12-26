@@ -44,7 +44,8 @@ const START_DELAY = 0.06;
 
 export type SoundStatus = { state: "loading" } | { state: "ready" } | { state: "error"; message: string };
 
-export type Playhead = Position;
+/** `index` = step inside one pass of what plays (repeats included). */
+export type Playhead = Position & { index?: number };
 
 const WORKER_SRC = `let id = null;
 onmessage = (e) => {
@@ -326,6 +327,9 @@ export class StudioEngine {
   /** The song as it is sounding (read only; the visuals draw from it). */
   heardSong(): Song | null {
     return this.song;
+  }
+  heardMode(): PlayMode {
+    return this.mode;
   }
   /** Live spectrum of a channel after its EQ, in a pattern (null = its audio clips). */
   analyser(channelId: string, scope: string | null): AnalyserNode | undefined {
@@ -818,7 +822,7 @@ export class StudioEngine {
       if (this.metronome && step % STEPS_PER_BEAT === 0) {
         this.track(click(this.ctx, this.clicks[step % STEPS_PER_BAR === 0 ? 0 : 1], this.ctx.destination, this.nextTime));
       }
-      this.queue.push({ ...pos, time: this.nextTime });
+      this.queue.push({ ...pos, index: step, time: this.nextTime });
       this.nextAbs++;
       this.nextTime += dur;
     }

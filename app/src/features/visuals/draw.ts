@@ -1,4 +1,4 @@
-// Drawing helpers shared by the scenes: stretched type, desktop windows, wireframes, eyes.
+// Drawing helpers shared by the scenes: stretched type, desktop windows, wireframes, sprites.
 // Everything is plain Canvas 2D at a low internal resolution (renderer.ts), scaled up with
 // hard pixels: that is where the lo-fi look comes from.
 
@@ -6,6 +6,7 @@ export const INK = "#fff";
 export const VOID = "#000";
 export const RED = "#ff2a1c";
 export const BLUE = "#2b45ff";
+export const PINK = "#ffd7e2";
 export const SERIF = '"Times New Roman", Times, serif';
 export const SYS = 'Tahoma, "Segoe UI", sans-serif';
 export const MONO = '"Lucida Console", Consolas, monospace';
@@ -125,82 +126,39 @@ export function wire(g: G, m: Mesh, x: number, y: number, size: number, ax: numb
   g.stroke();
 }
 
-/**
- * One big drawn eye, ink on paper. `open` 0..1 is the lid, `pupil` 0..1 its size, look
- * -1..1 where it looks, `side` mirrors it.
- */
-export function eye(g: G, x: number, y: number, s: number, open: number, pupil: number, lookX: number, lookY: number, side: 1 | -1, ink: string, paper: string) {
-  g.save();
-  g.translate(x, y);
-  g.scale(s * side, s);
-  g.lineCap = "round";
-  g.lineJoin = "round";
-  g.strokeStyle = ink;
-  g.fillStyle = ink;
-  const top = -0.62 * open;
-  const low = 0.42 * open;
-  const outline = () => {
-    g.beginPath();
-    g.moveTo(-0.95, 0.14);
-    g.bezierCurveTo(-0.7, top * 1.25, 0.25, top * 1.5, 0.92, 0.02);
-    g.bezierCurveTo(0.6, low * 1.15, -0.45, low * 1.35, -0.95, 0.14);
-    g.closePath();
-  };
-  if (open > 0.12) {
-    g.save();
-    outline();
-    g.clip();
-    const ix = lookX * 0.28 * side;
-    const iy = lookY * 0.12 - 0.05;
-    g.beginPath();
-    g.ellipse(ix, iy, 0.4, 0.52, 0, 0, 6.2832);
-    g.fill();
-    // Iris: a ring of fine strokes, lighter toward the bottom, like inked manga eyes.
-    g.strokeStyle = paper;
-    g.lineWidth = 0.018;
-    g.beginPath();
-    for (let i = 0; i < 26; i++) {
-      const a = 0.25 + (i / 25) * 2.65;
-      g.moveTo(ix + Math.cos(a) * 0.36, iy + Math.sin(a) * 0.47);
-      g.lineTo(ix + Math.cos(a) * (0.17 + pupil * 0.12), iy + Math.sin(a) * (0.22 + pupil * 0.17));
+/** A sprite drawn as text: "#" ink, "o" paper, "r" red, anything else is a hole. */
+export function sprite(g: G, rows: readonly string[], x: number, y: number, k: number, ink: string, paper: string, mirror = false) {
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      const c = row[mirror ? row.length - 1 - i : i];
+      if (c !== "#" && c !== "o" && c !== "r") continue;
+      g.fillStyle = c === "#" ? ink : c === "o" ? paper : RED;
+      g.fillRect(Math.round(x) + i * k, Math.round(y) + j * k, k, k);
     }
-    g.stroke();
-    g.fillStyle = paper;
-    g.beginPath();
-    g.ellipse(ix - 0.15 * side, iy - 0.25, 0.12, 0.15, -0.3, 0, 6.2832);
-    g.ellipse(ix + 0.17 * side, iy + 0.2, 0.05, 0.07, 0, 0, 6.2832);
-    g.fill();
-    // Shadow of the lid.
-    g.fillStyle = ink;
-    g.globalAlpha = 0.35;
-    g.fillRect(-1, top * 1.3, 2, 0.13);
-    g.restore();
-  }
-  // Upper lid: heavy, tapering; lashes flick outward.
-  g.strokeStyle = ink;
-  g.fillStyle = ink;
-  g.beginPath();
-  g.moveTo(-0.97, 0.17);
-  g.bezierCurveTo(-0.7, top * 1.25, 0.25, top * 1.5, 0.95, 0.02);
-  g.lineTo(1.16, -0.1);
-  g.bezierCurveTo(0.4, top * 1.5 - 0.2, -0.65, top * 1.25 - 0.13, -0.97, 0.17);
-  g.fill();
-  g.lineWidth = 0.035;
-  g.beginPath();
-  for (const [a, b, c, d] of [[0.72, -0.1, 1.08, -0.38], [0.5, -0.2, 0.78, -0.55], [0.86, 0.0, 1.22, -0.2], [-0.78, -0.02, -1.0, -0.2]] as const) {
-    g.moveTo(a, b + top * 0.32);
-    g.quadraticCurveTo((a + c) / 2, b + top * 0.35, c, d + top * 0.32);
-  }
-  // Lower lid, only its outer half; crease and brow.
-  g.moveTo(0.86, 0.12);
-  g.quadraticCurveTo(0.45, low * 1.05 + 0.03, 0.05, low * 1.05 + 0.03);
-  g.moveTo(-0.6, top * 1.12 - 0.2);
-  g.quadraticCurveTo(0.2, top * 1.35 - 0.33, 0.9, top * 0.4 - 0.32);
-  g.stroke();
-  g.lineWidth = 0.06;
-  g.beginPath();
-  g.moveTo(-0.85, -0.98 - open * 0.08);
-  g.quadraticCurveTo(0.1, -1.32 - open * 0.08, 1.0, -0.95);
-  g.stroke();
-  g.restore();
+  });
 }
+
+export const ARROW = [
+  "#",
+  "##",
+  "#o#",
+  "#oo#",
+  "#ooo#",
+  "#oooo#",
+  "#ooooo#",
+  "#oooooo#",
+  "#ooooooo#",
+  "#oooooooo#",
+  "#ooooo####",
+  "#oo#oo#",
+  "#o# #oo#",
+  "##  #oo#",
+  "#    #oo#",
+  "      ##",
+];
+
+export const PIGEON = {
+  up: ["   ##        ", "  #o##       ", " r####       ", "   ###       ", "   #######   ", "   ##ooo#### ", "    #####oo##", "     ######  ", "      r r    ", "      r r    "],
+  down: ["             ", "             ", "             ", "  ##         ", " #o########  ", " r###ooo#### ", "   ######oo##", "     ######  ", "      r r    ", "      r r    "],
+  fly: ["       ##    ", "      ###    ", "  ## ####    ", " #o########  ", " r###########", "    #######  ", "             ", "             ", "             ", "             "],
+};

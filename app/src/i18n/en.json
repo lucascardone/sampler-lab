@@ -900,10 +900,10 @@
   },
   "stems2": {
     "button": "Export stems",
-    "hint": "One WAV per channel, all the same length, to mix in another DAW.",
+    "hint": "One WAV per channel, all the same length, plus the notes as MIDI: a folder ready for Ableton or any other DAW.",
     "title": "Folder for the stems",
     "progress": "Stem {{n}}/{{total}}…",
-    "done": "{{n}} stems exported to {{dir}}",
+    "done": "{{n}} stems and the MIDI exported to {{dir}}",
     "nothing": "There are no playing channels to export."
   },
   "ui": {
@@ -915,50 +915,82 @@
     "title": "Visuals",
     "controls": "Visuals controls",
     "scene": "Scene",
-    "auto": "Change by themselves",
-    "autoHint": "Moves to the next scene every 8 bars",
+    "auto": "Auto-change scenes",
+    "autoHint": "Every 8 bars or more, cuts to another scene right on the drop",
     "soft": "Gentle",
     "softHint": "No flashes or sudden picture cuts",
     "full": "Full screen",
     "close": "Close",
     "idle": "Press Play and the screen follows your song",
-    "dialogs": [
-      "Keep dancing?",
-      "The kick stopped responding",
-      "Needs more volume",
-      "A banger was found",
-      "This song is yours now"
-    ],
+    "more": "More",
+    "drop": "Drop",
+    "dropHint": "Sets off the big moment right now, whenever you like",
+    "words": {
+      "idle": "Press Play",
+      "back": "%s is back",
+      "copying": "Copying %s"
+    },
     "scenes": {
       "windows": {
         "name": "Windows",
-        "desc": "Every sound opens a window"
+        "desc": "Every sound opens a window; the big one belongs to the kick"
       },
       "code": {
         "name": "Code",
         "desc": "Your song written as a program"
       },
-      "signal": {
-        "name": "Signal",
-        "desc": "The sound as barcodes"
+      "copy": {
+        "name": "Copying",
+        "desc": "A progress bar waiting for the drop"
       },
-      "blueprint": {
+      "machine": {
         "name": "Blueprint",
-        "desc": "Old machines drawn over red"
+        "desc": "One enormous old machine, drawn on red"
       },
-      "gaze": {
-        "name": "Gaze",
-        "desc": "A face spread over little screens"
+      "pipes": {
+        "name": "Pipes",
+        "desc": "Every sound lays its own pipe"
       },
       "sky": {
         "name": "Sky",
-        "desc": "Wallpaper clouds and huge letters"
+        "desc": "Wallpaper clouds and enormous words"
       }
+    }
+  },
+  "onesound": {
+    "open": "Start from one sound",
+    "title": "Give me one sound",
+    "lead": "Any sound. I'll put it on the piano roll with a plain beat under it. The rest is yours. You can also drop a file here.",
+    "record": "Record what's playing on this computer",
+    "file": "Choose a file",
+    "own": "Start with a built-in sound",
+    "ownName": "Pluck",
+    "recordingHint": "Play something on this computer: a video, a game, anything.",
+    "stop": "Stop and use this",
+    "working": "Getting it ready…",
+    "skip": "Not now",
+    "failed": "That sound couldn't be used. Try another file, or start with a built-in sound.",
+    "ready": "It's yours now. When you're done, Export → Stems puts everything in one folder for Ableton or any other DAW."
+  },
+  "accident": {
+    "button": "Accident",
+    "hint": "Breaks one small thing in the pattern. Ctrl+Z puts it back.",
+    "nothing": "This pattern is empty: add something to break first.",
+    "undo": "Ctrl+Z puts it back.",
+    "what": {
+      "late": "{{name}} slipped off the beat.",
+      "stutter": "{{name}} got stuck.",
+      "swap": "{{name}} and {{other}} swapped parts.",
+      "hole": "{{name}} lost a piece.",
+      "backwards": "{{name}} runs backwards for a bar.",
+      "octave": "{{name}} jumped in pitch.",
+      "slip": "{{name}} slides from note to note.",
+      "ghost": "{{name}} picked up a few extra hits."
     }
   },
   "settings": {
     "button": "Settings",
-    "buttonHint": "App settings on this PC (style, colour, volume and language)",
+    "buttonHint": "App settings on this PC (style, color, volume and language)",
     "title": "Settings",
     "close": "Close",
     "style": "Style",
@@ -966,11 +998,11 @@
     "styles": {
       "classic": {
         "name": "Classic",
-        "desc": "The usual one, in the colour you pick."
+        "desc": "The original look, in any color you like."
       },
       "exe": {
         "name": "Sampler Lab.exe",
-        "desc": "Special edition: the app as a strange computer, with visuals that follow your music in the Studio."
+        "desc": "Special edition: a strange little computer whose visuals follow your music."
       }
     },
     "color": "App color",

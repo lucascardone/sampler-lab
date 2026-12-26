@@ -1,15 +1,17 @@
 // "Visuales": the whole window becomes a concert screen that follows the song. The studio
 // stays mounted underneath, so Space, the MIDI keyboard and the pads keep working. The
 // controls hide while nobody moves the mouse and come back with any movement or Tab.
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Icon } from "../../ui/Icon";
+import { Popover } from "../../ui/Popover";
 import { Picker } from "../../ui/Picker";
 import { studioEngine } from "../studio/engine";
 import { nextOf } from "./analysis";
 import { SCENES } from "./scenes";
+import { useVisualWords } from "./useVisualWords";
 import type { VisualsPrefs } from "./useVisuals";
 import { VisualsCanvas } from "./VisualsCanvas";
 
@@ -41,6 +43,19 @@ export function VisualsStage({ prefs, onPrefs, onTogglePlay, onClose }: Props) {
   );
   const [full, setFull] = useState(false);
   const [awake, setAwake] = useState(true);
+  const [more, setMore] = useState(false);
+  const [drops, setDrops] = useState(0);
+  const words = useVisualWords();
+  const root = useRef<HTMLDivElement>(null);
+  const moreBtn = useRef<HTMLButtonElement>(null);
+  const closeMore = useCallback(() => setMore(false), []);
+
+  // The keyboard moves in with the picture and goes back where it was afterwards.
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    root.current?.querySelector<HTMLElement>(".visuals-bar button")?.focus({ preventScroll: true });
+    return () => before?.focus?.();
+  }, []);
 
   // Leaving the screen always gives the window back.
   useEffect(() => {
@@ -62,7 +77,16 @@ export function VisualsStage({ prefs, onPrefs, onTogglePlay, onClose }: Props) {
     };
     wake();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Tab") wake();
+      if (e.key === "Tab") {
+        wake();
+        // Tab goes round inside the bar: the studio is still there, but covered.
+        const items = [...(root.current?.querySelectorAll<HTMLElement>(".visuals-bar button") ?? [])];
+        const at = items.indexOf(document.activeElement as HTMLElement);
+        if (items.length && !document.querySelector("body > .popover") && (at < 0 || at === (e.shiftKey ? 0 : items.length - 1))) {
+          e.preventDefault();
+          items[e.shiftKey ? items.length - 1 : 0].focus();
+        }
+      }
       if (e.key === "Escape" && !document.querySelector("body > .popover")) {
         e.stopPropagation();
         onClose();
@@ -80,17 +104,19 @@ export function VisualsStage({ prefs, onPrefs, onTogglePlay, onClose }: Props) {
   }, [onClose]);
 
   return createPortal(
-    <div className={`visuals ${awake || !playing ? "" : "asleep"}`} role="dialog" aria-label={t("visuals.title")}>
+    <div className={`visuals ${awake || !playing ? "" : "asleep"}`} role="dialog" aria-modal="true" aria-label={t("visuals.title")} ref={root}>
       <VisualsCanvas
         className="visuals-canvas"
         lines={400}
+        stage
+        drops={drops}
         scene={prefs.scene}
         soft={prefs.soft}
         title={t("app.title")}
-        dialogs={t("visuals.dialogs", { returnObjects: true }) as string[]}
-        onEightBars={prefs.auto ? () => onPrefs({ scene: nextOf(SCENES, prefs.scene) }) : undefined}
+        words={words}
+        onCut={prefs.auto ? () => onPrefs({ scene: nextOf(SCENES, prefs.scene) }) : undefined}
       />
-      {!playing && <p className="visuals-idle">{t("visuals.idle")}</p>}
+      {!playing && <p className="visually-hidden">{t("visuals.idle")}</p>}
       <div className="visuals-bar" role="toolbar" aria-label={t("visuals.controls")}>
         <button className="primary" onClick={onTogglePlay} aria-pressed={playing}>
           <Icon name={playing ? "stop" : "play"} /> {playing ? t("studio.stop") : t("studio.play")}
@@ -102,15 +128,25 @@ export function VisualsStage({ prefs, onPrefs, onTogglePlay, onClose }: Props) {
           groups={[{ options: SCENES.map((s) => ({ value: s, label: t(`visuals.scenes.${s}.name`), desc: t(`visuals.scenes.${s}.desc`) })) }]}
           onPick={(scene) => onPrefs({ scene })}
         />
-        <button className={`toggle ${prefs.auto ? "active" : ""}`} aria-pressed={prefs.auto} title={t("visuals.autoHint")} onClick={() => onPrefs({ auto: !prefs.auto })}>
-          {t("visuals.auto")}
-        </button>
-        <button className={`toggle ${prefs.soft ? "active" : ""}`} aria-pressed={prefs.soft} title={t("visuals.softHint")} onClick={() => onPrefs({ soft: !prefs.soft })}>
-          {t("visuals.soft")}
+        <button onClick={() => setDrops((n) => n + 1)} disabled={!playing} title={t("visuals.dropHint")}>
+          {t("visuals.drop")}
         </button>
         <button className={`toggle ${full ? "active" : ""}`} aria-pressed={full} onClick={() => setFull((v) => !v)}>
           <Icon name="expand" /> {t("visuals.full")}
         </button>
+        <button ref={moreBtn} onClick={() => setMore((v) => !v)} aria-expanded={more}>
+          <Icon name="more" /> {t("visuals.more")}
+        </button>
+        {more && (
+          <Popover anchor={moreBtn} onClose={closeMore} align="end" className="visuals-more">
+            {(["auto", "soft"] as const).map((k) => (
+              <button key={k} className={`toggle ${prefs[k] ? "active" : ""}`} aria-pressed={prefs[k]} onClick={() => onPrefs({ [k]: !prefs[k] })}>
+                <strong>{t(`visuals.${k}`)}</strong>
+                <span>{t(`visuals.${k}Hint`)}</span>
+              </button>
+            ))}
+          </Popover>
+        )}
         <button onClick={onClose}>
           <Icon name="x" /> {t("visuals.close")}
         </button>

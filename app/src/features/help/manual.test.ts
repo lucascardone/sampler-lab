@@ -47,8 +47,14 @@ describe("manual", () => {
   it("explains the visuals with the words the UI shows", () => {
     const sec = parseManual(md)[0].sections.find((s) => s.title === "Visuales");
     expect(sec).toBeDefined();
-    for (const word of ["Sampler Lab.exe", "Escena", "Cambiar solas", "Suave", "Pantalla completa", "Cerrar", "Ventanas", "Código", "Señal", "Plano", "Mirada", "Cielo"])
+    for (const word of ["Sampler Lab.exe", "Escena", "Cambiar solas", "Suave", "Drop", "Más", "Pantalla completa", "Cerrar", "Ventanas", "Código", "Copiando", "Plano", "Tuberías", "Cielo"])
       expect(sec!.body).toContain(word);
+  });
+
+  it("explains starting from one sound with the words the UI shows", () => {
+    const sec = parseManual(md)[0].sections.find((s) => s.title === "Empezar con un sonido");
+    expect(sec).toBeDefined();
+    for (const word of ["Dame un sonido", "Grabar lo que suena en la compu", "Elegir un archivo", "Empezar con uno de la app", "Ahora no", "Parar y usar esto", "Accidente"]) expect(sec!.body).toContain(word);
   });
 
   it("explains playing from different homes with the words the UI shows", () => {

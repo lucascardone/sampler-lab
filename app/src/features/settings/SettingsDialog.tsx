@@ -10,6 +10,8 @@ import { Icon } from "../../ui/Icon";
 import { api } from "../../lib/api";
 import { ACCENTS, DEFAULT_ACCENT, accentVars, loadAccent, saveAccent } from "../../lib/theme";
 import { EDITIONS, saveEdition, useEdition } from "../../lib/edition";
+import { LETTER } from "../../lib/gift";
+import { LetterDialog } from "../onesound/LetterDialog";
 import { LANGS, currentLang, setLang } from "../../i18n";
 import { Segmented } from "../../ui/Segmented";
 
@@ -21,6 +23,7 @@ export function SettingsDialog({ onClose, onError }: { onClose: () => void; onEr
     setAccent(hex);
   };
   const edition = useEdition();
+  const [letter, setLetter] = useState(false);
   const custom = !ACCENTS.some((a) => a.hex === accent);
   // What the app really uses (a very dark pick is lifted so it reads).
   const shown = accentVars(accent)["--accent"];
@@ -97,6 +100,14 @@ export function SettingsDialog({ onClose, onError }: { onClose: () => void; onEr
       <button onClick={() => api.openVolumeMixer().catch(onError)}>
         <Icon name="volume" /> {t("settings.volumeOpen")}
       </button>
+      {LETTER && (
+        <p>
+          <button className="link" onClick={() => setLetter(true)}>
+            read_me.txt
+          </button>
+        </p>
+      )}
+      {letter && <LetterDialog onClose={() => setLetter(false)} />}
     </Dialog>
   );
 }

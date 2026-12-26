@@ -21,19 +21,53 @@ Evitar: neón cyberpunk, ciudades futuristas, renders 3D genéricos y degradés 
 
 `icono-exe.svg` es el ícono de la edición para redes o itch.io. El ícono de la app instalada no cambia.
 
-## Las escenas
+## Un sonido, no una canción
+
+La primera pantalla pide **un sonido**. Lo recorta, lo afina y lo deja en el piano roll con un ritmo
+simple abajo (`app/src/features/onesound/`). No escribe la melodía ni arma el tema: la gracia es
+probar. **Accidente** (`studio/accident.ts`) va por el mismo lado: rompe algo chiquito y vos decidís.
+
+![Dame un sonido](un-sonido.jpg)
+
+## Las visuales
 
 Todas dibujan la canción abierta: sus sonidos, pasos, notas y nombre. No hay videos ni imágenes
 adentro, se generan en el momento (`app/src/features/visuals/`).
 
+**Primero el momento, después el dibujo.** `director.ts` lee la canción por adelantado y sabe dónde cae
+el drop. Todas las escenas pasan por lo mismo:
+
+| Momento | Qué se ve |
+|---|---|
+| Play | La compu arranca: una marca, la canción como código, su nombre gigante. |
+| Subida (último compás) | La escena se frena y se achica. |
+| Justo antes del drop | Casi todo negro, un marco fino y la paloma esperando. |
+| Drop | Todo junto, a pantalla llena. Después afloja en dos compases. |
+| Dos compases o más sin bombo | Un solo dibujo quieto sobre rosa pálido. |
+| Silencio | La imagen se cierra en una línea y queda un cursor. |
+
+![Del arranque al drop](momentos.jpg)
+
 | | |
 |---|---|
-| ![](ventanas.jpg) **Ventanas.** Cada sonido abre una ventana; el patrón es el escritorio. | ![](codigo.jpg) **Código.** La canción como programa. Cada cuatro compases la traga un vórtice. |
-| ![](senal.jpg) **Señal.** El espectro como códigos de barras. | ![](plano.jpg) **Plano.** Máquinas viejas en alambre sobre rojo. |
-| ![](mirada.jpg) **Mirada.** Una cara repartida en pantallitas. | ![](cielo.jpg) **Cielo.** Fondo de pantalla y letras que no entran. |
+| ![](ventanas.jpg) **Ventanas.** La grande es del bombo; en el drop sale volando y deja copias. | ![](codigo.jpg) **Código.** La canción como programa. En el drop se abre un agujero. |
+| ![](copiando.jpg) **Copiando.** Una barra trabada en 99 % hasta que cae el drop. | ![](plano.jpg) **Plano.** Una máquina vieja enorme, en alambre sobre rojo. |
+| ![](tuberias.jpg) **Tuberías.** Cada sonido construye su caño; el drop gira el cuarto. | ![](cielo.jpg) **Cielo.** Fondo de pantalla y palabras que no entran. |
 
-**Cuidado con la luz:** los cambios de luz de pantalla entera pasan como mucho dos veces por
-segundo, y "Suave" los apaga junto con los cortes. No sacar `FlashGuard` (`analysis.ts`).
+A pantalla completa pasan por un "vidrio" en WebGL (`post.ts`): luz que queda, líneas de tubo y
+colores que se separan. Sin WebGL se ven igual, sin eso.
+
+**La paloma** es la criatura de la casa. Espera antes del drop y, si tocás un buen rato, trae amigas.
+
+**Cuidado con la luz:** las escenas no cambian la luz de toda la pantalla sin pedirle permiso a
+`FlashGuard` (`analysis.ts`), y "Suave" apaga destellos y cortes. No sacarlo.
+
+## Una versión para regalar
+
+Compilando con `SAMPLER_LAB_GIFT=1`, la carta de `app/gift/letter.txt` viaja adentro de la app: aparece como
+`read_me.txt` en la primera pantalla y en Ajustes, y la app abre directo en esta edición. Git ignora
+la carpeta: la carta es personal y el repo es público. Sin la variable sale la versión de siempre, aunque
+el archivo esté.
 
 ## De dónde sale
 
@@ -54,11 +88,13 @@ segundo, y "Suave" los apaga junto con los cortes. No sacar `FlashGuard` (`analy
   código que se rompe en vórtices cuando cae el drop → **Código**.
 - [Fotos en PAPER](https://www.papermag.com/ninajirachi-tour-photos), con créditos del equipo: Courtny
   Seipel (luces), Aria Zarzycki (visuales y medios), Will Corbani (VJ).
-- La sesión de fotos de Sabukaru muestra celulares viejos con pedazos de cara dibujada → **Mirada**.
+- [Enmore Theatre, Sídney, 7 de marzo de 2026](https://www.youtube.com/watch?v=XpVmaoJavwc) (filmado por
+  alguien del público): el arranque desde negro, la pantalla casi vacía antes del drop y la calma rosa
+  → **los momentos**. Tomamos cómo maneja los tiempos, no sus dibujos.
 
 **Otros artistas, territorio cercano**
 
-- Ryoji Ikeda, [test pattern [100 m version]](https://vimeo.com/73812494): datos como códigos de barras → **Señal**.
+- Ryoji Ikeda, [test pattern [100 m version]](https://vimeo.com/73812494): datos como códigos de barras.
 - Rosa Menkman, [Radio Dada](https://vimeo.com/2321833) y
   [From compression artifact to filter](https://vimeo.com/3284213): el error de imagen como material → los cortes.
 - JODI, [wwwwwwwww.jodi.org](https://wwwwwwwww.jodi.org/): la web rota a propósito.
@@ -66,5 +102,6 @@ segundo, y "Suave" los apaga junto con los cortes. No sacar `FlashGuard` (`analy
 
 No encontramos registro de la apertura de San Francisco.
 
-Es un homenaje al estilo, no un producto oficial: Ninajirachi no participó ni lo aprobó. Por eso la
-app no usa su nombre, su logo, sus fotos ni sus personajes. Mantenerlo así.
+Es un homenaje al estilo, no un producto oficial: Ninajirachi no participó ni lo aprobó. La app no usa
+su logo, sus fotos, sus letras ni sus personajes, y su nombre no aparece en la versión pública.
+Mantenerlo así.

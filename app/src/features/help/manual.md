@@ -325,25 +325,41 @@ Por internet todo tarda un poco más: Reproducir puede arrancar un instante desp
 **Exportar** (arriba a la derecha) abre las opciones:
 
 - **Mezcla en WAV**: un archivo con todo.
-- **Stems**: un archivo por sonido, para seguir en otro programa.
+- **Stems**: una carpeta con un WAV por sonido, todos del mismo largo, y las notas en MIDI. Lista para seguir en Ableton Live u otro programa.
 - **MIDI**: las notas, para usar otros instrumentos. Si un sonido tiene notas con **curva de afinación**, esa pista se guarda "estilo MPE": cada nota va en su propio canal con su propio pitch bend (rango de 48 semitonos), así cada nota se mueve sola aunque suenen juntas. En el otro programa, poné esa pista en modo MPE (o con un instrumento que lo entienda) para escucharlas bien.
 
 En modo **Patrón** se exporta el patrón; en modo **Canción**, el tema entero. **Con cola** deja sonar el final; **Largo exacto** corta justo, ideal para loops.
+
+## Empezar con un sonido
+
+En la edición **Sampler Lab.exe** (**Ajustes → Estilo**) la app te recibe con **Dame un sonido**. Le das uno solo, cualquiera, y ella encuentra el mejor pedacito, lo afina si puede y lo deja en el piano roll con un ritmo simple abajo. La melodía la hacés vos.
+
+- **Grabar lo que suena en la compu**: hacé sonar algo y tocá **Parar y usar esto**.
+- **Elegir un archivo**, o arrastralo hasta la ventana.
+- **Empezar con uno de la app**: un sonido de la app, para probar ya mismo.
+- **Ahora no** la cierra. Para volver: **Empezar con un sonido**, en la pestaña Samples cuando no hay nada abierto o en **Mis canciones**.
+
+Se arma como una canción nueva: la que tenías abierta queda guardada en **Mis canciones**. La grabación o el archivo entero quedan en Samples, por si querés cortar otro pedazo.
+
+**Accidente** (arriba del patrón) rompe algo chiquito al azar: un sonido entra tarde, dos se cambian las partes, un compás va al revés. Te dice qué pasó. Si te gusta, seguí; si no, **Ctrl+Z**.
 
 ## Visuales
 
 La edición especial **Sampler Lab.exe** trae visuales: la pantalla entera sigue tu música. Se generan en el momento con tu canción (sus sonidos, pasos, notas y nombre), así que cada tema se ve distinto.
 
 1. En **Ajustes → Estilo** elegí **Sampler Lab.exe**.
-2. En el Estudio, arriba, aparece **Visuales** con un monitor chiquito que ya se mueve. Tocalo para agrandarlo.
+2. En el Estudio, arriba, tocá **Visuales**.
 3. Dale a **Reproducir**. Mientras tanto podés seguir tocando con el teclado MIDI, y **Espacio** para o arranca.
+
+Las visuales conocen tu canción de antemano. Si el bombo se calla un compás o más y después vuelve, ese regreso es el **drop**: la imagen se junta, se apaga un instante y explota. Si se calla por más tiempo, todo queda en calma. Si tu loop no para nunca, el drop llega cada cuatro compases.
 
 Abajo están los controles. Se esconden si no movés el mouse mientras suena; movelo y vuelven.
 
-- **Escena**: Ventanas, Código, Señal, Plano, Mirada o Cielo.
-- **Cambiar solas**: pasa a la escena siguiente cada 8 compases.
-- **Suave**: sin destellos ni cortes bruscos. **Prendelo si vos o alguien del público es sensible a las luces que parpadean.**
+- **Escena**: Ventanas, Código, Copiando, Plano, Tuberías o Cielo.
+- **Drop**: lanza el momento fuerte cuando vos quieras.
 - **Pantalla completa**: para un proyector o una tele.
+- **Más → Cambiar solas**: cada 8 compases o más, corta a otra escena justo en el drop.
+- **Más → Suave**: sin destellos ni cortes bruscos. **Prendelo si vos o alguien del público es sensible a las luces que parpadean.**
 - **Cerrar** (o **Esc**): vuelve al Estudio sin cortar la música.
 
 Las visuales siguen lo que suena en el Estudio, no lo que escuchás en la pestaña Samples.

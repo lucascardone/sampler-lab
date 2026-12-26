@@ -25,6 +25,8 @@ import { PatternsPanel } from "./PatternsPanel";
 import { StudioSidebar } from "./StudioSidebar";
 import { patternColor } from "./colors";
 import { songToMidi } from "./smf";
+import { accident } from "./accident";
+import { useEdition } from "../../lib/edition";
 import { useLiveInput } from "./useLiveInput";
 import { useMidi } from "./useMidi";
 import { MidiButton, MidiDialog, targetLabel } from "./MidiDialog";
@@ -73,9 +75,13 @@ export interface StudioHandle {
   openExport: () => void;
   /** Play / stop, as the transport button does (visuals screen). */
   togglePlay: () => void;
+  /** Start working on a new song, with one of its sounds on the piano roll. */
+  startSong: (song: Song, channelId: string) => Promise<void>;
 }
 
 interface Props {
+  /** "Un sonido" (only in the .exe edition). */
+  onOneSound?: () => void;
   active: boolean;
   exportSettings: ExportSettings;
   setExportSettings: (s: ExportSettings) => void;
@@ -90,11 +96,12 @@ const NO_CHANNELS = new Set<string>();
 const safeName = (name: string) => name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").trim().replace(/\.+$/, "") || "stem";
 
 export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
-  { active, exportSettings, setExportSettings, onError, onInfo },
+  { active, onOneSound, exportSettings, setExportSettings, onError, onInfo },
   ref,
 ) {
   const { t } = useTranslation();
   const engine = studioEngine();
+  const edition = useEdition();
   const { song, update, undo, redo, replace, canUndo, canRedo, flush, reset } = useSong(onError);
 
   // The phone saved the song (studio in phone mode): load its version.
@@ -408,7 +415,29 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
     [update, analyze, applyAnalysis],
   );
 
-  useImperativeHandle(ref, () => ({ addSound, openExport: () => setExportOpen(true), togglePlay }), [addSound, togglePlay]);
+  const startSong = useCallback(
+    async (next: Song, channelId: string) => {
+      if (inRoom) throw t("songs.inRoom"); // everybody plays the host's song
+      await flush();
+      await api.songsNew(next);
+      if (engine.isPlaying()) engine.stop();
+      reset(next);
+      setModeState("pattern");
+      setSelection({ kind: "channel", id: channelId });
+      setRollId(channelId);
+    },
+    [engine, flush, reset, inRoom, t],
+  );
+
+  /** Break the open pattern a little; undo puts it back. */
+  const breakIt = () => {
+    const a = song && accident(song);
+    if (!a) return onInfo(t("accident.nothing"));
+    update(() => a.song);
+    onInfo(`${t(`accident.what.${a.what}`, { name: a.name, other: a.other })} ${t("accident.undo")}`);
+  };
+
+  useImperativeHandle(ref, () => ({ addSound, openExport: () => setExportOpen(true), togglePlay, startSong }), [addSound, togglePlay, startSong]);
 
   /**
    * Put a sample on the timeline as an audio clip (at the start marker, on the first
@@ -709,6 +738,8 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
         used.add(name.toLowerCase());
         await api.exportSong(`${dir}${sep}${name}.wav`, { sampleRate: out.sampleRate, channels }, exportSettings.format, exportSettings.channels);
       }
+      // The notes too: the same folder opens in any DAW, with the parts still editable.
+      await api.saveFile(`${dir}${sep}${safeName(song.title || t("studio.fileName"))} ${song.bpm} BPM.mid`, songToMidi({ ...song, channels: chans }, mode, song.title || t("studio.fileName")));
       onInfo(t("stems2.done", { n: chans.length, dir }));
       setExportOpen(false);
     } catch (e) {
@@ -806,6 +837,13 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
             onInfo={onInfo}
             onError={onError}
             onClose={() => setSongsDialog(false)}
+            onOneSound={
+              onOneSound &&
+              (() => {
+                setSongsDialog(false);
+                onOneSound();
+              })
+            }
           />
         )}
         {/* ---- transport ---- */}
@@ -856,8 +894,10 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
           <IconButton icon="metronome" label={t("studio.metronome")} active={metronome} onClick={() => setMetronome((m) => !m)} />
           <MidiButton midi={midi} onClick={() => setMidiDialog(true)} />
           <div className="spacer" />
-          <IconButton icon="undo" label={`${t("studio.undo")} (Ctrl+Z)`} onClick={undo} disabled={!canUndo} />
-          <IconButton icon="redo" label={`${t("studio.redo")} (Ctrl+Y)`} onClick={redo} disabled={!canRedo} />
+          <span className="undo-pair">
+            <IconButton icon="undo" label={`${t("studio.undo")} (Ctrl+Z)`} onClick={undo} disabled={!canUndo} />
+            <IconButton icon="redo" label={`${t("studio.redo")} (Ctrl+Y)`} onClick={redo} disabled={!canRedo} />
+          </span>
         </div>
 
         {/* ---- editor: steps or piano roll of the current pattern ---- */}
@@ -899,6 +939,11 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
             <button className="put-in-song" onClick={() => putInSong()} title={t("studio.putInSongHint")}>
               <Icon name="toSong" /> {t("studio.putInSong")}
             </button>
+            {edition === "exe" && (
+              <button className="accident-btn" onClick={breakIt} title={t("accident.hint")}>
+                {t("accident.button")}
+              </button>
+            )}
             <div className="spacer" />
             <div className="seg view-switch" role="group" aria-label={t("studio.view")}>
               <button className={`toggle ${!rollChannel ? "active" : ""}`} aria-pressed={!rollChannel} onClick={() => setRollId(null)}>
