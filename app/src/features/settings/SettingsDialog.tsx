@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { api } from "../../lib/api";
+import { isMac } from "../../lib/platform";
 import { ACCENTS, DEFAULT_ACCENT, accentVars, loadAccent, saveAccent } from "../../lib/theme";
 import { LANGS, currentLang, setLang } from "../../i18n";
 import { Segmented } from "../../ui/Segmented";
@@ -72,11 +73,16 @@ export function SettingsDialog({ onClose, onError }: { onClose: () => void; onEr
           onChange={setLang}
         />
       </div>
-      <h3 className="settings-h">{t("settings.volume")}</h3>
-      <p className="muted small">{t("settings.volumeLead")}</p>
-      <button onClick={() => api.openVolumeMixer().catch(onError)}>
-        <Icon name="volume" /> {t("settings.volumeOpen")}
-      </button>
+      {/* macOS has no per-app volume. */}
+      {!isMac && (
+        <>
+          <h3 className="settings-h">{t("settings.volume")}</h3>
+          <p className="muted small">{t("settings.volumeLead")}</p>
+          <button onClick={() => api.openVolumeMixer().catch(onError)}>
+            <Icon name="volume" /> {t("settings.volumeOpen")}
+          </button>
+        </>
+      )}
     </Dialog>
   );
 }

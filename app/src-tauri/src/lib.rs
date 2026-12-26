@@ -141,6 +141,11 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
+            // macOS: clicking the Dock icon brings back the window hidden by its close button.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event {
+                capture::show_main_window(app);
+            }
             if let tauri::RunEvent::Exit = event {
                 remote::shutdown(app);
                 jam::shutdown(app);

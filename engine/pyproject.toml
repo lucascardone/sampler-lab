@@ -10,6 +10,8 @@ dependencies = [
     "uvicorn>=0.30",
     "websockets>=13",
     "numpy>=1.26",
+    # Intel Macs: torch stops at 2.2, which only works with numpy 1.
+    "numpy>=1.26,<2; sys_platform == 'darwin' and platform_machine == 'x86_64'",
     "soundfile>=0.12",
     "psutil>=5.9",
     # Maintained fork by the original author (github.com/adefossez/demucs). Code MIT;
@@ -26,9 +28,18 @@ sampler-engine = "sampler_engine.__main__:main"
 dev = ["pytest>=8", "httpx>=0.27"]
 # PyTorch build, one per machine (the app picks it: NVIDIA driver >= 580 -> cu130,
 # older NVIDIA driver -> cu126, no NVIDIA card -> cpu). Intel Macs top out at torch 2.2.
-cpu = ["torch>=2.1,<2.15"]
-cu126 = ["torch>=2.1,<2.15"]
-cu130 = ["torch>=2.1,<2.15"]
+cpu = [
+    "torch>=2.6,<2.15; sys_platform != 'darwin' or platform_machine == 'arm64'",
+    "torch>=2.1,<2.3; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+]
+cu126 = [
+    "torch>=2.6,<2.15; sys_platform != 'darwin' or platform_machine == 'arm64'",
+    "torch>=2.1,<2.3; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+]
+cu130 = [
+    "torch>=2.6,<2.15; sys_platform != 'darwin' or platform_machine == 'arm64'",
+    "torch>=2.1,<2.3; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -42,6 +53,13 @@ packages = ["sampler_engine"]
 # installs with `--no-default-groups --group <variant>`.
 default-groups = ["dev", "cu130"]
 conflicts = [[{ group = "cpu" }, { group = "cu126" }, { group = "cu130" }]]
+# Demucs asks for sphn >= 0.1.12, which has no Intel Mac build (it would need Rust and CMake
+# on the user's machine). 0.1.4 is the last one that does; the app only separates audio it
+# already decoded, so sphn just has to import.
+override-dependencies = [
+    "sphn>=0.1.12; sys_platform != 'darwin' or platform_machine != 'x86_64'",
+    "sphn==0.1.4; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+]
 
 # macOS uses the default PyPI wheel (supports Apple's MPS).
 [tool.uv.sources]

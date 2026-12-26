@@ -5,6 +5,7 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, type JamRoomFound } from "../../lib/api";
+import { isMac } from "../../lib/platform";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { jamRoom, savedName } from "./room";
@@ -184,7 +185,7 @@ export function JamDialog({ onClose, onError }: Props) {
           )}
         </section>
         {jam.vpnAddress && <p className="jam-vpn small">{t("jam.hostVpn", { address: jam.vpnAddress })}</p>}
-        <p className="muted small">{t("phone.firewall")}</p>
+        <p className="muted small">{t(isMac ? "phone.firewallMac" : "phone.firewall")}</p>
         {people}
         <button className="danger" onClick={leave}>
           {t("jam.close")}

@@ -338,6 +338,18 @@ To turn **only Sampler Lab** up or down (without touching the whole computer's v
 
 **Language**: **Español** or **English**. It changes the whole app at once, including this manual, the error messages and the tray icon's menu. The first time, the app picks the language of your Windows. New recordings are named in the chosen language ("Recording …" or "Grabación …"). The phone uses its browser's language.
 
+## On a Mac
+
+The app is the same. These things change:
+
+- **The recording icon** is in the menu bar, at the top, near the clock: one click records, another click stops. When you close the window the app stays there; to come back, click its icon in the Dock. To really quit: **Cmd+Q**.
+- **The first time you record**, macOS asks for permission to record the sound: click **Allow**. If you said no, you can change it in **System Settings → Privacy & Security → Screen & System Audio Recording**.
+- **Shortcuts** use **Cmd** instead of Ctrl (Cmd+Z undoes, Cmd+C copies).
+- **Separating instruments** has a single version. With an Apple chip (M1 or newer) it's fast; on an Intel Mac it takes longer.
+- **The app's volume** follows the Mac's main volume: macOS doesn't have one per program.
+
+You need macOS 14.6 or newer.
+
 ## Keyboard shortcuts
 
 - **Space**: play / stop.

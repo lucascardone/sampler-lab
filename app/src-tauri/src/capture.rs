@@ -106,7 +106,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
-            "record" => toggle_and_report(app),
+            "record" => toggle_from_tray(app),
             "show" => show_main_window(app),
             "folder" => {
                 if let Ok(dir) = recordings_dir(app) {
@@ -118,7 +118,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
         })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
-                toggle_and_report(tray.app_handle());
+                toggle_from_tray(tray.app_handle());
             }
         });
     if let Some(icon) = app.default_window_icon() {
@@ -242,6 +242,17 @@ fn stop(app: &AppHandle) -> Result<Option<Finished>, String> {
     Ok(Some(finished))
 }
 
+/// Tray events arrive on the main thread; on macOS starting may wait for the permission
+/// prompt, which would freeze the window.
+fn toggle_from_tray(app: &AppHandle) {
+    if cfg!(target_os = "macos") {
+        let app = app.clone();
+        std::thread::spawn(move || toggle_and_report(&app));
+    } else {
+        toggle_and_report(app);
+    }
+}
+
 fn toggle_and_report(app: &AppHandle) {
     let recording = app.state::<CaptureState>().recording.lock().unwrap().is_some();
     let result = if recording { stop(app).map(|_| ()) } else { start(app) };
@@ -270,7 +281,8 @@ pub fn recording_status(app: AppHandle) -> RecordingStatus {
     status(&app)
 }
 
-#[tauri::command]
+/// Off the main thread: on macOS it waits for the user to answer the permission prompt.
+#[tauri::command(async)]
 pub fn start_recording(app: AppHandle) -> Result<RecordingStatus, String> {
     start(&app)?;
     Ok(status(&app))
@@ -377,7 +389,7 @@ pub fn rename_wav(file: &Path, name: &str) -> Result<PathBuf, String> {
     if new == file {
         return Ok(new);
     }
-    // Same name in another case is the same file on Windows: allowed (just a case change).
+    // Same name in another case is the same file on Windows and macOS: allowed (just a case change).
     if new.exists() && !crate::library::same_path(&new, file) {
         return Err(tr!("Ya hay una grabación que se llama \"{name}\"", "There's already a recording called \"{name}\""));
     }

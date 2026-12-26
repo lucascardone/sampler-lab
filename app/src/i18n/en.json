@@ -172,6 +172,7 @@
     "setupCpuInstead": "Light version (250 MB)",
     "cpuInsteadHint": "The light version doesn't use the graphics card: much smaller download, but slower separation.",
     "noGpuIntro": "Your PC doesn't have an NVIDIA graphics card, so the separator will use the processor. It works well with short samples (a few seconds each); a whole song can take several minutes.",
+    "macIntro": "To separate, you need to set up the separator once. On a Mac with an Apple chip (M1 or newer) it's fast; on an Intel Mac, a whole song can take several minutes.",
     "setupCpu": "Set up the separator (downloads about 250 MB)",
     "notNow": "Not now",
     "setupNote": "It downloads only once. After that it works offline and everything stays on your computer.",
@@ -206,8 +207,10 @@
     "levelHint": "Level of what's being recorded",
     "saved": "Recording saved ({{length}}). It's in \"Recordings\".",
     "silent": "Nothing was recorded: nothing was playing, or the player doesn't allow recording it (happens with some protected videos).",
+    "silentMac": "Nothing was recorded. If something was playing, check the permission: System Settings → Privacy & Security → Screen & System Audio Recording → Sampler Lab. Some protected videos can't be recorded.",
     "empty": "You haven't recorded anything yet. Click \"Record audio\" (or the Sampler Lab icon in the tray) while something plays.",
     "trayHint": "Sampler Lab stays in the Windows tray (hidden icons): one click on the icon starts recording, another click stops and saves.",
+    "trayHintMac": "Sampler Lab stays in the menu bar (top of the screen, near the clock): one click on the icon starts recording, another click stops and saves. The first time, macOS asks for permission to record the sound.",
     "openDir": "Open folder",
     "changeDir": "Change folder",
     "pickDir": "Pick the folder for your recordings",
@@ -1146,6 +1149,7 @@
     "noNetwork": "No local network found. Connect the PC to Wi-Fi or a router.",
     "needsBuild": "The phone version isn't built yet: run \"npm run build\" in the app folder and open this dialog again.",
     "firewall": "If Windows asks about the firewall, allow access on private networks.",
+    "firewallMac": "If macOS asks about the local network or incoming connections, click Allow.",
     "stop": "Turn off"
   },
   "jam": {
