@@ -63,7 +63,11 @@ Se ven detrás de la app mientras trabajás, o enteras en un proyector. **Suave*
 3. Si Windows dice **"Windows protegió tu PC"**: **Más información → Ejecutar de todas formas**. La app no
    tiene firma digital.
 
-Windows 10 u 11 de 64 bits. En castellano y en inglés.
+**En Mac** (macOS 14.6 o más nuevo, chip Apple o Intel): bajá el `.dmg` del mismo release, abrilo y arrastrá
+**Sampler Lab** a **Aplicaciones**. La primera vez macOS no la deja abrir porque no tiene firma de Apple: tocá
+**Listo** y andá a **Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos**.
+
+Windows 10 u 11 de 64 bits, o macOS 14.6. En castellano y en inglés.
 
 **¿Ya tenés Sampler Lab?** Se instala encima y tus canciones, samples y paquetes quedan. Trae todo lo de la
 0.4.0: edición con mouse, ecualizador que se ve, curvas de afinación, separador de instrumentos, celu como
@@ -84,8 +88,9 @@ unofficial fan project: she wasn't involved and hasn't endorsed it.
 - **Visuals made from your track**, live. They know when the drop is coming.
 
 Download it from [this edition's release](https://github.com/lucascardone/sampler-lab/releases/tag/se-ninajirachi-v0.4.1).
-64-bit Windows 10 or 11. It installs over the regular Sampler Lab and keeps your songs. The app is in English
-too: **Settings → Language**.
+64-bit Windows 10 or 11, or macOS 14.6 or newer (Apple chip or Intel). It installs over the regular Sampler Lab and
+keeps your songs. The app is in English too: **Settings → Language**. On a Mac, the first time, click **Done** and then
+go to **System Settings → Privacy & Security → Open Anyway**: the app isn't signed by Apple.
 
 </details>
 

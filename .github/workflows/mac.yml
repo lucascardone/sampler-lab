@@ -1,0 +1,95 @@
+# Builds the macOS installer (.dmg, Apple chip + Intel in one file). The Windows one is built on
+# the owner's PC. Run by hand from the Actions tab: the .dmg is left as an artifact of the run.
+name: Instalador de Mac
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: macos-15
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: rustup toolchain install stable --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            app/src-tauri/target
+          key: mac-${{ hashFiles('app/src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - name: Rust tests
+        run: node scripts/prepare-resources.mjs --release && cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Build the .dmg
+        run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+      - name: Check the app inside the .dmg
+        run: |
+          set -eux
+          cd src-tauri/target/universal-apple-darwin/release/bundle/dmg
+          ls -la
+          hdiutil attach -nobrowse -mountpoint /tmp/dmg *.dmg
+          ls -la /tmp/dmg
+          cp -R "/tmp/dmg/Sampler Lab.app" /Applications/
+          hdiutil detach /tmp/dmg
+          APP="/Applications/Sampler Lab.app"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          lipo -archs "$APP/Contents/MacOS/sampler-lab"
+          lipo -archs "$APP/Contents/Resources/bin/uv"
+          "$APP/Contents/Resources/bin/uv" --version
+          plutil -p "$APP/Contents/Info.plist"
+          find "$APP/Contents/Resources" -maxdepth 2
+      - name: Open it and take a screenshot
+        run: |
+          set -x
+          open "/Applications/Sampler Lab.app"
+          sleep 15
+          pgrep -lf sampler-lab
+          screencapture -x /tmp/app.png
+          osascript -e 'tell application "System Events" to tell process "sampler-lab" to get {name, position, size} of windows' || true
+          ls ~/Library/Logs/DiagnosticReports || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captura
+          path: /tmp/app.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-mac
+          path: app/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+
+  # The separator, with exactly what the app installs, on both kinds of Mac.
+  separador:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.0"
+      - run: uv sync --frozen --no-default-groups --group cpu --group dev
+      - run: du -sh .venv && uv run --no-sync python -c "import torch, numpy; print(torch.__version__, numpy.__version__, torch.backends.mps.is_available()); print(torch.from_numpy(numpy.ones(3)))"
+      - run: uv run --no-sync pytest
+      - name: Separate for real (downloads a model)
+        run: uv run --no-sync pytest -m slow

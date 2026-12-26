@@ -172,6 +172,7 @@
     "setupCpuInstead": "Versión liviana (250 MB)",
     "cpuInsteadHint": "La versión liviana no usa la placa de video: baja mucho menos pero separa más lento.",
     "noGpuIntro": "Tu PC no tiene una placa de video NVIDIA, así que el separador va a usar el procesador. Anda bien con samples cortos (unos segundos cada uno); con una canción entera puede tardar varios minutos.",
+    "macIntro": "Para separar hace falta preparar el separador una sola vez. En una Mac con chip Apple (M1 o más nuevo) va rápido; en una Mac con Intel, una canción entera puede tardar varios minutos.",
     "setupCpu": "Preparar el separador (baja unos 250 MB)",
     "notNow": "Ahora no",
     "setupNote": "Se descarga una sola vez. Después funciona sin internet y todo queda en tu computadora.",
@@ -206,8 +207,10 @@
     "levelHint": "Nivel de lo que se está grabando",
     "saved": "Grabación guardada ({{length}}). La tenés en \"Grabaciones\".",
     "silent": "No se grabó nada: no sonaba nada, o el reproductor no permite grabarlo (pasa con algunos videos protegidos).",
+    "silentMac": "No se grabó nada. Si sonaba algo, revisá el permiso: Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y audio del sistema → Sampler Lab. Algunos videos protegidos no se pueden grabar.",
     "empty": "Todavía no grabaste nada. Tocá \"Grabar audio\" (o el ícono de Sampler Lab en la bandeja) mientras suena algo.",
     "trayHint": "Sampler Lab queda en la bandeja de Windows (iconos ocultos): un clic en el ícono empieza a grabar, otro clic para y guarda.",
+    "trayHintMac": "Sampler Lab queda en la barra de menús (arriba, cerca del reloj): un clic en el ícono empieza a grabar, otro clic para y guarda. La primera vez, macOS te pide permiso para grabar el sonido.",
     "openDir": "Abrir carpeta",
     "changeDir": "Cambiar carpeta",
     "pickDir": "Elegí la carpeta para tus grabaciones",
@@ -1211,6 +1214,7 @@
     "noNetwork": "No se encontró una red local. Conectá la PC al Wi-Fi o a un router.",
     "needsBuild": "Falta preparar la versión para el celu: corré \"npm run build\" en la carpeta app y volvé a abrir este diálogo.",
     "firewall": "Si Windows pregunta por el firewall, permití el acceso en redes privadas.",
+    "firewallMac": "Si macOS pregunta por la red local o por conexiones entrantes, tocá Permitir.",
     "stop": "Desactivar"
   },
   "jam": {

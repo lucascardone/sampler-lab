@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, type RemoteInfo } from "../../lib/api";
+import { isMac } from "../../lib/platform";
 import { Dialog } from "../../ui/Dialog";
 
 interface Props {
@@ -63,7 +64,7 @@ export function PhoneDialog({ info, setInfo, onClose, onError }: Props) {
             </p>
             {!info.onNetwork && <p className="phone-warn">{t("phone.noNetwork")}</p>}
             {info.needsBuild && <p className="phone-warn">{t("phone.needsBuild")}</p>}
-            <p className="muted small">{t("phone.firewall")}</p>
+            <p className="muted small">{t(isMac ? "phone.firewallMac" : "phone.firewall")}</p>
             <button className="danger" data-autofocus onClick={stop}>
               {t("phone.stop")}
             </button>

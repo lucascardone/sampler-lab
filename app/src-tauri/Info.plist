@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- macOS only: merged by Tauri into the app's Info.plist. Spanish texts in macos/es.lproj. -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>es</string>
+	</array>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Sampler Lab records what your Mac is playing when you click Record audio.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Sampler Lab uses your Wi-Fi for the phone mode and to play together with friends.</string>
+	<!-- The separator answers on http://127.0.0.1. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

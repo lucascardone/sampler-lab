@@ -51,6 +51,15 @@
     "resources": {
       "resources/engine/": "engine/",
       "resources/bin/": "bin/"
+    },
+    "macOS": {
+      "minimumSystemVersion": "14.6",
+      "signingIdentity": "-",
+      "hardenedRuntime": false,
+      "files": {
+        "Resources/en.lproj/InfoPlist.strings": "macos/en.lproj/InfoPlist.strings",
+        "Resources/es.lproj/InfoPlist.strings": "macos/es.lproj/InfoPlist.strings"
+      }
     }
   }
 }
