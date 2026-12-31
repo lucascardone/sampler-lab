@@ -97,7 +97,7 @@ existe en ninguna otra. Se instalan encima de Sampler Lab y tus canciones quedan
 **Sampler Lab.exe** · Una compu rara que tiene cielo, mar y pasto, y se mueve con tu canción. Le das un
 sonido y arranca el show. Su botón propio: **Accidente**.<br>
 [Conocerla](https://github.com/lucascardone/sampler-lab/tree/se-ninajirachi) ·
-[Descargarla](https://github.com/lucascardone/sampler-lab/releases/tag/se-ninajirachi-v0.4.1)
+[Descargarla](https://github.com/lucascardone/sampler-lab/releases/tag/se-ninajirachi-v0.5.0)
 
 ## Descargar e instalar
 
