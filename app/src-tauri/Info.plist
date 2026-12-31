@@ -12,6 +12,8 @@
 	</array>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Sampler Lab records what your Mac is playing when you click Record audio.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Sampler Lab uses the microphone when you record your voice.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Sampler Lab uses your Wi-Fi for the phone mode and to play together with friends.</string>
 	<!-- The separator answers on http://127.0.0.1. -->

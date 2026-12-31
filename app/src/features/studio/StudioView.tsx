@@ -15,25 +15,38 @@ import { PacksDialog } from "../packs/PacksDialog";
 import { creditsText, songCredits } from "../packs/credits";
 import { type ExportSettings } from "../export/ExportOptions";
 import { Icon, IconButton } from "../../ui/Icon";
+import { Splitter } from "../../ui/Splitter";
+import { Grip } from "../../ui/Grip";
+import { DEFAULT_LAYOUT, ROOMY, setLayout, sideOf, useLayout } from "../../lib/layout";
 import { NumberField } from "../../ui/NumberField";
 import { isTextEntry } from "../../ui/keys";
 import { studioEngine, type Playhead } from "./engine";
 import { ExportDialog } from "./ExportDialog";
 import { Inspector, type Selection } from "./Inspector";
-import { LibraryPanel } from "./LibraryPanel";
+import { LibraryPanel, type RoomTab } from "./LibraryPanel";
 import { PatternsPanel } from "./PatternsPanel";
 import { StudioSidebar } from "./StudioSidebar";
 import { patternColor } from "./colors";
 import { songToMidi } from "./smf";
 import { useLiveInput } from "./useLiveInput";
 import { useMidi } from "./useMidi";
-import { MidiButton, MidiDialog, targetLabel } from "./MidiDialog";
+import { MidiDialog, targetLabel } from "./MidiDialog";
+import { TransportMore } from "./TransportMore";
+import { BeatBar } from "./BeatBar";
+import { addLayer, beatUntouched, clearPattern, firstRhythm, makeBeat, nextRhythm, patternEmpty, placeBeat, type BeatNames, type Placed } from "./starters";
+import { freeTitle, freshSong } from "./songFiles";
 import { SongButton, SongsDialog } from "./SongsDialog";
 import { PackCleanDialog } from "./PackCleanDialog";
+import { MidiFileDialog, StemsDialog } from "./BringDialogs";
+import { placeMidi, placeStems, type AudioPart } from "./bringIn";
+import { readMidi, type MidiSong } from "./smfImport";
+import { VoiceDialog } from "../voice/VoiceDialog";
 import { PianoRoll } from "./PianoRoll";
 import { StepGrid } from "./StepGrid";
 import { Timeline, type Brush } from "./Timeline";
 import {
+  ALL_DRUMS,
+  BUILTIN_DRUMS,
   STEPS_PER_BAR,
   STEPS_PER_BEAT,
   addChannel,
@@ -57,9 +70,11 @@ import {
   updateClip,
   updatePattern,
   type Channel,
+  type DrumNames,
   type PlayMode,
   type Song,
   type SoundRef,
+  normalizeSong,
 } from "./song";
 import { useSong } from "./useSong";
 import { JamBar } from "../jam/JamBar";
@@ -68,9 +83,19 @@ import { jamRoom } from "../jam/room";
 import { roomPlayback, useFocusMarks, useJam, useRoomEngine } from "../jam/useJam";
 import { hushedChannels } from "../jam/hush";
 
+/** What "Armar un beat" is playing: a style and one of its rhythms. */
+interface BeatPick {
+  style: string;
+  at: number;
+}
+
 export interface StudioHandle {
   addSound: (sound: SoundRef, name: string) => void;
   openExport: () => void;
+  /** A style from the start screen (null: an empty song): in the open song if it's empty, else in a new one. */
+  startBeat: (style: string | null) => void;
+  /** "Mis canciones". */
+  openSongs: () => void;
 }
 
 interface Props {
@@ -78,17 +103,23 @@ interface Props {
   exportSettings: ExportSettings;
   setExportSettings: (s: ExportSettings) => void;
   onError: (e: unknown) => void;
-  onInfo: (text: string) => void;
+  /** A notice; it gives back how to take it away. */
+  onInfo: (text: string, action?: { label: string; run: () => void }) => () => void;
+  /** The open song's name once it has music in it, else null (the start screen offers it). */
+  onSong?: (title: string | null) => void;
 }
 
 const BAR_OPTIONS = [1, 2, 4, 8];
+/** What "Traer" takes: the audio a pack can hold (packs.rs `AUDIO_EXTS`) and MIDI files. */
+const BRING_AUDIO = ["wav", "mp3", "m4a", "flac", "ogg", "aif", "aiff"];
+const BRING_MIDI = ["mid", "midi"];
 const NO_CHANNELS = new Set<string>();
 
 /** A channel name usable as a file name on every OS. */
 const safeName = (name: string) => name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").trim().replace(/\.+$/, "") || "stem";
 
 export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
-  { active, exportSettings, setExportSettings, onError, onInfo },
+  { active, exportSettings, setExportSettings, onError, onInfo, onSong },
   ref,
 ) {
   const { t } = useTranslation();
@@ -124,6 +155,14 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
   const [jamDialog, setJamDialog] = useState(false);
   const [midiDialog, setMidiDialog] = useState(false);
   const [songsDialog, setSongsDialog] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const closeVoice = useCallback(() => setVoiceOpen(false), []);
+  /** Files picked with "Traer", waiting for the go-ahead. */
+  const [stemPaths, setStemPaths] = useState<string[] | null>(null);
+  const [stemProgress, setStemProgress] = useState<string | null>(null);
+  const [midiFile, setMidiFile] = useState<{ name: string; midi: MidiSong } | null>(null);
+  // While one of these is open, Space, Ctrl+Z and the keyboard's notes are not the song's.
+  const covered = voiceOpen || !!stemPaths || !!midiFile;
   /** Pack whose sounds are being picked for deleting. */
   const [cleanPackId, setCleanPackId] = useState<string | null>(null);
   const [metronome, setMetronome] = useState(false);
@@ -131,8 +170,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
   const [exportOpen, setExportOpen] = useState(false);
   const [exportBusy, setExportBusy] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
-  const [songHeight, setSongHeight] = useState(240);
-  const mainRef = useRef<HTMLDivElement>(null);
+  const layout = useLayout();
   const [library, setLibrary] = useState<LibrarySession[]>([]);
   const [packs, setPacksState] = useState<PackInfo[]>([]);
   const [packsOpen, setPacksOpen] = useState(false);
@@ -176,8 +214,17 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
 
   // A guest sees the host's sounds (the song uses them); everybody else their own.
   const guestLibrary = jam.role === "guest" && !jam.joining;
+  // …and their own next to them: adding one sends it to the room.
+  const [own, setOwn] = useState<{ sessions: LibrarySession[]; packs: PackInfo[] }>({ sessions: [], packs: [] });
+  const [roomTab, setRoomTab] = useState<RoomTab>("mine");
   const refreshLibrary = useCallback(() => {
     if (guestLibrary) {
+      Promise.all([api.libraryList(), api.packsList()])
+        .then(([sessions, list]) =>
+          // Multi-sample instruments are many files each: only single sounds travel.
+          setOwn({ sessions, packs: list.map((p) => ({ ...p, items: p.items.filter((i) => i.kind !== "instrument") })).filter((p) => p.items.length) }),
+        )
+        .catch(onError);
       api.jamGuestCall<LibrarySession[]>("library_list").then(setLibrary).catch(onError);
       api.jamGuestCall<PackInfo[]>("packs_list").then(setPacks).catch(onError);
       return;
@@ -195,6 +242,26 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
     }
     refreshLibrary();
   }, [refreshLibrary, packsVersion]);
+
+  // The phone sent an audio: it's in the packs now (and in the room, if there is one).
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let cancelled = false;
+    try {
+      listen("packs-changed", () => {
+        refreshLibrary();
+        room.packsChanged();
+      })
+        .then((f) => (cancelled ? f() : (off = f)))
+        .catch(() => {});
+    } catch {
+      /* outside Tauri */
+    }
+    return () => {
+      cancelled = true;
+      off?.();
+    };
+  }, [refreshLibrary, room]);
 
   const usesPack = (c: Channel, packId: string) => (c.sound.kind === "pack" || c.sound.kind === "instrument") && c.sound.packId === packId;
 
@@ -402,18 +469,223 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
       if (sound.kind === "synth" && id) setRollId(id);
       if (id) setSelection({ kind: "channel", id });
       if (sound.kind === "sample" && id) analyze(sound).then((a) => applyAnalysis(id, a));
+      return id;
     },
     [update, analyze, applyAnalysis],
   );
 
-  useImperativeHandle(ref, () => ({ addSound, openExport: () => setExportOpen(true) }), [addSound]);
+  /** Guest: the file behind one of this PC's own sounds. */
+  const ownFile = async (sound: SoundRef): Promise<string> => {
+    if (sound.kind === "sample") return (await api.librarySampleAudio(sound.sessionId, sound.sampleId)).path;
+    const pack = sound.kind === "pack" ? own.packs.find((p) => p.id === sound.packId) : undefined;
+    const file = sound.kind === "pack" ? pack?.items.find((i) => i.id === sound.itemId)?.file : undefined;
+    if (!pack || !file) throw new Error(t("packs.missingSound", { pack: pack?.name ?? "" }));
+    return `${pack.dir}/${file}`;
+  };
+  // What already travelled to this room, by file (a sample edited since is another file).
+  const sent = useRef(new Map<string, Promise<SoundRef>>());
+  useEffect(() => sent.current.clear(), [guestLibrary, jam.roomName]);
+  /** Guest: send one of this PC's sounds to the room; the answer is the room's copy of it. */
+  const bringMine = async (sound: SoundRef, name: string): Promise<SoundRef> => {
+    if (sound.kind === "builtin" || sound.kind === "synth") return sound;
+    const path = await ownFile(sound);
+    const key = `${path}|${name}`;
+    let job = sent.current.get(key);
+    if (!job) {
+      onInfo(t("jam.bringing"));
+      job = room.upload(path, name).then(async ({ packId, itemId }) => {
+        // List it before anything plays it.
+        setPacks(await api.jamGuestCall<PackInfo[]>("packs_list"));
+        onInfo(t("jam.brought", { name }));
+        return { kind: "pack", packId, itemId };
+      });
+      sent.current.set(key, job);
+      job.catch(() => sent.current.delete(key));
+    }
+    return job;
+  };
+  /** Add a sound of this PC to the song, wherever the song lives. */
+  const addOwn = async (sound: SoundRef, name: string) => {
+    if (!guestLibrary) return addSound(sound, name);
+    try {
+      const id = addSound(await bringMine(sound, name), name);
+      // Its note and tempo are found here: the room only got the audio.
+      if (id && sound.kind === "sample") api.libraryAnalyze(sound.sessionId, sound.sampleId).then((a) => applyAnalysis(id, a)).catch(() => {});
+    } catch (e) {
+      onError(e);
+    }
+  };
+  const addOwnRef = useRef(addOwn);
+  addOwnRef.current = addOwn;
+  const showMine = guestLibrary && roomTab === "mine";
+
+  useImperativeHandle(ref, () => ({ addSound: (s, n) => void addOwnRef.current(s, n), openExport: () => setExportOpen(true), startBeat: (m) => void startBeatRef.current(m), openSongs: () => setSongsDialog(true) }), []);
+
+  // ---- "Armar un beat" ----
+  /** The beats tried here (not saved: they're only for the strip over the steps). */
+  const [tried, setTried] = useState<(BeatPick & { uid: string; placed: Placed; dropped?: boolean })[]>([]);
+  /** Which of them is in the song now (undo may have brought an earlier one back). */
+  const hereNow = (b: (typeof tried)[number]) => !!song && b.uid === song.uid && b.placed.patternId === song.currentPatternId;
+  const triedAt = song ? tried.reduce((at, b, i) => (hereNow(b) && beatUntouched(song, b.placed) ? i : at), -1) : -1;
+  const starter = tried[triedAt] ?? tried.filter((b) => hereNow(b) && !b.dropped).pop() ?? null;
+  // Until you choose, the options open the first time you pick something, if they fit.
+  const [optionsAuto, setOptionsAuto] = useState(false);
+  useEffect(() => {
+    if (selection && window.innerWidth >= ROOMY) setOptionsAuto(true);
+  }, [selection]);
+  const drumNames = () => Object.fromEntries(BUILTIN_DRUMS.map((d) => [d, t(`studio.drums.${d}`)])) as DrumNames;
+  const allDrumNames = () => Object.fromEntries(ALL_DRUMS.map((d) => [d, t(`studio.drums.${d}`)])) as BeatNames["drums"];
+  const beatNames = (s: Song): BeatNames => {
+    const taken = new Set(s.patterns.map((p) => p.name));
+    let n = s.patterns.length + 1;
+    while (taken.has(t("studio.patternName", { n }))) n++;
+    return {
+      drums: allDrumNames(),
+      pattern: t("studio.patternName", { n }),
+    };
+  };
+  /** A beat in the pattern being edited (or a new one, if that has something of yours). */
+  const makeBeatHere = (pick: BeatPick) => {
+    if (!song) return;
+    const from = song.currentPatternId;
+    const beat = makeBeat(pick.style, pick.at);
+    const last = starter;
+    // One more instrument for a beat you already changed: yours stays, the new one joins.
+    const joins = last && triedAt < 0 && last.placed.patternId === from && last.style === pick.style && nextRhythm(last.style, last.at).at === pick.at && nextRhythm(last.style, last.at).adds.length > 0;
+    let placed: Placed | null = null;
+    let to = "";
+    let bpm = beat.bpm;
+    update((s) => {
+      const r = joins ? addLayer(s, beat, beatNames(s), last.placed) : placeBeat(s, beat, beatNames(s), last?.placed ?? null);
+      placed = r.placed;
+      bpm = r.song.bpm;
+      to = r.song.patterns.find((p) => p.id === r.placed.patternId)?.name ?? "";
+      // The song keeps the style's name until you give it yours.
+      const auto = (style: string) => t("beat.songTitle", { style: t(`beat.styles.${style}`) });
+      return last && s.title === auto(last.style) ? { ...r.song, title: auto(pick.style) } : r.song;
+    });
+    if (!placed) return;
+    const at: Placed = placed;
+    setTried([...tried.slice(-50), { ...pick, uid: song.uid, placed: at }]);
+    setSelection(null);
+    setRollId(null);
+    const moved = at.patternId !== from;
+    // With other music in the song, the beat follows its tempo: said once per style, not on every variation.
+    const follows = bpm !== beat.bpm && (moved || last?.style !== pick.style);
+    const said = [
+      moved && t("beat.keptYours", { mine: song.patterns.find((p) => p.id === from)?.name, name: to }),
+      follows && t("beat.songTempo", { style: t(`beat.styles.${pick.style}`), bpm }),
+    ].filter(Boolean);
+    if (said.length) onInfo(said.join(" "));
+    setPlayBeat(true);
+  };
+  /** A notice with "Deshacer", for as long as the song stays the way that step left it. */
+  const undoNotice = useRef<{ song: Song | null; dismiss: () => void } | null>(null);
+  const undoable = (text: string) => {
+    undoNotice.current = { song: null, dismiss: onInfo(text, { label: t("toolbar.undo"), run: undo }) };
+  };
+  useEffect(() => {
+    const n = undoNotice.current;
+    if (!n) return;
+    if (!n.song) n.song = song;
+    else if (n.song !== song) {
+      undoNotice.current = null;
+      n.dismiss();
+    }
+  }, [song]);
+  /** Take out what a sound plays in the pattern being edited. */
+  const clearCh = (ch: Channel) => {
+    const p = song?.patterns.find((x) => x.id === song.currentPatternId);
+    if (!p || !(p.rows[ch.id]?.some((v) => v > 0) || p.notes[ch.id]?.length)) return;
+    update((s) => clearRow(s, p.id, ch.id));
+    undoable(t("mobile.cleared", { name: ch.name }));
+  };
+  const deleteClip = (id: string) => {
+    const clip = song?.clips.find((c) => c.id === id);
+    if (!song || !clip) return;
+    const from = clip.kind === "pattern" ? song.patterns.find((p) => p.id === clip.patternId) : song.channels.find((c) => c.id === clip.channelId);
+    update((s) => removeClip(s, id));
+    setSelection((now) => (now?.kind === "clip" && now.id === id ? null : now));
+    undoable(t("timeline.clipDeleted", { name: from?.name ?? "" }));
+  };
+  /** "Empezar de cero": the pattern being edited, empty. */
+  const startOver = () => {
+    if (!song) return;
+    const [pid, from] = [song.currentPatternId, starter];
+    if (engine.isPlaying() && !inRoom) engine.stop();
+    update((s) => {
+      const next = clearPattern(s, pid, !!from);
+      return from && s.title === t("beat.songTitle", { style: t(`beat.styles.${from.style}`) }) ? { ...next, title: "" } : next;
+    });
+    setTried(tried.map((b) => (b.placed.patternId === pid ? { ...b, dropped: true } : b)));
+    setSelection(null);
+    setRollId(null);
+    undoable(t("beat.cleared"));
+  };
+  /** From the notice: leave the beat (it stays in "Mis canciones") and open the song from before. */
+  const backTo = async (id: string) => {
+    try {
+      await flush();
+      const next = normalizeSong(await api.songsOpen(id));
+      if (!next) throw t("songs.damaged");
+      if (engine.isPlaying()) engine.stop();
+      setSelection(null);
+      setRollId(null);
+      reset(next);
+      onInfo(t("songs.opened", { name: next.title || t("songs.untitled") }));
+    } catch (e) {
+      onError(e);
+    }
+  };
+  const startBeat = async (style: string | null) => {
+    if (!song) return;
+    const pick: BeatPick | null = style ? { style, at: firstRhythm(style) } : null;
+    const used = song.patterns.some((p) => !patternEmpty(p)) || song.clips.some((c) => c.kind === "audio");
+    // In a room everybody shares the song: the beat goes in it.
+    if (!used || inRoom) return pick && makeBeatHere(pick);
+    try {
+      await flush();
+      const had = await api.songsList();
+      const blank = freshSong(drumNames(), t("studio.patternName", { n: 1 }), style ? t("beat.songTitle", { style: t(`beat.styles.${style}`) }) : freeTitle(t("songs.newTitle"), [song.title, ...had.map((x) => x.title)]), (n) => t("timeline.trackName", { n }));
+      const r = pick && placeBeat(blank, makeBeat(pick.style, pick.at), beatNames(blank), null);
+      const next = r?.song ?? blank;
+      await api.songsNew(next);
+      // An old song gets its id when it's put away: then it's the one that wasn't listed.
+      const before = had.find((x) => x.open)?.id || (await api.songsList()).find((x) => !x.open && !had.some((y) => y.id === x.id))?.id;
+      if (engine.isPlaying()) engine.stop();
+      setSelection(null);
+      setRollId(null);
+      reset(next);
+      setTried(pick && r ? [{ ...pick, uid: next.uid, placed: r.placed }] : []);
+      onInfo(t(before ? "beat.songKeptShort" : "beat.songKept", { name: song.title || t("songs.untitled") }), before ? { label: t("beat.goBack"), run: () => void backTo(before) } : undefined);
+      if (pick) setPlayBeat(true);
+    } catch (e) {
+      onError(e);
+    }
+  };
+  const startBeatRef = useRef(startBeat);
+  startBeatRef.current = startBeat;
+  /** Play once the engine has the new song. */
+  const [playBeat, setPlayBeat] = useState(false);
+  useEffect(() => {
+    if (!playBeat || !song) return;
+    setPlayBeat(false);
+    if (inRoom) room.requestTransport({ playing: true, mode: "pattern", patternId: song.currentPatternId, fromStep: 0 });
+    else {
+      setModeState("pattern");
+      engine.setSong(song, "pattern");
+      if (!engine.isPlaying()) engine.play(0).catch(onError);
+    }
+  }, [playBeat, song, engine, inRoom, room, onError]);
+  const songName = song && song.patterns.some((p) => !patternEmpty(p)) ? song.title || t("songs.untitled") : null;
+  useEffect(() => onSong?.(songName), [onSong, songName]);
 
   /**
    * Put a sample on the timeline as an audio clip (at the start marker, on the first
    * track that's free there). Reuses the sample's channel if it already has one.
    */
   const addToSong = async (sound: SoundRef, name: string) => {
-    if (!song || sound.kind !== "sample") return;
+    if (!song || (sound.kind !== "sample" && sound.kind !== "pack")) return;
     try {
       await engine.ensureSound(sound);
     } catch {
@@ -424,8 +696,10 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
     let isNew = false;
     update((s) => {
       let next: Song = s;
-      let ch = s.channels.find(
-        (c) => c.sound.kind === "sample" && c.sound.sessionId === sound.sessionId && c.sound.sampleId === sound.sampleId,
+      let ch = s.channels.find((c) =>
+        sound.kind === "sample"
+          ? c.sound.kind === "sample" && c.sound.sessionId === sound.sessionId && c.sound.sampleId === sound.sampleId
+          : c.sound.kind === "pack" && c.sound.packId === sound.packId && c.sound.itemId === sound.itemId,
       );
       if (!ch) {
         // Placed on the timeline: it doesn't show up in a pattern.
@@ -445,6 +719,96 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
     setMode("song");
     onInfo(t("timeline.added", { name }));
     if (isNew && channelId) analyze(sound).then((a) => applyAnalysis(channelId, a));
+  };
+
+  /** "Grabar voz". In a room everybody hears the room's clock, so takes are for outside. */
+  const openVoice = () => {
+    if (inRoom) return onError(t("voice.inRoom"));
+    if (engine.isPlaying()) engine.stop();
+    setVoiceOpen(true);
+  };
+
+  /** "Traer": audio files (stems) or one MIDI file; what was picked decides. */
+  const bringIn = async () => {
+    const picked = await open({
+      multiple: true,
+      directory: false,
+      title: t("bring.pick"),
+      filters: [{ name: t("bring.fileType"), extensions: [...BRING_AUDIO, ...BRING_MIDI] }],
+    });
+    const paths = Array.isArray(picked) ? picked : picked ? [picked] : [];
+    if (!paths.length) return;
+    const midis = paths.filter((p) => BRING_MIDI.includes(p.split(".").pop()!.toLowerCase()));
+    if (!midis.length) {
+      // The files are copied to this PC: friends in a room wouldn't have them.
+      if (inRoom) return onError(t("bring.inRoom"));
+      return setStemPaths([...paths].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
+    }
+    if (paths.length > 1) return onError(t("bring.oneMidi"));
+    try {
+      const midi = readMidi(await api.midiFileRead(midis[0]));
+      if (typeof midi === "string") return onError(t(`bring.midiError.${midi}`));
+      const name = (midis[0].split(/[\\/]/).pop() ?? "MIDI").replace(/\.[^.]+$/, "");
+      setMidiFile({ name, midi });
+    } catch (e) {
+      onError(e);
+    }
+  };
+
+  const acceptStems = async (bpm: number) => {
+    if (!stemPaths) return;
+    setStemProgress(t("bring.copying"));
+    try {
+      const got = await api.stemsImport(stemPaths);
+      setPacks(got.packs);
+      const parts: AudioPart[] = [];
+      const failed: string[] = [];
+      // One at a time: decoding several long files at once needs a lot of memory.
+      for (const [i, item] of got.items.entries()) {
+        setStemProgress(t("bring.preparing", { n: i + 1, total: got.items.length }));
+        const sound: SoundRef = { kind: "pack", packId: got.packId, itemId: item.id };
+        await engine.ensureSound(sound);
+        const seconds = engine.soundSeconds(sound);
+        if (seconds) parts.push({ sound, name: item.name, seconds });
+        else failed.push(item.name);
+      }
+      if (parts.length) {
+        let first = "";
+        update((s) => {
+          const next = placeStems(s, parts, bpm);
+          first = next.clips[s.clips.length].id;
+          return next;
+        });
+        setSelection({ kind: "clip", id: first });
+        setStartStep(0);
+        setMode("song");
+        onInfo(t("bring.stemsDone", { count: parts.length }));
+      }
+      if (failed.length) onError(t("bring.failed", { names: failed.join(", ") }));
+    } catch (e) {
+      onError(e);
+    } finally {
+      setStemProgress(null);
+      setStemPaths(null);
+    }
+  };
+
+  const acceptMidi = (useTempo: boolean) => {
+    if (!midiFile) return;
+    const { name, midi } = midiFile;
+    const drums = allDrumNames();
+    let first = "";
+    update((s) => {
+      const next = placeMidi(s, midi, { track: name, pattern: (n) => `${name} ${n}`, part: (n) => t("bring.part", { n }), drums }, useTempo);
+      first = next.clips[s.clips.length].id;
+      return next;
+    });
+    setSelection({ kind: "clip", id: first });
+    setMidiFile(null);
+    setRollId(null);
+    setStartStep(0);
+    setMode("song");
+    onInfo(t("bring.midiDone", { name }));
   };
 
   /**
@@ -469,7 +833,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
 
   // Keyboard (only while the studio is visible).
   useEffect(() => {
-    if (!active) return;
+    if (!active || covered) return;
     const onKey = (e: KeyboardEvent) => {
       if (isTextEntry(e.target)) return;
       const mod = e.ctrlKey || e.metaKey;
@@ -484,19 +848,18 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
         setSelection(null);
       } else if ((e.key === "Delete" || e.key === "Backspace") && selection?.kind === "clip") {
         e.preventDefault();
-        const id = selection.id;
-        update((s) => removeClip(s, id));
-        setSelection(null);
+        deleteClip(selection.id);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, togglePlay, undo, redo, selection, update]);
+  }, [active, covered, togglePlay, undo, redo, selection, update]);
 
   // MIDI devices, assigned knobs and transport buttons.
   const midi = useMidi({
     update,
     onTransport: (cmd) => {
+      if (covered) return;
       if (cmd === "record") {
         if (!rollId) onInfo(t("midi.recordNeedsRoll"));
         else setRecording((r) => !r);
@@ -509,7 +872,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
 
   const livePattern = song?.patterns.find((p) => p.id === song.currentPatternId) ?? song?.patterns[0];
   const live = useLiveInput({
-    active,
+    active: active && !covered,
     engine,
     // Pads play the sounds of the pattern you're on, in order.
     channels: song && livePattern ? patternChannels(song, livePattern) : [],
@@ -529,6 +892,8 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
 
   const pattern = song.patterns.find((p) => p.id === song.currentPatternId) ?? song.patterns[0];
   const playStep = head?.patterns[pattern.id] ?? null;
+  const beatHere = !!starter && starter.uid === song.uid && starter.placed.patternId === pattern.id && !patternEmpty(pattern);
+  const optionsOpen = layout.inspectorOpen ?? optionsAuto;
   const rollChannel = song.channels.find((c) => c.id === rollId);
   const songMode = effectiveMode(song, mode) === "song";
   const brush: Brush =
@@ -594,20 +959,6 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
       } else onError(t("roll.noPitch"));
     });
 
-  /** Drag the splitter between the editor and the song. */
-  const onSplitter = (e: React.PointerEvent) => {
-    e.preventDefault();
-    const el = e.currentTarget as HTMLElement;
-    el.setPointerCapture(e.pointerId);
-    const box = mainRef.current!.getBoundingClientRect();
-    const move = (ev: PointerEvent) => setSongHeight(Math.max(120, Math.min(box.height - 220, box.bottom - ev.clientY)));
-    const up = () => {
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-    };
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-  };
   const deletePattern = async (pid = pattern.id) => {
     const p = song.patterns.find((x) => x.id === pid);
     if (!p || song.patterns.length <= 1) return;
@@ -717,7 +1068,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
   };
 
   return (
-    <div className="studio-wrap">
+    <div className="studio-wrap" data-dock="studio">
       <StudioSidebar
         patternCount={song.patterns.length}
         patterns={
@@ -735,14 +1086,18 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
         }
         sounds={
       <LibraryPanel
-        sessions={library}
-        onPreview={(s) => engine.preview(s).catch(onError)}
-        onAdd={addSound}
-        onAddToSong={addToSong}
+        sessions={showMine ? own.sessions : library}
+        onPreview={(s) =>
+          (showMine && (s.kind === "sample" || s.kind === "pack") ? ownFile(s).then((path) => engine.previewFile(path)) : engine.preview(s)).catch(onError)
+        }
+        onAdd={showMine ? addOwn : addSound}
+        onAddToSong={(s, name) => (showMine ? bringMine(s, name).then((there) => addToSong(there, name)).catch(onError) : void addToSong(s, name))}
         onRefresh={refreshLibrary}
         onRename={renameLibrarySample}
         onDelete={deleteLibrarySample}
-        packs={packs}
+        packs={showMine ? own.packs : packs}
+        roomTab={guestLibrary ? roomTab : undefined}
+        onRoomTab={setRoomTab}
         onImportFolder={importFolder}
         onGetMore={() => setPacksOpen(true)}
         onPackRename={renamePack}
@@ -778,7 +1133,12 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
           onClose={() => setPacksOpen(false)}
         />
       )}
-      <div className="studio-main" ref={mainRef}>
+      <div
+        className={`studio-main ${layout.songAt === "top" ? "song-top" : ""}`}
+        data-dock-item="main"
+        data-dock="song"
+        style={{ order: layout.columns.indexOf("main") }}
+      >
         <JamBar
           onOpenDialog={() => setJamDialog(true)}
           onError={onError}
@@ -791,6 +1151,28 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
         />
         {jamDialog && <JamDialog onClose={() => setJamDialog(false)} onError={onError} />}
         {midiDialog && <MidiDialog song={song} midi={midi} onClose={() => setMidiDialog(false)} />}
+        {voiceOpen && (
+          <VoiceDialog
+            song={song}
+            engine={engine}
+            startStep={startStep}
+            update={update}
+            onPacks={setPacks}
+            onSaved={(id, at) => {
+              setVoiceOpen(false);
+              setSelection({ kind: "clip", id });
+              setStartStep(at);
+              setMode("song");
+            }}
+            onInfo={onInfo}
+            onError={onError}
+            onClose={closeVoice}
+          />
+        )}
+        {stemPaths && (
+          <StemsDialog paths={stemPaths} bpm={song.bpm} progress={stemProgress} onAccept={acceptStems} onClose={() => !stemProgress && setStemPaths(null)} />
+        )}
+        {midiFile && <MidiFileDialog name={midiFile.name} midi={midiFile.midi} onAccept={acceptMidi} onClose={() => setMidiFile(null)} />}
         {songsDialog && (
           <SongsDialog
             song={song}
@@ -800,6 +1182,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
               if (engine.isPlaying()) engine.stop();
               setSelection(null);
               setRollId(null);
+              setTried([]);
             }}
             onInfo={onInfo}
             onError={onError}
@@ -838,28 +1221,20 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
               {t("studio.modeSong")}
             </button>
           </span>
-          <label className="tb-field" title={t("studio.swingHint")}>
-            {t("studio.swing")}
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={song.swing}
-              aria-valuetext={`${Math.round(song.swing * 100)}%`}
-              onChange={(e) => update((s) => ({ ...s, swing: Number(e.target.value) }), "swing")}
-            />
-            <output className="num">{Math.round(song.swing * 100)}%</output>
-          </label>
-          <IconButton icon="metronome" label={t("studio.metronome")} active={metronome} onClick={() => setMetronome((m) => !m)} />
-          <MidiButton midi={midi} onClick={() => setMidiDialog(true)} />
-          <div className="spacer" />
           <IconButton icon="undo" label={`${t("studio.undo")} (Ctrl+Z)`} onClick={undo} disabled={!canUndo} />
           <IconButton icon="redo" label={`${t("studio.redo")} (Ctrl+Y)`} onClick={redo} disabled={!canRedo} />
+          <TransportMore
+            swing={song.swing}
+            onSwing={(swing) => update((s) => ({ ...s, swing }), "swing")}
+            metronome={metronome}
+            onMetronome={() => setMetronome((m) => !m)}
+            midi={midi}
+            onMidi={() => setMidiDialog(true)}
+          />
         </div>
 
         {/* ---- editor: steps or piano roll of the current pattern ---- */}
-        <section className="pane editor-pane" aria-label={t("studio.editor")}>
+        <section className="pane editor-pane" data-dock-item="editor" aria-label={t("studio.editor")}>
           <header className="pane-head">
             <div className="pattern-current">
               <Picker
@@ -886,14 +1261,15 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
                 options={BAR_OPTIONS.map((n) => ({ value: n, label: String(n), hint: t("studio.bars", { count: n }) }))}
                 onChange={(n) => update((s) => setPatternLength(s, pattern.id, n * STEPS_PER_BAR))}
               />
-              <span className="muted small">{t("studio.barsWord", { count: pattern.steps / STEPS_PER_BAR })}</span>
+              <span className="muted small wide-only">{t("studio.barsWord", { count: pattern.steps / STEPS_PER_BAR })}</span>
             </span>
             <IconButton
+              className="wide-only"
               icon="copy"
               label={t("studio.duplicateLabel", { name: pattern.name })}
               onClick={() => duplicate(pattern.id)}
             />
-            <IconButton icon="trash" tone="danger" label={t("studio.deletePattern")} onClick={() => deletePattern()} disabled={song.patterns.length <= 1} />
+            <IconButton className="wide-only" icon="trash" tone="danger" label={t("studio.deletePattern")} onClick={() => deletePattern()} disabled={song.patterns.length <= 1} />
             <button className="put-in-song" onClick={() => putInSong()} title={t("studio.putInSongHint")}>
               <Icon name="toSong" /> {t("studio.putInSong")}
             </button>
@@ -908,10 +1284,20 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
                 title={rollChannel ? undefined : t("studio.rollHint")}
                 onClick={openRoll}
               >
-                <Icon name="piano" /> {rollChannel ? rollChannel.name : t("studio.viewRoll")}
+                <Icon name="piano" /> {t("studio.viewRoll")}{rollChannel && <span className="roll-of">: {rollChannel.name}</span>}
               </button>
             </div>
           </header>
+          {!rollChannel && (
+            <BeatBar
+              now={beatHere ? { style: starter!.style, at: starter!.at } : null}
+              empty={patternEmpty(pattern)}
+              onStyle={(style) => makeBeatHere({ style, at: firstRhythm(style) })}
+              onRhythm={(at) => makeBeatHere({ style: starter!.style, at })}
+              onNext={() => makeBeatHere({ style: starter!.style, at: nextRhythm(starter!.style, starter!.at).at })}
+              onClear={startOver}
+            />
+          )}
           <div className="pane-body">
             {rollChannel ? (
               <PianoRoll
@@ -926,6 +1312,7 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
                 onPreviewBend={(midi, seconds, bend) => engine.previewNote(rollChannel, midi, seconds, bend).catch(onError)}
                 recording={recording}
                 onToggleRecord={() => setRecording((r) => !r)}
+                onReplaced={undoable}
                 kbOctave={live.octave}
                 pressed={live.pressed}
               />
@@ -937,6 +1324,8 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
                 playStep={playStep}
                 update={update}
                 status={(ch) => engine.channelStatus(ch)}
+                onClear={clearCh}
+                onRemove={(ch) => void removeCh(ch)}
                 marks={marks.channels}
                 hushed={hushed}
                 selectedId={selectedChannel?.id ?? null}
@@ -953,18 +1342,12 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
           </div>
         </section>
 
-        <div
-          className="splitter"
-          role="separator"
-          aria-orientation="horizontal"
-          aria-label={t("studio.splitter")}
-          title={t("studio.splitter")}
-          onPointerDown={onSplitter}
-        />
+        <Splitter panel="song" side={layout.songAt} label={t("studio.splitter")} />
 
         {/* ---- song ---- */}
-        <section className="pane song-pane" style={{ height: songHeight }} aria-label={t("timeline.title")}>
+        <section className="pane song-pane" data-dock-item="song" style={{ height: layout.song === DEFAULT_LAYOUT.song ? `min(${layout.song}px, 28vh)` : layout.song }} aria-label={t("timeline.title")}>
           <Timeline
+            grip={<Grip compact label={t("layout.moveSong")} />}
             song={song}
             playStep={songMode && head ? head.songStep : null}
             playRepeat={songMode ? (head?.repeat ?? null) : null}
@@ -983,52 +1366,74 @@ export const StudioView = forwardRef<StudioHandle, Props>(function StudioView(
             onEditPattern={editPattern}
             selectedClipId={selection?.kind === "clip" ? selection.id : null}
             onSelectClip={(id) => setSelection(id ? { kind: "clip", id } : null)}
+            onRemoveClip={deleteClip}
+            onVoice={openVoice}
+            onBring={bringIn}
           />
         </section>
       </div>
 
-      <Inspector
-        song={song}
-        selection={selection}
-        update={update}
-        onError={onError}
-        onDeselect={() => setSelection(null)}
-        onOpenMidi={() => setMidiDialog(true)}
-        channel={{
-          status: (ch) => engine.channelStatus(ch),
-          analysisFor,
-          analyser: (id, scope) => engine.analyser(id, scope),
-          onAnalyze: () => {
-            if (selectedChannel) analyze(selectedChannel.sound);
-          },
-          onWarp: (on, bpm) => {
-            if (selectedChannel) setWarp(selectedChannel, on, bpm);
-          },
-          onUseTempo: (bpm) => update((s) => ({ ...s, bpm: Math.round(bpm * 10) / 10 })),
-          onPreview: () => {
-            if (selectedChannel) engine.previewNote(selectedChannel, selectedChannel.rootNote).catch(onError);
-          },
-          onOpenRoll: () => {
-            if (selectedChannel) setRollId(selectedChannel.id);
-          },
-          onDetectRoot: selectedChannel?.sound.kind === "sample" ? () => detectRoot(selectedChannel) : undefined,
-          onClearPattern: () => {
-            if (selectedChannel) update((s) => clearRow(s, pattern.id, selectedChannel.id));
-          },
-          onRemove: () => {
-            if (selectedChannel) removeCh(selectedChannel);
-          },
-        }}
-        clip={{
-          onEditPattern: editPattern,
-          onRemove: () => {
-            if (selection?.kind !== "clip") return;
-            const id = selection.id;
-            update((s) => removeClip(s, id));
-            setSelection(null);
-          },
-        }}
-      />
+      <div
+        className={`col col-inspector ${optionsOpen ? "" : "closed"} on-${sideOf(layout, "inspector")}`}
+        data-dock-item="inspector"
+        style={{ order: layout.columns.indexOf("inspector"), width: optionsOpen ? layout.inspector : undefined }}
+      >
+        {optionsOpen ? (
+          <>
+        <Splitter panel="inspector" side={sideOf(layout, "inspector")} label={t("studio.splitterInspector")} />
+        <div className="insp-top">
+          <Grip label={t("layout.moveInspector")} />
+          <button className="grip insp-hide" onClick={() => setLayout({ ...layout, inspectorOpen: false })}>
+            <Icon name="panel" size={14} /> {t("studio.side.hide")}
+          </button>
+        </div>
+        <Inspector
+          song={song}
+          selection={selection}
+          update={update}
+          onError={onError}
+          onDeselect={() => setSelection(null)}
+          onOpenMidi={() => setMidiDialog(true)}
+          channel={{
+            status: (ch) => engine.channelStatus(ch),
+            analysisFor,
+            analyser: (id, scope) => engine.analyser(id, scope),
+            onAnalyze: () => {
+              if (selectedChannel) analyze(selectedChannel.sound);
+            },
+            onWarp: (on, bpm) => {
+              if (selectedChannel) setWarp(selectedChannel, on, bpm);
+            },
+            onUseTempo: (bpm) => update((s) => ({ ...s, bpm: Math.round(bpm * 10) / 10 })),
+            onPreview: () => {
+              if (selectedChannel) engine.previewNote(selectedChannel, selectedChannel.rootNote).catch(onError);
+            },
+            onOpenRoll: () => {
+              if (selectedChannel) setRollId(selectedChannel.id);
+            },
+            onDetectRoot: selectedChannel?.sound.kind === "sample" ? () => detectRoot(selectedChannel) : undefined,
+            onClearPattern: () => {
+              if (selectedChannel) clearCh(selectedChannel);
+            },
+            onRemove: () => {
+              if (selectedChannel) removeCh(selectedChannel);
+            },
+          }}
+          clip={{
+            onEditPattern: editPattern,
+            onRemove: () => {
+              if (selection?.kind === "clip") deleteClip(selection.id);
+            },
+          }}
+        />
+          </>
+        ) : (
+          <button className="activity-btn insp-strip" onClick={() => setLayout({ ...layout, inspectorOpen: true })}>
+            <Icon name="sliders" size={20} />
+            <span>{t("settings.layoutInspector")}</span>
+          </button>
+        )}
+      </div>
 
       {exportOpen && (
         <ExportDialog

@@ -355,6 +355,17 @@ impl Backend for AppBackend {
                 .map_err(|e| e.0)?;
                 Ok(json!(written.to_string_lossy()))
             }
+            // An audio of the phone, decoded there: always a new WAV in the app's own pack.
+            "phone_audio_save" => {
+                use crate::bring_in::{Brought, PHONE_PACK_ID, save_phone_audio};
+                let bytes = raw.ok_or(tr!("Faltan los datos", "The data is missing"))?;
+                let (meta, audio) = crate::studio::parse_export(&bytes).map_err(|e| e.to_string())?;
+                let root = crate::packs::packs_root(app).map_err(|e| e.0)?;
+                let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+                let item = save_phone_audio(&root, &meta.path, &audio, &stamp).map_err(|e| e.0)?;
+                let _ = app.emit("packs-changed", ());
+                to_json(Ok(Brought { packs: crate::packs::list_packs(&root), pack_id: PHONE_PACK_ID.into(), items: vec![item] }))
+            }
             // MIDI keyboards are connected to the PC, not the phone.
             "midi_sync" => Ok(json!([])),
             other => Err(tr!("\"{other}\" no está disponible desde el celu", "\"{other}\" isn't available from the phone")),

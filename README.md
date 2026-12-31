@@ -28,7 +28,10 @@ tema"*, pero nunca abrió un programa de música porque parecen tableros de avi�
 
 ### Hacer un beat en un minuto
 
-Batería y sintetizador incluidos. Clic en los cuadraditos y ya suena. Cada sonido tiene su
+¿No sabés por dónde empezar? Elegí un estilo (house, lo-fi, reggaetón, cumbia…) y ya suena un ritmo.
+Le sumás instrumentos de a uno, cambiás lo que quieras o empezás de cero. Hay 21 estilos.
+
+Batería y sintetizadores incluidos. Clic en los cuadraditos y ya suena. Cada sonido tiene su
 volumen, paneo y efectos (un ecualizador que se ve, eco, reverb, compresor) con presets para
 no pelearte con perillas.
 
@@ -53,6 +56,12 @@ mueve su afinación: vibrato, subidas, caídas, wobble.
 - **~100 instrumentos y miles de sonidos libres** para bajar desde la app, todos con licencia
   y autor.
 
+### Cantá arriba de tu tema
+
+Tocá **Grabar voz**, ponete auriculares y cantá mientras suena la canción. La escuchás, y si te
+gusta queda en su propia pista. ¿Venís de otro programa, como BandLab? **Traer stems o MIDI** pone
+tus pistas de audio en la canción, todas alineadas, o convierte un MIDI en patrones.
+
 ### Tocar juntos
 
 Abrí una sala y tus amigos entran con un código de 4 números. Todos escuchan la misma canción
@@ -63,12 +72,14 @@ con una invitación por chat: sin cuentas y sin instalar nada más.
 
 ### El celu como controlador
 
-Escaneás un QR y el celu se vuelve pads y grilla de pasos, conectado a la misma canción de la PC.
+Escaneás un QR y el celu trabaja en la misma canción de la PC: pads, pasos, melodías con teclado, la canción entera, los efectos de cada sonido y tus audios del celu.
 
 <p>
   <img src="docs/img/celu-pads.png" alt="Modo celular: pads" width="240">
   &nbsp;
   <img src="docs/img/celu-pasos.png" alt="Modo celular: grilla de pasos" width="240">
+  &nbsp;
+  <img src="docs/img/celu-notas.png" alt="Modo celular: notas con teclado" width="240">
 </p>
 
 ### Y además
@@ -108,13 +119,15 @@ sonido y arranca el show. Su botón propio: **Accidente**.<br>
 3. La primera vez macOS no la deja abrir, porque la app no tiene firma de Apple (también se paga
    por año). Tocá **Listo**, andá a **Ajustes del Sistema → Privacidad y seguridad**, bajá
    hasta el final y tocá **Abrir de todos modos**.
-4. La primera vez que grabes, macOS te pide permiso para grabar el sonido: tocá **Permitir**.
+4. La primera vez que grabes, macOS te pide permiso para grabar el sonido (y para el micrófono,
+   si grabás tu voz): tocá **Permitir**.
 
 ### Qué necesitás
 
 **Requisitos:** Windows 10 u 11 de 64 bits, o macOS 14.6 o más nuevo. Para separar instrumentos, la primera vez la app
 baja el separador: ~250 MB para procesador o ~3 GB si tenés una placa NVIDIA (mucho más
-rápido). El resto funciona sin internet.
+rápido). El resto funciona sin internet. Una vez por día la
+app se fija en GitHub si hay una versión nueva; se apaga en **Ajustes**.
 
 ¿Dudas? Botón **Ayuda** dentro de la app, o abrí un
 [issue](https://github.com/lucascardone/sampler-lab/issues).
@@ -169,6 +182,12 @@ Copyright © 2026 Lucas Cardone.
 Sampler Lab es software libre: podés usarlo, estudiarlo, modificarlo y compartirlo bajo la
 [GNU General Public License v3.0 o posterior](LICENSE). Si distribuís una versión
 modificada, tiene que ser con la misma licencia y con su código.
+
+## Agradecimientos especiales
+
+A **Andrés ([andrusio](https://github.com/andrusio))**, por la inspiración y por ser de gran ayuda
+para hacer esta app. Los ritmos de los 21 estilos para empezar un beat son de su
+[biblioteca de patrones de batería](https://andrusio.github.io/drums-patterns/), incluidos con su permiso.
 
 Hecho con [Tauri](https://tauri.app), [Demucs](https://github.com/adefossez/demucs),
 [iroh](https://iroh.computer), [Symphonia](https://github.com/pdeljanov/Symphonia),

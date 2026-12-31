@@ -3,20 +3,26 @@
 //
 //   ┌ screen: position · BPM · play ┐
 //   ├ patterns ──────────────────────┤
-//   │ Pads | Pasos | Sonidos         │
 //   │ (content)                      │
+//   │ Pads Pasos Notas Canción Sonidos
 //   └────────────────────────────────┘
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, type LibrarySession, type PackInfo } from "../../lib/api";
 import { Icon } from "../../ui/Icon";
+import { ItemMenu, RenameInput } from "../../ui/ItemMenu";
 import { NotesPreview } from "./NotesPreview";
+import { NotesView } from "./NotesView";
+import { PhoneAudio } from "./PhoneAudio";
+import { SongTab } from "./SongTab";
+import { SoundSheet } from "./SoundSheet";
 import { NumberField } from "../../ui/NumberField";
 import { remoteToken } from "../../remote/shim";
+import { placeAudio } from "../studio/bringIn";
 import { padColor } from "../studio/colors";
 import { studioEngine, type Playhead } from "../studio/engine";
 import {
-  BUILTIN_DRUMS,
+  ALL_DRUMS,
   STEPS_PER_BAR,
   STEPS_PER_BEAT,
   SYNTH_PRESETS,
@@ -24,8 +30,11 @@ import {
   addPattern,
   channelNotes,
   clearRow,
+  duplicatePattern,
+  removePattern,
   mixOf,
   patternChannels,
+  playIndexOf,
   setMix,
   setNotes,
   setStep,
@@ -33,21 +42,28 @@ import {
   updateChannel,
   type Channel,
   type Pattern,
+  type PlayMode,
+  type Song,
   type SoundRef,
 } from "../studio/song";
+import { clearPattern, patternEmpty } from "../studio/starters";
 import { useSong } from "../studio/useSong";
 import { MobileHelp } from "../help/HelpDialog";
 import { visibleItems } from "../studio/libraryTree";
 import "./mobile.css";
 
-type Tab = "pads" | "steps" | "sounds";
+type Tab = "pads" | "steps" | "notes" | "song" | "sounds";
+/** What Play sounds from each tab: "Canción" plays the song, the rest the pattern. */
+const modeOf = (tab: Tab): PlayMode => (tab === "song" ? "song" : "pattern");
 const POLL_MS = 2500;
 const GUIDE_KEY = "sampler-lab.mobile-guide-seen";
 
 export function MobileApp() {
   const { t } = useTranslation();
-  const [toast, setToast] = useState<string | null>(null);
-  const showError = useCallback((e: unknown) => setToast(String(e)), []);
+  /** `undo`: the last step can be taken back from here, while the song stays as it left it. */
+  const [toast, setToastState] = useState<{ text: string; undo?: boolean } | null>(null);
+  const setToast = useCallback((text: string) => setToastState({ text }), []);
+  const showError = useCallback((e: unknown) => setToast(String(e)), [setToast]);
   // The PC's song file stamp we're in sync with (our own saves report theirs).
   const known = useRef(0);
   const { song, update, replace, undo, canUndo } = useSong(showError, (stamp) => {
@@ -56,6 +72,11 @@ export function MobileApp() {
   const engine = studioEngine();
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [tab, setTab] = useState<Tab>("pads");
+  const [mode, setMode] = useState<PlayMode>("pattern");
+  /** "Canción": the bar where Play starts. */
+  const [startBar, setStartBar] = useState(0);
+  /** "Cómo suena" is open for the chosen sound. */
+  const [tuning, setTuning] = useState(false);
   const [chId, setChId] = useState<string | null>(null);
   // Keep the chosen sound's chip in view (it may be off to the right).
   const chipsRef = useRef<HTMLDivElement>(null);
@@ -63,22 +84,26 @@ export function MobileApp() {
     chipsRef.current?.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [chId, tab]);
   const [bar, setBar] = useState(0);
+  /** The pattern being renamed. */
+  const [renaming, setRenaming] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
+  /** A whole take is one undo step. */
+  const take = useRef(0);
   const [head, setHead] = useState<Playhead | null>(null);
   const [lit, setLit] = useState<Set<string>>(new Set());
   const [library, setLibrary] = useState<LibrarySession[]>([]);
   const [packs, setPacks] = useState<PackInfo[]>([]);
   // Packs from the PC: the song may use their sounds, so learn where they are right away.
+  const gotPacks = useCallback(
+    (list: PackInfo[]) => {
+      setPacks(list);
+      engine.setPacks(list);
+    },
+    [engine],
+  );
   useEffect(() => {
-    api
-      .packsList()
-      .then((list) => {
-        setPacks(list);
-        engine.setPacks(list);
-      })
-      .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    api.packsList().then(gotPacks).catch(() => {});
+  }, [gotPacks]);
   const [online, setOnline] = useState(true);
   const [help, setHelp] = useState(false);
   const [guide, setGuide] = useState(() => {
@@ -99,13 +124,27 @@ export function MobileApp() {
 
   useEffect(() => engine.subscribe(rerender), [engine]);
   useEffect(() => {
-    if (song) engine.setSong(song, "pattern");
-  }, [engine, song]);
+    if (song) engine.setSong(song, mode);
+  }, [engine, song, mode]);
   useEffect(() => {
     if (!toast) return;
-    const id = setTimeout(() => setToast(null), 4000);
+    const id = setTimeout(() => setToastState(null), toast.undo ? 8000 : 4000);
     return () => clearTimeout(id);
   }, [toast]);
+
+  const undoFor = useRef<Song | "next" | null>(null);
+  const undoable = (text: string) => {
+    undoFor.current = "next";
+    setToastState({ text, undo: true });
+  };
+  useEffect(() => {
+    if (!undoFor.current) return;
+    if (undoFor.current === "next") undoFor.current = song;
+    else if (undoFor.current !== song) {
+      undoFor.current = null;
+      setToastState((x) => (x?.undo ? null : x));
+    }
+  }, [song]);
 
   // Keep in sync with the PC: when its song file changes (edited on the desktop), load it.
   useEffect(() => {
@@ -118,7 +157,10 @@ export function MobileApp() {
         if (known.current === 0) known.current = stamp;
         else if (stamp > known.current) {
           known.current = stamp;
-          replace(await api.songLoad());
+          const next = (await api.songLoad()) as Song | null;
+          replace(next);
+          // The PC may have used a sound from a pack that wasn't there before.
+          api.packsList().then(gotPacks).catch(() => {});
         }
       } catch {
         if (alive) setOnline(false);
@@ -130,7 +172,7 @@ export function MobileApp() {
       alive = false;
       clearInterval(id);
     };
-  }, [replace]);
+  }, [replace, gotPacks]);
 
   // Playhead while playing.
   const playing = engine.isPlaying();
@@ -166,17 +208,30 @@ export function MobileApp() {
   const playStep = head?.patterns[pattern.id] ?? null;
   const pos = head ? `${Math.floor(head.songStep / STEPS_PER_BAR) + 1}.${Math.floor((head.songStep % STEPS_PER_BAR) / STEPS_PER_BEAT) + 1}` : "1.1";
 
+  const start = (m: PlayMode) => {
+    setMode(m);
+    // Now, not on the next render: play() reads the mode.
+    engine.setSong(song, m);
+    engine.play(m === "song" ? playIndexOf(song, startBar * STEPS_PER_BAR) : 0).catch(showError);
+  };
   const togglePlay = () => {
     if (engine.isPlaying()) {
       engine.stop();
       setRecording(false);
-    } else engine.play(0).catch(showError);
+    } else start(modeOf(tab));
+  };
+  const goTo = (next: Tab) => {
+    setTab(next);
+    if (modeOf(next) !== "pattern") setRecording(false);
   };
   /** Record = play + write what you hit (like a hardware sampler's REC). */
   const toggleRecord = () => {
     if (recording) return setRecording(false);
+    take.current++;
     setRecording(true);
-    if (!engine.isPlaying()) engine.play(0).catch(showError);
+    // Recording writes into the pattern: if the song was playing, change over.
+    if (engine.isPlaying() && mode === "song") engine.stop();
+    if (!engine.isPlaying()) start("pattern");
   };
   // Pads light up when the beat plays them, so you can see what's sounding.
   const seqLit = new Set<string>();
@@ -188,6 +243,7 @@ export function MobileApp() {
 
   /** A pad is hit: sound now; while recording, write it into the pattern on the grid. */
   const hit = (ch: Channel) => {
+    setChId(ch.id);
     const id = engine.noteOn(ch, ch.rootNote, 1);
     setLit((s) => new Set(s).add(ch.id));
     setTimeout(() => {
@@ -209,13 +265,30 @@ export function MobileApp() {
       return notes.length
         ? setNotes(s, p.id, ch.id, [...notes, { start: step, length: 1, pitch: ch.rootNote, velocity: 1 }])
         : setStep(s, p.id, ch.id, step, 1);
-    }, `m-rec-${Date.now()}`);
+    }, `m-rec-${take.current}`);
   };
 
   const addSound = (sound: SoundRef, name: string) => {
     update((s) => addChannel(s, sound, name));
-    setToast(t("mobile.added", { name }));
+    undoable(t("mobile.added", { name }));
   };
+
+  const listen = (ch: Channel) => engine.previewNote(ch, ch.rootNote).catch(showError);
+  /** The sounds of this pattern, one to choose. */
+  const chips = (
+    <div className="m-chips" ref={chipsRef}>
+      {shown.map((ch) => (
+        <button key={ch.id} className={ch.id === channel?.id ? "on" : ""} style={{ "--ch": padColor(ch.id) } as React.CSSProperties} onClick={() => setChId(ch.id)}>
+          {ch.name}
+        </button>
+      ))}
+    </div>
+  );
+  const tuneButton = channel && (
+    <button className="m-tune" onClick={() => setTuning(true)}>
+      <Icon name="sliders" size={16} /> {t("mobile.tune", { name: channel.name })}
+    </button>
+  );
 
   const loadLibrary = () => api.libraryList().then(setLibrary).catch(showError);
 
@@ -258,7 +331,16 @@ export function MobileApp() {
 
       {/* ---- patterns ---- */}
       <nav className="m-patterns" aria-label={t("studio.patterns")}>
-        {song.patterns.map((p) => (
+        {song.patterns.map((p) => p.id === renaming ? (
+          <RenameInput
+            key={p.id}
+            value={p.name}
+            onDone={(name) => {
+              setRenaming(null);
+              if (name) update((s) => ({ ...s, patterns: s.patterns.map((x) => (x.id === p.id ? { ...x, name } : x)) }));
+            }}
+          />
+        ) : (
           <button
             key={p.id}
             className={p.id === pattern.id ? "on" : ""}
@@ -274,6 +356,29 @@ export function MobileApp() {
           <Icon name="plus" />
         </button>
         <span className="m-spacer" />
+        {/* What you can do with the open pattern. */}
+        <ItemMenu
+          name={pattern.name}
+          actions={[
+            {
+              icon: "eraser",
+              label: t("beat.clear"),
+              onClick: () => {
+                if (patternEmpty(pattern)) return;
+                setRecording(false);
+                update((s) => clearPattern(s, pattern.id, false));
+                undoable(t("beat.cleared"));
+              },
+            },
+            { icon: "copy", label: t("mobile.duplicate"), onClick: () => update((s) => duplicatePattern(s, pattern.id, t("studio.copyName", { name: pattern.name }))) },
+          ]}
+          onRename={() => setRenaming(pattern.id)}
+          onDelete={() => {
+            update((s) => removePattern(s, pattern.id));
+            undoable(t("mobile.removedPattern", { name: pattern.name }));
+          }}
+          deleteDisabled={song.patterns.length < 2}
+        />
         <button className="m-icon" aria-label={t("studio.undo")} onClick={undo} disabled={!canUndo}>
           <Icon name="undo" size={18} />
         </button>
@@ -294,6 +399,7 @@ export function MobileApp() {
                   <li>{t("mobile.guide1")}</li>
                   <li>{t("mobile.guide2")}</li>
                   <li>{t("mobile.guide3")}</li>
+                  <li>{t("mobile.guide4")}</li>
                 </ol>
                 <div className="m-guide-actions">
                   <button onClick={() => setHelp(true)}>{t("mobile.guideMore")}</button>
@@ -324,27 +430,19 @@ export function MobileApp() {
               </button>
               <span className="m-hint">{recording ? t("mobile.recordHintOn") : t("mobile.recordHint")}</span>
             </div>
+            {tuneButton}
           </section>
         )}
 
         {tab === "steps" && channel && (
           <section className="m-steps-view">
-            <div className="m-chips" ref={chipsRef}>
-              {shown.map((ch) => (
-                <button
-                  key={ch.id}
-                  className={ch.id === channel.id ? "on" : ""}
-                  style={{ "--ch": padColor(ch.id) } as React.CSSProperties}
-                  onClick={() => setChId(ch.id)}
-                >
-                  {ch.name}
-                </button>
-              ))}
-            </div>
+            {chips}
             {channelNotes(pattern, channel.id).length > 0 ? (
               <div className="m-notes-box">
                 <NotesPreview notes={channelNotes(pattern, channel.id)} steps={pattern.steps} color={padColor(channel.id)} />
-                <p className="m-hint">{t("mobile.usesNotes")}</p>
+                <button className="m-wide" onClick={() => goTo("notes")}>
+                  <Icon name="piano" /> {t("mobile.editNotes")}
+                </button>
               </div>
             ) : (
               <div className="m-steps" style={{ "--ch": padColor(channel.id) } as React.CSSProperties}>
@@ -380,10 +478,13 @@ export function MobileApp() {
               </div>
             )}
             <div className="m-actions">
-              <button onClick={() => engine.previewNote(channel, channel.rootNote).catch(showError)}>
+              <button onClick={() => listen(channel)}>
                 <Icon name="play" size={14} /> {t("mobile.listen")}
               </button>
-              <button className="danger" onClick={() => update((s) => clearRow(s, pattern.id, channel.id))} disabled={!(pattern.rows[channel.id] ?? []).some((v) => v > 0)}>
+              <button className="danger" onClick={() => {
+                update((s) => clearRow(s, pattern.id, channel.id));
+                undoable(t("mobile.cleared", { name: channel.name }));
+              }} disabled={!(pattern.rows[channel.id] ?? []).some((v) => v > 0) && !channelNotes(pattern, channel.id).length}>
                 <Icon name="eraser" size={14} /> {t("mobile.clear")}
               </button>
             </div>
@@ -403,11 +504,48 @@ export function MobileApp() {
                 />
               </label>
             </div>
+            {tuneButton}
           </section>
         )}
 
+        {tab === "notes" && channel && (
+          <>
+            {chips}
+            <NotesView
+              key={channel.id}
+              song={song}
+              pattern={pattern}
+              channel={channel}
+              engine={engine}
+              update={update}
+              playStep={playStep}
+              recording={recording}
+              onRecord={toggleRecord}
+              onError={showError}
+            />
+            {tuneButton}
+          </>
+        )}
+
+        {tab === "song" && (
+          <SongTab song={song} pattern={pattern} update={update} playAt={playing && mode === "song" ? (head?.songStep ?? null) : null} startBar={startBar} onStartBar={setStartBar} />
+        )}
+
         {tab === "sounds" && (
-          <SoundsView library={library} packs={packs} onLoad={loadLibrary} onPreview={(s) => engine.preview(s).catch(showError)} onAdd={addSound} />
+          <PhoneAudio
+            engine={engine}
+            onPacks={gotPacks}
+            onError={showError}
+            onPads={(p) => addSound(p.sound, p.name)}
+            onSong={(p) => {
+              update((s) => placeAudio(s, p, startBar * STEPS_PER_BAR));
+              setToast(t("mobile.audioInSong", { name: p.name }));
+              goTo("song");
+            }}
+          />
+        )}
+        {tab === "sounds" && (
+          <SoundsView library={library} packs={packs} used={shown} onLoad={loadLibrary} onPreview={(s) => engine.preview(s).catch(showError)} onAdd={addSound} />
         )}
       </main>
 
@@ -416,21 +554,46 @@ export function MobileApp() {
           [
             ["pads", "drum", t("mobile.tabPads")],
             ["steps", "steps", t("mobile.tabSteps")],
+            ["notes", "piano", t("mobile.tabNotes")],
+            ["song", "layers", t("mobile.tabSong")],
             ["sounds", "note", t("mobile.tabSounds")],
           ] as const
         ).map(([id, icon, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => goTo(id)}>
             <Icon name={icon} size={20} />
             <span>{label}</span>
           </button>
         ))}
       </nav>
 
+      {tuning && channel && (
+        <SoundSheet
+          song={song}
+          pattern={pattern}
+          channel={channel}
+          playing={playing}
+          update={update}
+          onPlay={togglePlay}
+          onListen={() => listen(channel)}
+          onClose={() => setTuning(false)}
+          onDone={undoable}
+        />
+      )}
       {help && <MobileHelp onClose={() => setHelp(false)} />}
 
       {toast && (
-        <div className="m-toast" role="status" onClick={() => setToast(null)}>
-          {toast}
+        <div className="m-toast" role="status">
+          <span onClick={() => setToastState(null)}>{toast.text}</span>
+          {toast.undo && (
+            <button
+              onClick={() => {
+                undo();
+                setToastState(null);
+              }}
+            >
+              {t("studio.undo")}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -440,12 +603,15 @@ export function MobileApp() {
 function SoundsView({
   library,
   packs,
+  used,
   onLoad,
   onPreview,
   onAdd,
 }: {
   library: LibrarySession[];
   packs: PackInfo[];
+  /** The sounds this pattern already has. */
+  used: Channel[];
   onLoad: () => void;
   onPreview: (s: SoundRef) => void;
   onAdd: (s: SoundRef, name: string) => void;
@@ -456,20 +622,23 @@ function SoundsView({
     // Load once when the tab opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  /** Same sound, whatever its kit. */
+  const idOf = (s: SoundRef) => JSON.stringify(s.kind === "builtin" ? [s.kind, s.id] : s);
+  const have = new Set(used.map((c) => idOf(c.sound)));
   const row = (key: string, sound: SoundRef, name: string) => (
     <li key={key}>
       <button className="m-sound" onClick={() => onPreview(sound)}>
         <Icon name="play" size={14} /> {name}
       </button>
       <button className="m-addsound" aria-label={`${t("mobile.add")}: ${name}`} onClick={() => onAdd(sound, name)}>
-        <Icon name="plus" size={16} /> {t("mobile.add")}
+        <Icon name={have.has(idOf(sound)) ? "check" : "plus"} size={16} /> {t(have.has(idOf(sound)) ? "mobile.addAgain" : "mobile.add")}
       </button>
     </li>
   );
   return (
     <section className="m-sounds">
       <h2>{t("studio.builtinKit")}</h2>
-      <ul>{BUILTIN_DRUMS.map((d) => row(d, { kind: "builtin", id: d }, t(`studio.drums.${d}`)))}</ul>
+      <ul>{ALL_DRUMS.map((d) => row(d, { kind: "builtin", id: d }, t(`studio.drums.${d}`)))}</ul>
       <h2>{t("studio.synth")}</h2>
       <ul>{SYNTH_PRESETS.map((p) => row(p, { kind: "synth", preset: p }, t(`studio.synths.${p}`)))}</ul>
       {library.map((s) => (

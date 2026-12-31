@@ -14,7 +14,7 @@ import { Segmented } from "../../ui/Segmented";
 import { isTextEntry } from "../../ui/keys";
 import { KeyPicker } from "./NotePickers";
 import { padColor } from "./colors";
-import { MAX_GLIDE, STEPS_PER_BAR, STEPS_PER_BEAT, displayNotes, glideFrom, setNotes, stepSeconds, type Channel, type Note, type Pattern, type Song } from "./song";
+import { MAX_GLIDE, STEPS_PER_BAR, STEPS_PER_BEAT, displayNotes, glideFrom, growClips, setNotes, setPatternLength, stepSeconds, type Channel, type Note, type Pattern, type Song } from "./song";
 import { addBendPoint, bendAt, bendIsFlat, moveBendPoint, pointsAt, removeBendPoint, type NoteBend } from "./bend";
 import { BendBar } from "./BendBar";
 import { bendPointLabel } from "./bendLabel";
@@ -83,6 +83,8 @@ interface Props {
   /** Live recording into this channel (while playing). */
   recording: boolean;
   onToggleRecord: () => void;
+  /** The notes there were gave way to others: say it, with a way back. */
+  onReplaced: (text: string) => void;
   /** Computer-keyboard octave and the notes being held (highlighted on the keys). */
   kbOctave: number;
   pressed: Set<number>;
@@ -129,7 +131,7 @@ export function PianoRoll({
   onPreviewNote,
   onPreviewBend,
   recording,
-  onToggleRecord,
+  onToggleRecord, onReplaced,
   kbOctave,
   pressed,
 }: Props) {
@@ -521,13 +523,19 @@ export function PianoRoll({
   }, [active]);
 
   const insertProgression = (index: number) => {
-    setAll(
-      progressionNotes({ key: song.key, scale: song.scale, degrees: PROGRESSIONS[index], every, steps, size: chordSize, rootsOnly }),
+    const degrees = PROGRESSIONS[index];
+    // Room for every chord, up to the longest pattern there is.
+    const bars = [1, 2, 4, 8].find((b) => b * STEPS_PER_BAR >= degrees.length * every) ?? 8;
+    const long = Math.max(steps, bars * STEPS_PER_BAR);
+    update((s) =>
+      setNotes(growClips(setPatternLength(s, pattern.id, long), pattern.id, steps, long), pattern.id, channel.id, progressionNotes({ key: song.key, scale: song.scale, degrees, every, steps: long, size: chordSize, rootsOnly })),
     );
+    onReplaced([t(notes.length ? "roll.chordsReplaced" : "roll.chordsIn"), long > steps ? t("roll.chordsLonger", { count: long / STEPS_PER_BAR }) : ""].filter(Boolean).join(" "));
   };
   const arp = (index: number) => {
     const a = ARPS[index];
     setAll(arpeggiate(notes, a.rate, a.mode));
+    if (notes.length) onReplaced(t("roll.arpDone"));
   };
   // Transformar and octave act on the picked notes, or on all of them with none picked.
   const transform = (id: TransformId) => {
@@ -594,7 +602,7 @@ export function PianoRoll({
   return (
     <section className="piano-roll" style={{ "--ch": padColor(channel.id) } as React.CSSProperties}>
       <header className="pr-toolbar">
-        <div className="pr-row">
+        <div className="pr-tools-row">
           <Segmented
             label={t("roll.tool")}
             value={tool}
@@ -638,17 +646,19 @@ export function PianoRoll({
             </span>
           )}
           <div className="spacer" />
-          <span className="pr-opt">
-            <span className="muted">{t("roll.zoom")}</span>
-            <Segmented
-              label={t("roll.zoom")}
-              value={zoom}
-              onChange={setZoom}
-              options={ZOOMS.map((z, i) => ({ value: z, label: t(`roll.zooms.${i}`), hint: t("roll.zoomHint") }))}
-            />
+          <span className="zoom-btns" role="group" aria-label={t("roll.zoom")} title={t("roll.zoomHint")}>
+            <button className="zoom-btn" disabled={zoom === ZOOMS[0]} onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) - 1])} aria-label={t("timeline.zoomOut")}>
+              −
+            </button>
+            <button className="zoom-btn" disabled={zoom === ZOOMS[ZOOMS.length - 1]} onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) + 1])} aria-label={t("timeline.zoomIn")}>
+              +
+            </button>
           </span>
+          <button className={`rec-btn ${recording ? "on" : ""}`} aria-pressed={recording} onClick={onToggleRecord} title={t("roll.recordHint")}>
+            <Icon name="record" size={12} /> {recording ? t("roll.recording") : t("roll.record")}
+          </button>
         </div>
-        <div className="pr-row">
+        <div className="pr-tools-row">
           <Picker
             prefix={t("roll.length")}
             label={t("roll.lengthHint")}
@@ -744,10 +754,6 @@ export function PianoRoll({
               </>
             )}
           </Dropdown>
-          <div className="spacer" />
-          <button className={`rec-btn ${recording ? "on" : ""}`} aria-pressed={recording} onClick={onToggleRecord} title={t("roll.recordHint")}>
-            <Icon name="record" size={12} /> {recording ? t("roll.recording") : t("roll.record")}
-          </button>
         </div>
       </header>
 
@@ -916,11 +922,15 @@ export function PianoRoll({
         </div>
       ) : (
         <div className="pr-help">
-          <p className="muted small">
-            {t("roll.help")}
-            <br />
-            {t("roll.keysHint", { note: noteName((kbOctave + 1) * 12) })}
-          </p>
+          <Dropdown icon="help" display={t("roll.howTo")} label={t("roll.howTo")} panelClass="howto-panel">
+            {() => (
+              <ul>
+                {[...t("roll.help").split(" · "), t("roll.keysHint", { note: noteName((kbOctave + 1) * 12) })].map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            )}
+          </Dropdown>
           <button onClick={selectAll} disabled={!notes.length} title={t("roll.sel.allHint")}>
             <Icon name="select" /> {t("roll.sel.all")}
           </button>

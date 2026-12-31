@@ -13,14 +13,22 @@ export const STEPS_PER_BAR = 16;
 export const STEPS_PER_BEAT = 4;
 export const SONG_VERSION = 9;
 
-export type BuiltinDrum = "kick" | "snare" | "clap" | "hat" | "openHat" | "rim";
-export const BUILTIN_DRUMS: BuiltinDrum[] = ["kick", "snare", "clap", "hat", "openHat", "rim"];
+export type BasicDrum = "kick" | "snare" | "clap" | "hat" | "openHat" | "rim";
+export type BuiltinDrum = BasicDrum | "ride" | "shaker" | "tom" | "congaLow" | "congaHigh" | "cowbell";
+/** The ones a new song comes with. */
+export const BUILTIN_DRUMS: BasicDrum[] = ["kick", "snare", "clap", "hat", "openHat", "rim"];
+/** Every built-in drum. */
+export const ALL_DRUMS: BuiltinDrum[] = [...BUILTIN_DRUMS, "ride", "shaker", "tom", "congaLow", "congaHigh", "cowbell"];
+
+/** Other versions of the built-in drums. Without a kit, a drum sounds as it always did. */
+export type DrumKit = "909" | "808" | "acoustic";
+export const DRUM_KITS: DrumKit[] = ["909", "808", "acoustic"];
 
 export type SynthPreset = "bass" | "sub" | "pad" | "lead" | "pluck" | "keys";
 export const SYNTH_PRESETS: SynthPreset[] = ["sub", "bass", "pad", "keys", "pluck", "lead"];
 
 export type SoundRef =
-  | { kind: "builtin"; id: BuiltinDrum }
+  | { kind: "builtin"; id: BuiltinDrum; kit?: DrumKit }
   /** Built-in synthesizer (melodic). */
   | { kind: "synth"; preset: SynthPreset }
   /** A sample from the library: sessions are referenced, not copied, so edits carry over. */
@@ -37,7 +45,8 @@ export function normalizeSound(raw: unknown): SoundRef | null {
   const str = (v: unknown) => typeof v === "string" && v.length > 0;
   switch (r.kind) {
     case "builtin":
-      return BUILTIN_DRUMS.includes(r.id as BuiltinDrum) ? { kind: "builtin", id: r.id as BuiltinDrum } : null;
+      if (!ALL_DRUMS.includes(r.id as BuiltinDrum)) return null;
+      return { kind: "builtin", id: r.id as BuiltinDrum, ...(DRUM_KITS.includes(r.kit as DrumKit) ? { kit: r.kit as DrumKit } : {}) };
     case "synth":
       return SYNTH_PRESETS.includes(r.preset as SynthPreset) ? { kind: "synth", preset: r.preset as SynthPreset } : null;
     case "sample":
@@ -313,7 +322,7 @@ export type PlayMode = "pattern" | "song";
 // ---------------------------------------------------------------------------
 
 /** Default channel names for the built-in kit (Spanish; the UI may translate). */
-export type DrumNames = Record<BuiltinDrum, string>;
+export type DrumNames = Record<BasicDrum, string>;
 
 /** Default track name, saved in the song (the UI passes its language's: "Track 1"). */
 export const trackName = (n: number) => `Pista ${n}`;
@@ -529,6 +538,18 @@ export function removePattern(song: Song, id: string): Song {
 
 export function updatePattern(song: Song, id: string, patch: Partial<Pick<Pattern, "name">>): Song {
   return { ...song, patterns: song.patterns.map((p) => (p.id === id ? { ...p, ...patch } : p)) };
+}
+
+/** A pattern that got longer: its whole blocks in the song grow with it, up to the next block. */
+export function growClips(song: Song, id: string, from: number, to: number): Song {
+  return {
+    ...song,
+    clips: song.clips.map((c) => {
+      if (c.kind !== "pattern" || c.patternId !== id || c.length !== from) return c;
+      const next = Math.min(Infinity, ...song.clips.filter((x) => x.trackId === c.trackId && x.start > c.start).map((x) => x.start));
+      return { ...c, length: Math.max(from, Math.min(to, next - c.start)) };
+    }),
+  };
 }
 
 /**

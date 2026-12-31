@@ -27,6 +27,8 @@ elija el usuario; «Importar» lo lee, lo valida con `normalizeSong` y le da un 
       "name": "Bombo",
       // Sonido: batería incluida (sintetizada) o un sample de la biblioteca.
       "sound": { "kind": "builtin", "id": "kick" },   // kick | snare | clap | hat | openHat | rim
+                                                      // | ride | shaker | tom | congaLow | congaHigh | cowbell
+      // "kit" opcional en las de batería: "909" | "808" | "acoustic" (sin kit, el sonido de siempre)
       // "sound": { "kind": "sample", "sessionId": "1762611234567", "sampleId": "smp3" },
       // "sound": { "kind": "synth", "preset": "pad" },   // sub | bass | pad | keys | pluck | lead
       // volume / pan / fx del canal: valen para sus clips de audio (el sonido puesto
@@ -207,6 +209,10 @@ Si el sample o su archivo original ya no existen, el canal queda en silencio y m
   campos, Medios queda en 1 kHz con ancho normal y los cortes apagados (suena igual que
   antes). Una versión vieja de la app ignora los campos nuevos (las notas suenan derechas y
   el EQ con solo tres bandas).
+- **9, sin cambio de versión** (31 dic. 2026): seis sonidos de batería nuevos (`ride`, `shaker`,
+  `tom`, `congaLow`, `congaHigh`, `cowbell`) y `kit` opcional. Las canciones de antes suenan
+  igual. Una versión vieja de la app **saca los canales** con los sonidos nuevos (no los
+  conoce) y toca los demás con el sonido de siempre.
 
 ## Time-stretch
 
