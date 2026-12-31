@@ -555,9 +555,14 @@ export class JamRoom {
     }
   }
 
+  /** Host: this PC's packs changed by other means (the phone sent an audio). */
+  packsChanged() {
+    if (this.s.role === "host") this.broadcast({ t: "packs" });
+  }
+
   /** Guest: bring a sound file of this PC to the room. */
-  upload(path: string) {
-    return api.jamGuestUpload(path);
+  upload(path: string, name?: string) {
+    return api.jamGuestUpload(path, name);
   }
 
   // ---- shared ----

@@ -34,7 +34,7 @@ importante del regalo: que no vuelva a terminar en una pantalla de trabajo. Si e
 `audio_final_03`, dice "Tu sonido" (`niceName.ts`).
 
 **Accidente** (`studio/accident.ts`), que es solo de esta edición, le hace algo **a tu sonido**, no a los pasos: sale al revés, se traba, se
-queda sin pilas o queda en pedacitos. El audio original no se toca y "Dejarlo como era" lo devuelve.
+queda sin pilas o queda en pedacitos. El audio original no se toca y "Arreglar" lo devuelve.
 
 ![Dame un sonido](un-sonido.jpg)
 

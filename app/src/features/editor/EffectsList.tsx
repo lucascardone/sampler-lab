@@ -1,4 +1,6 @@
 // The sample's effect chain: each effect can be switched on/off, moved, or removed.
+import { Grip } from "../../ui/Grip";
+import { useLayout } from "../../lib/layout";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { IconButton } from "../../ui/Icon";
@@ -38,7 +40,8 @@ export function EffectsList({ sample, disabled, onToggle, onRemove, onMove }: Pr
   const fx = sample.effects;
 
   return (
-    <aside className="effects">
+    <aside className="effects" data-dock-item="effects" style={{ width: useLayout().effects }}>
+      <Grip label={t("layout.moveEffects")} />
       <h3>{t("effects.title")}</h3>
       {fx.length === 0 ? (
         <p className="muted small">{t("effects.empty")}</p>

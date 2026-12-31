@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lucascardone/sampler-lab/releases/tag/se-ninajirachi-v0.4.1"><img src="docs/marca/edicion-exe/readme/boton-bajar.png" alt="Bajar Sampler Lab.exe para Windows. Gratis y libre, 16 MB" width="560"></a>
+  <a href="https://github.com/lucascardone/sampler-lab/releases/tag/se-ninajirachi-v0.5.0"><img src="docs/marca/edicion-exe/readme/boton-bajar.png" alt="Bajar Sampler Lab.exe para Windows. Gratis y libre, 16 MB" width="560"></a>
 </p>
 
 ```text
@@ -58,7 +58,7 @@ Se ven detrás de la app mientras trabajás, o enteras en un proyector. **Suave*
 
 ## <img src="docs/marca/edicion-exe/readme/t-bajar.png" alt="Bajala" width="100%">
 
-1. Bajá el instalador del [release de esta edición](https://github.com/lucascardone/sampler-lab/releases/tag/se-ninajirachi-v0.4.1).
+1. Bajá el instalador del [release de esta edición](https://github.com/lucascardone/sampler-lab/releases/tag/se-ninajirachi-v0.5.0).
 2. Abrilo. No pide permisos de administrador.
 3. Si Windows dice **"Windows protegió tu PC"**: **Más información → Ejecutar de todas formas**. La app no
    tiene firma digital.
@@ -70,8 +70,8 @@ Se ven detrás de la app mientras trabajás, o enteras en un proyector. **Suave*
 Windows 10 u 11 de 64 bits, o macOS 14.6. En castellano y en inglés.
 
 **¿Ya tenés Sampler Lab?** Se instala encima y tus canciones, samples y paquetes quedan. Trae todo lo de la
-0.4.0: edición con mouse, ecualizador que se ve, curvas de afinación, separador de instrumentos, celu como
-controlador y tocar con amigos. Para volver al look de siempre: **Ajustes → Estilo → Clásico**.
+0.5.0: sonidos nuevos, ritmos de 21 estilos, grabar tu voz, traer stems o MIDI de otro programa, el celu como
+estudio y tocar con amigos. Para volver al look de siempre: **Ajustes → Estilo → Clásico**.
 
 <details>
 <summary><b>README_EN.txt</b></summary>
@@ -87,7 +87,7 @@ unofficial fan project: she wasn't involved and hasn't endorsed it.
   batteries or breaks into pieces.
 - **Visuals made from your track**, live. They know when the drop is coming.
 
-Download it from [this edition's release](https://github.com/lucascardone/sampler-lab/releases/tag/se-ninajirachi-v0.4.1).
+Download it from [this edition's release](https://github.com/lucascardone/sampler-lab/releases/tag/se-ninajirachi-v0.5.0).
 64-bit Windows 10 or 11, or macOS 14.6 or newer (Apple chip or Intel). It installs over the regular Sampler Lab and
 keeps your songs. The app is in English too: **Settings → Language**. On a Mac, the first time, click **Done** and then
 go to **System Settings → Privacy & Security → Open Anyway**: the app isn't signed by Apple.
@@ -108,7 +108,7 @@ instrumentos con IA, opcional, que corre en tu compu.
 
 ### Para desarrolladores
 
-Esta rama, `se-ninajirachi`, es Sampler Lab 0.4.0 más la edición. Se compila igual que
+Esta rama, `se-ninajirachi`, es Sampler Lab 0.5.0 más la edición. Se compila igual que
 [la app principal](https://github.com/lucascardone/sampler-lab#para-desarrolladores):
 
 ```sh
@@ -120,6 +120,9 @@ npx tauri build --bundles nsis    # el instalador de Windows
 
 Lo propio de la edición está en `app/src/features/visuals/`, `app/src/features/onesound/`,
 `app/src/features/studio/accident.ts` y `app/src/edition-exe.css`.
+
+Gracias a **Andrés ([andrusio](https://github.com/andrusio))**: los ritmos de los 21 estilos son de su
+[biblioteca de patrones de batería](https://andrusio.github.io/drums-patterns/), incluidos con su permiso.
 
 Copyright © 2026 Lucas Cardone. Software libre, licencia [GPL-3.0 o posterior](LICENSE).
 

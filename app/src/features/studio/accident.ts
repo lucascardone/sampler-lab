@@ -1,6 +1,6 @@
 // "Accidente": something happens to a sound. It comes out backwards, gets stuck, dies like a
 // tape or arrives in pieces. Only how the channel plays it changes: the audio file is never
-// touched, and undo (or "Dejarlo como era") brings it back. Pure; tested in accident.test.ts.
+// touched, and undo (or "Arreglar") brings it back. Pure; tested in accident.test.ts.
 import type { Channel, Song } from "./song";
 
 export const ACCIDENTS = ["backwards", "stuck", "tape", "pieces"] as const;

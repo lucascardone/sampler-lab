@@ -1,2 +1,3 @@
 "NSAudioCaptureUsageDescription" = "Sampler Lab graba lo que suena en tu Mac cuando tocás Grabar audio.";
 "NSLocalNetworkUsageDescription" = "Sampler Lab usa tu Wi-Fi para el modo celular y para tocar juntos con amigos.";
+"NSMicrophoneUsageDescription" = "Sampler Lab usa el micrófono cuando grabás tu voz.";

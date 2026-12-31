@@ -4,7 +4,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../ui/Icon";
+import { ItemMenu, RenameInput } from "../../ui/ItemMenu";
 import { Picker } from "../../ui/Picker";
+import { Segmented } from "../../ui/Segmented";
 import type { SoundStatus } from "./engine";
 import { padColor } from "./colors";
 import {
@@ -55,6 +57,10 @@ interface Props {
   /** Click on a channel name: select it (inspector) and hear it. */
   onSelect: (ch: Channel) => void;
   onOpenRoll: (ch: Channel) => void;
+  /** Take its hits and notes out of this pattern. */
+  onClear: (ch: Channel) => void;
+  /** Take the sound out of this pattern. */
+  onRemove: (ch: Channel) => void;
   /** "Tocar juntos": people touching each channel right now (colored dots). */
   marks?: Record<string, { color: string; name: string }[]>;
   /** "Tocar juntos": channels this PC doesn't hear (a friend's part, silenced here). */
@@ -64,11 +70,15 @@ interface Props {
 /** Width of the steps area, so a channel's mini piano roll lines up with the steps. */
 const stepsWidth = (steps: number) => steps * (CELL + GAP) - GAP + Math.max(0, steps / STEPS_PER_BAR - 1) * BAR_GAP;
 
-export function StepGrid({ active, song, pattern, playStep, update, status, selectedId, onSelect, onOpenRoll, marks, hushed }: Props) {
+export function StepGrid({ active, song, pattern, playStep, update, status, selectedId, onSelect, onOpenRoll, onClear, onRemove, marks, hushed }: Props) {
   const { t } = useTranslation();
+  /** The sound being renamed. */
+  const [renaming, setRenaming] = useState<string | null>(null);
   // Paint stroke: the value being painted, applied to every cell the pointer enters.
   const stroke = useRef<{ value: number; key: string } | null>(null);
   const strokes = useRef(0);
+  /** How loud the steps you put are. */
+  const [force, setForce] = useState(VELOCITIES[0]);
   useEffect(() => {
     const end = () => (stroke.current = null);
     window.addEventListener("pointerup", end);
@@ -125,7 +135,7 @@ export function StepGrid({ active, song, pattern, playStep, update, status, sele
   const onDown = (e: React.PointerEvent, ch: string, step: number) => {
     if (e.button !== 0) return;
     e.preventDefault();
-    const value = stepVelocity(pattern, ch, step) > 0 ? 0 : 1;
+    const value = stepVelocity(pattern, ch, step) > 0 ? 0 : force;
     stroke.current = { value, key: `paint-${++strokes.current}` };
     paint(ch, step, value, stroke.current.key);
   };
@@ -138,6 +148,36 @@ export function StepGrid({ active, song, pattern, playStep, update, status, sele
     const v = stepVelocity(pattern, ch, step);
     const i = VELOCITIES.findIndex((x) => Math.abs(x - v) < 0.01);
     paint(ch, step, v === 0 ? VELOCITIES[0] : VELOCITIES[(i + 1) % VELOCITIES.length], `vel-${ch}-${step}-${Date.now()}`);
+  };
+
+  // Keyboard: the grid is one Tab stop; the arrows move, Enter puts or takes away.
+  const [cell, setCell] = useState<{ ch: string; step: number } | null>(null);
+  const onCellKey = (e: React.KeyboardEvent<HTMLElement>, ch: string, step: number) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      paint(ch, step, stepVelocity(pattern, ch, step) > 0 ? 0 : force, `key-${ch}-${step}-${Date.now()}`);
+      return;
+    }
+    const grid = e.currentTarget.closest(".step-grid");
+    const go = (to: HTMLElement | null | undefined) => {
+      if (!to) return;
+      e.preventDefault();
+      e.stopPropagation();
+      to.focus();
+      to.scrollIntoView({ block: "nearest", inline: "nearest" });
+    };
+    const at = (row: string, i: number) => grid?.querySelector<HTMLElement>(`[data-cell="${row}:${i}"]`);
+    if (e.key === "ArrowRight") go(at(ch, step + 1));
+    else if (e.key === "ArrowLeft") go(at(ch, step - 1));
+    else if (e.key === "Home") go(at(ch, 0));
+    else if (e.key === "End") go(at(ch, pattern.steps - 1));
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const rows = [...new Set([...(grid?.querySelectorAll<HTMLElement>("[data-cell]") ?? [])].map((x) => x.dataset.cell!.split(":")[0]))];
+      const next = rows[rows.indexOf(ch) + (e.key === "ArrowDown" ? 1 : -1)];
+      if (next) go(at(next, step));
+    }
   };
 
   const steps = Array.from({ length: pattern.steps }, (_, i) => i);
@@ -153,6 +193,8 @@ export function StepGrid({ active, song, pattern, playStep, update, status, sele
   // Each pattern shows its own sounds; the others can be brought in.
   const shown = patternChannels(song, pattern);
   const missing = channelsNotIn(song, pattern);
+  const firstRow = shown.find((c) => !channelNotes(pattern, c.id).length)?.id;
+  const home = cell && cell.step < pattern.steps && shown.some((c) => c.id === cell.ch && !channelNotes(pattern, c.id).length) ? cell : { ch: firstRow, step: 0 };
 
   return (
     <div className="step-grid" role="grid" aria-label={t("studio.channels")}>
@@ -203,14 +245,25 @@ export function StepGrid({ active, song, pattern, playStep, update, status, sele
                   <Icon name={ch.sound.kind === "builtin" ? "drum" : ch.sound.kind === "synth" ? "wave" : "note"} size={14} />
                 )}
               </span>
+              {renaming === ch.id ? (
+                <RenameInput
+                  value={ch.name}
+                  onDone={(name) => {
+                    setRenaming(null);
+                    if (name) set({ name });
+                  }}
+                />
+              ) : (
               <button className="ch-name" title={t("studio.selectHint")} onClick={() => onSelect(ch)}>
                 <span>{ch.name}</span>
                 {marks?.[ch.id]?.map((m) => (
                   <span key={m.name} className="jam-dot" style={{ background: m.color }} title={t("jam.touching", { name: m.name })} aria-label={t("jam.touching", { name: m.name })} />
                 ))}
+                {ch.accident && <i className="hurt-mark" role="img" title={t("accident.mark")} aria-label={t("accident.mark")}><Icon name="warning" /></i>}
                 {fxActive(mix.fx) && <i className="fx-dot" title={t("studio.hasFx")} />}
                 {hushed?.has(ch.id) && <small className="hush-tag">{t("jam.hushedTag")}</small>}
               </button>
+              )}
               <button
                 className={`ms ${ch.mute ? "active" : ""}`}
                 aria-pressed={ch.mute}
@@ -241,6 +294,16 @@ export function StepGrid({ active, song, pattern, playStep, update, status, sele
                 onChange={(e) => setVolume(Number(e.target.value), `vol-${ch.id}-${pattern.id}`)}
                 onDoubleClick={() => setVolume(DEFAULT_MIX.volume)}
               />
+              <ItemMenu
+                name={ch.name}
+                actions={[
+                  { icon: "sliders", label: t("studio.rowTune"), onClick: () => onSelect(ch) },
+                  { icon: "eraser", label: t("studio.rowClear"), onClick: () => onClear(ch) },
+                ]}
+                onRename={() => setRenaming(ch.id)}
+                onDelete={() => onRemove(ch)}
+                deleteLabel={t("studio.rowRemove")}
+              />
             </div>
             {notes ? (
               <MiniRoll pattern={pattern} channelId={ch.id} playStep={playStep} onClick={() => onOpenRoll(ch)} />
@@ -253,6 +316,11 @@ export function StepGrid({ active, song, pattern, playStep, update, status, sele
                       key={i}
                       role="gridcell"
                       aria-selected={v > 0}
+                      aria-label={t(v > 0 ? "studio.stepOn" : "studio.stepOff", { name: ch.name, n: i + 1 })}
+                      data-cell={`${ch.id}:${i}`}
+                      tabIndex={home.ch === ch.id && home.step === i ? 0 : -1}
+                      onFocus={() => setCell({ ch: ch.id, step: i })}
+                      onKeyDown={(e) => onCellKey(e, ch.id, i)}
                       className={cellClass(i) + (v > 0 ? " on" : "")}
                       style={v > 0 ? ({ "--v": v } as React.CSSProperties) : undefined}
                       onPointerDown={(e) => onDown(e, ch.id, i)}
@@ -289,7 +357,13 @@ export function StepGrid({ active, song, pattern, playStep, update, status, sele
             </button>
           </div>
         ) : (
-          <p className="muted small sg-hint">{t("studio.barSel.hint")}</p>
+          <div className="sg-foot">
+            <span className="tb-field" title={t("studio.forceHint")}>
+              {t("studio.force")}
+              <Segmented label={t("studio.force")} value={force} options={VELOCITIES.map((v, i) => ({ value: v, label: t(`studio.forces.${i}`) }))} onChange={setForce} />
+            </span>
+            <span className="muted small wide-only">{t("studio.barSel.hint")}</span>
+          </div>
         ))}
       {missing.length > 0 && (
         <div className="bring-row">

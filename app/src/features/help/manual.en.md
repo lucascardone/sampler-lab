@@ -11,12 +11,32 @@ It has two tabs, at the top left:
 
 Everything saves itself. If you close the window, the app stays in the Windows tray (next to the clock); to really quit: right-click the icon → Quit.
 
+## Quick start
+
+When you open the app it asks **What do you want to do?** At the top there's a button to **continue your song** and another, **My songs**, to open any of the ones you saved.
+
+- **Not sure where to start?**: click a style (house, lo-fi, reggaeton, rock…) and a rhythm plays right away, with its own tempo and swing. **See every style** shows all 21.
+- **Empty song**: you build it step by step, with no rhythm in it.
+- **Open an audio file**: to cut it into samples.
+- **Record what the PC is playing**: a video, the radio, anything.
+
+To come back to this screen, click **Sampler Lab** at the top left. What you had open stays saved.
+
+There's always a bar above the steps for changing your mind. **Pick a style** brings in a rhythm; if you already had something there, it goes in another pattern and yours isn't touched. If your song already has music, the rhythm follows your song's tempo, and a notice tells you. With a style picked:
+
+- **Add** brings in the instrument the button names (for example, **Add: Hi-hat**). In styles that start complete, it says **Another variation** instead.
+- The **Rhythm** list lets you pick any rhythm of the style.
+- **Start from zero** (on the right) empties the pattern, whether it came from a style or you made it. The notice has **Undo**.
+- They're ordinary steps: change anything you want. Once you've changed it, **Add** respects your work and only adds the new instrument; the other buttons make another pattern.
+
+If you had another song open, the beat starts a new one and the previous one stays saved: the notice has **Go back to it**, and you'll always find it by clicking the song's name (at the top, in the Studio), in **My songs**.
+
 ## Getting audio
 
 There are two ways:
 
 1. **Open a file**: drag an MP3, WAV, FLAC, etc. onto the window, or click **Open file**.
-2. **Record what your PC is playing** (YouTube, Spotify, anything): click **Record audio** at the top right, play the song, and click again to stop. You can also do it from the tray icon: one click starts, another click stops.
+2. **Record what your PC is playing** (YouTube, Spotify, anything): click **Record the PC** at the top right (or **Record what the PC is playing** when you start), play the song, and click again to stop. You can also do it from the tray icon: one click starts, another click stops.
 
 Recordings go to `Music\Sampler Lab` and show up in the **Recordings** list. One click opens a recording.
 
@@ -89,33 +109,51 @@ The samples you cut don't travel inside the file: on another computer those soun
   - Packs start closed. Big ones sort themselves into folders: **Instruments** first and then one folder per kind of sound (Drums, Bass, Effects…) or by the folders the pack comes with. When you open a pack you see its license and author.
   - Long lists show 40 sounds and a **Show more** button.
   - The two-arrow button (next to Refresh) **closes all folders**. The app remembers what you left open.
-- **Top, transport**: the button with your song's name (opens **My songs**), play/stop, the screen with the position and the **BPM** (type the number and press Enter), **Pattern** or **Song** mode, swing, metronome and undo.
+- **Top, transport**: the button with your song's name (opens **My songs**), play/stop, the screen with the position and the **BPM** (type the number and press Enter), **Pattern** or **Song** mode and undo. **More** holds the swing, the metronome and MIDI; the button tells you if they are on, and a dot means a MIDI keyboard is connected.
 - **Patterns panel**: all your patterns, one under the other, with their color and length. One click picks which one to edit (it's highlighted); a little green dot marks the ones playing and the song icon, the ones you already put in the song. **New pattern** makes one; **⋯** duplicates it, puts it in the song, renames or deletes it.
 - **Middle, editor**: at the top it says which pattern you're editing (the menu with its color: it also lets you switch patterns with the panel hidden) and below is the step grid (or the piano roll).
 - **Bottom, song**: the timeline where you arrange the patterns. The line between the editor and the song can be dragged to give one or the other more room.
-- **Right, inspector**: the options for whatever you have picked. One click on a sound's name shows its options; one click on a clip in the song, the clip's; **Esc** goes back to the master.
+- **Right, inspector**: the options for whatever you have picked. One click on a sound's name shows its options; one click on a clip in the song, the clip's; **Esc** goes back to the master. **Hide** tucks it away for more room and **Options** opens it again. It opens by itself the first time you pick a sound; in a small window, with **Options**.
 
 Each sound has a color, and keeps it everywhere.
 
+## Arranging the screen
+
+**Moving a panel:** grab it by **Move**, the dots at its top, and drag it. A box (**Goes here**) shows where it will land; let go there, or press **Esc** to leave it where it was. The sounds and the options go on the left or the right, and both can be on the same side. The song (the dots next to its title) goes above or below the editor. In **Samples** you can move the sample list and the effects. On the keyboard: **Tab** to the dots and use the **arrows**.
+
+**Resizing:** between the panels there's a line with a small mark in the middle. **Drag it** to make the panel bigger or smaller: it works for the library, the options on the right, the song and, in **Samples**, the sample list and the effects. A **double click** puts that panel back to its usual size. You can also reach the line with **Tab** and move it with the **arrows**.
+
+You can do the same without dragging in **Settings → Panels**:
+
+- **Sounds and patterns**: on the **Left** or the **Right** (the sample list moves too).
+- **Options**: on the **Left** or the **Right**.
+- **Song**: at the **Top** or the **Bottom**, above or below the editor.
+- **Side panels**: **Small**, **Normal** or **Large**, without dragging anything.
+- **Put everything back as it was**.
+
+The app remembers how you left it. In a small window the panels shrink by themselves so the editor always has room.
+
 ## Making a beat
 
-1. Click the squares in the grid to add hits. Drag to paint several. **Right-click** changes the velocity.
-2. **Space** to listen. Change the BPM and swing while it plays.
+1. Click the squares in the grid to add hits. Drag to paint several. Below, **Strength** (**Loud**, **Medium** or **Soft**) picks how loud the ones you add are; **right-click** changes the strength of one already there.
+2. **Space** to listen. Change the BPM and the swing (in **More**) while it plays.
 3. **M** mutes a sound, **S** solos it. The slider is its volume in this pattern.
 4. To use your samples, add them from the library with **+**: they show up as one more row, in the pattern you're editing.
 5. **+** next to the pattern (or **New pattern** in the Patterns panel) makes a new one; the copy button duplicates it to make a variation. **Length** (buttons 1, 2, 4, 8) changes the number of bars. A new pattern starts with the same sounds, volume and pan as the one you were editing, but without hits or effects; a duplicated one takes everything.
 6. **Copying a bar**: click the bar number on the ruler at the top (1, 2, 3…). It gets marked and a bar appears below with **Copy**, **Paste**, **Repeat across the pattern** and **Clear**. Copy takes that bar from every sound; then pick another bar (or go to another pattern) and click **Paste**: it's replaced by the copy. **Repeat across the pattern** makes every bar the same as that one. **Clear selection** (or **Esc**) lets it go. Shortcuts: **Ctrl+C**, **Ctrl+V**, **Del** clears.
 
-**Each pattern has its own sounds.** If you click **Remove from this pattern** in the inspector, the sound leaves only that pattern: other patterns don't change. To use a sound from another pattern in this one, click **Bring sound** under the grid and pick it (it arrives with the same volume and effects it had there). If a sound is left in no pattern and not on the timeline, it's deleted from the song. Deleting a pattern also takes the sounds only it used.
+**Strength changes the sound, not just the volume.** With the built-in drums and the synthesizer, a **Soft** hit sounds duller and a **Loud** one brighter. Mixing strengths on the hi-hat makes the rhythm feel played by a person.
+
+**Each pattern has its own sounds.** If you click **Remove the sound** in the inspector, **Sound** tab (or the three dots on its row → **Take it out of the pattern**), the sound leaves only that pattern: other patterns don't change. To use a sound from another pattern in this one, click **Bring sound** under the grid and pick it (it arrives with the same volume and effects it had there). If a sound is left in no pattern and not on the timeline, it's deleted from the song. Deleting a pattern also takes the sounds only it used.
 
 ## Melodies and chords
 
 1. Pick a sound (click its name) and click **Piano roll**.
 2. **Click** an empty spot to add a note, **drag a note** to move it, drag its right edge to lengthen it and **right-click** deletes it. Clicking the keyboard on the left plays the note.
 3. **Key** (for example "A minor"): opens a little keyboard to pick the note and the list of scales, each with how it sounds (happy, sad, rock…). Notes that fit are highlighted. With the **Chord** tool, one click adds a whole chord that fits; next to it you pick **Triad** or **With seventh** and the inversion. **Length** opens the note lengths (from 1/16 to 2 bars), each one explained.
-4. The **Chords and arpeggios** menu inserts ready-made progressions (for example Am F C G), turns them into arpeggios or moves them up and down an octave.
+4. The **Chords and arpeggios** menu inserts ready-made progressions (for example Am F C G), turns them into arpeggios or moves them up and down an octave. The progression replaces the notes that were there and, if it doesn't fit, makes the pattern longer; the notice has **Undo**.
 5. **Glide** (the third tool, next to Note and Chord): click a note and it slides in from the previous note, like a synth bass or a slide. Another click removes it. Clicking an empty spot adds a note that already slides. In **Arrives** you pick how long it takes: **Fast** (1/16), **Medium** (1/8), **Slow** (1/4) or **Whole note**. Notes look like tubes of light: when one glides, the tube bends from the previous note, with a white dot where the glide starts.
-6. **Size** (top right of the piano roll): **Normal**, **Large** or **Huge** makes the grid bigger, to see notes and curves better. With Large or Huge the keyboard on the left shows each note's name.
+6. **−** and **+** (top right of the piano roll) make the grid smaller or bigger, to see notes and curves better. When it's bigger the keyboard on the left shows each note's name.
 7. The **Transform** menu changes every note of the sound in this pattern in one click (or only the picked ones, if any are picked). If you don't like it, **Undo** (Ctrl+Z).
 
 What **Transform** has:
@@ -169,8 +207,8 @@ Shortcuts: **Ctrl+A** picks all, **Ctrl+C** copies, **Ctrl+X** cuts, **Ctrl+V** 
 ## Building the song
 
 - **Put in the song** (above the editor) adds the current pattern at the end.
-- **Double-click** a track to paste what's chosen in **Paste**: a pattern or a sample as it is.
-- Clips are **dragged** to move them, **stretched** from the right edge (a stretched pattern repeats) and deleted with **right-click** or **Del**.
+- **Double-click** a track to add what's chosen in **Double-click adds**: a pattern or a sample as it is.
+- Clips are **dragged** to move them, **stretched** from the right edge (a stretched pattern repeats) and deleted with **right-click** or **Del** (the notice has **Undo**).
 - Clicking the ruler at the top puts the **▼** marker there: playback starts from it.
 - Switch to **Song** mode to hear the whole track.
 - Each track has **M** (mute it) and **S** (hear only that one). Whatever is on a muted track looks dimmed.
@@ -182,11 +220,37 @@ Shortcuts: **Ctrl+A** picks all, **Ctrl+C** copies, **Ctrl+X** cuts, **Ctrl+V** 
 To make part of the track play several times in a row without copying clips (for example, bars 4 to 7, four times):
 
 1. Put the ruler's **▼** marker on the bar where it starts (click the ruler).
-2. Click **Repeat** in the song bar. A **×2** strip appears under the ruler, over those bars.
+2. Click **Add** in the song bar and pick **Repeat**. A **×2** strip appears under the ruler, over those bars.
 3. In the bar that opens, pick **From bar** and **to** (both included: next to it you see how many bars) and how many **Times** it plays: **×2**, **×3**, **×4**, **×8**, or type another number (up to 16).
 4. **Remove repeat** deletes it; the **✕** closes the bar. To change it later, click the strip.
 
 Repeats play in **Song** mode and in what you export (WAV, stems and MIDI): the track gets longer, but the clips don't move. While it plays, the strip says which pass it's on ("2 of 4"). Two repeats can't overlap: if you make one on top of another, the new one replaces the old one.
+
+## Recording your voice
+
+Sing, rap or play something into the microphone over your track:
+
+1. Put on **headphones**. If the music comes out of the speakers, the microphone records it too.
+2. Click **Record voice** in the song bar. The first time, the system asks if the app can use the microphone: say yes.
+3. Pick the **Microphone** and talk: the bar should move without turning red.
+4. In **From bar** set where it starts (it begins at the bar of the **▼** marker) and click **Record**. It counts one bar and the song starts.
+5. Click **Stop** (or press **Space**). **Listen** plays it with the music, **Record again** drops that take and starts another, and **Keep it in the song** puts it on its own track, like any other sound: you can change its volume and effects.
+
+If your song is a single pattern, it plays over and over while you sing, and when you keep the take it's lengthened to reach the end of your voice. Bars with **Repeat** play only once while you record. Each take can last up to 10 minutes, and if it came in quiet the app turns it up.
+
+If your voice is out of time, open **More**, move **My voice is out of time** and **Listen** again: right if it sounds late, left if it sounds early. It's remembered for that microphone. With Bluetooth headphones you'll almost always need it; with wired ones, sometimes a little too.
+
+Kept takes stay in the library, in the **Recorded vocals** pack. You don't hear your own voice in the headphones while recording. You can't record your voice inside a **Play together** room.
+
+## Bringing in stems or MIDI
+
+To continue here a track you started in another program (BandLab, for example), click **Add** in the song bar and pick **Bring in stems or MIDI**.
+
+**Stems** (one audio file per instrument): pick them all together in the window. Type the **Song tempo** it had in the other program and click **Put in the song**. Each one goes on its own track, all from bar 1. If they come in a .zip, unzip it first. WAV works best. Set the tempo there and not later: the audio isn't stretched, and if you raise the tempo the clips end sooner.
+
+**MIDI** (.mid, the notes without the sound): pick just one. The app shows which parts it has and lays them out as patterns, one after another. Drums use the app's kit and the rest plays with the synth. Notes are moved to the nearest 16th, and it tells you how many moved. Pitch curves and tempo changes don't come across.
+
+This doesn't open other programs' projects: effects and instruments don't come along. It all undoes at once with **Ctrl+Z**. The audio you bring in is copied into the app, so you can delete or move the originals.
 
 ## Clip volume and fades
 
@@ -200,9 +264,9 @@ The volume curve is drawn over the clip.
 
 ## Effects and mixing
 
-Pick a sound and go to the **Effects** section of the inspector.
+Pick a sound and look at the inspector. It has two tabs: **Effects** (volume, pan and effects, which apply in one pattern) and **Sound** (mute, pitch, tuning and tempo, which apply to the whole song).
 
-**Each pattern has its own mix.** A sound's volume, pan and effects only apply in one pattern: if you add reverb to the kick in the chorus, the intro kick stays dry. At the top of the inspector, in **Volume and effects**, **In the pattern** says which one you're changing (at first, the one you're editing; you can pick another). **Use in every pattern** copies that pattern's volume, pan and effects to all the others. If the sound is placed straight on the timeline, the **Audio clips** option has its own mix. **Mute**, **Solo** and **Pitch** (in **The whole instrument**) apply in every pattern.
+**Each pattern has its own mix.** A sound's volume, pan and effects only apply in one pattern: if you add reverb to the kick in the chorus, the intro kick stays dry. At the top of the **Effects** tab, **Changing** says which one you're changing (at first, the one you're editing; you can pick another). **Use in every pattern** copies that pattern's volume, pan and effects to all the others. If the sound is placed straight on the timeline, the **Audio clips** option has its own mix. Effect sliders light up when they are on: grey means no effect. The **Equalizer** opens with a click.
 
 **Preset**: the fastest way. Click the button and pick one (each says how it sounds) (Lo-fi, Old radio, Fat bass, Airy vocals, Spacey, Dirty, Wobble, Phase, Bright, Pump with the kick) and the sound changes at once. **No effects** sets everything back to zero. If you got to a sound you like, **Save as preset** and you have it in the list for any sound. Presets only change effects, never volume or pan.
 
@@ -263,7 +327,7 @@ If a loop is at a different BPM than your song, pick its sound and in the inspec
 
 ## Playing live
 
-- **MIDI keyboard or controller**: plug it in via USB and it connects by itself (even if the app is already open). The **MIDI** button at the top, next to the metronome, shows how many are connected. With a piano roll open it plays that sound; otherwise, keys or pads from C2 trigger the sounds in order, like pads.
+- **MIDI keyboard or controller**: plug it in via USB and it connects by itself (even if the app is already open). At the top, in **More**, the **MIDI** button shows how many are connected. With a piano roll open it plays that sound; otherwise, keys or pads from C2 trigger the sounds in order, like pads.
 - **Wheels and pedal**: the pitch wheel bends the note up to 2 semitones, the modulation wheel adds vibrato and the sustain pedal holds the notes.
 - The device's **Play, Stop and Record** control the app, if it sends them (most controllers do).
 - **Without a MIDI keyboard**: with a piano roll open, the computer keys A W S E D F T G Y H U J K are a piano. Z and X change octave.
@@ -300,7 +364,8 @@ While you're in the room:
 - Each person can look at a different pattern. If another one is playing in the room, **Play this one** shows up: it plays it for everyone without losing the beat. **Pattern / Song** also changes for everyone.
 - **Undo** (Ctrl+Z) undoes only your changes, not your friends'.
 - The library sounds and packs on the PC that opened the room reach the others by themselves (the first time they take a while). In the library it says **Sounds from …'s room**.
-- **Bring a sound of mine** (in the bar) takes one of your files to the room: it goes into the **Room sounds** pack and is added as a sound.
+- **Using your own samples in someone else's room.** If you joined as a guest, at the top of the library you choose **My sounds** (the ones on your PC: your samples and packs) or **The room's** (those of whoever opened it). Listen to yours freely, they only play on your PC. When you click **+** the sound travels to the room, is added to the song and everyone hears it; it stays in the **Room sounds** pack. Instruments with many notes (like a piano) don't travel yet.
+- **Bring a sound of mine** (in the bar) does the same with a loose file that isn't in your library.
 - **More → My speakers' delay**: if the beat sounds late on your PC (happens with Bluetooth speakers or headphones), raise it little by little until they play together.
 - **Leave the room** takes you back to your own song, just as you left it. **Close the room** (the person who opened it) ends the room for everyone; the song stays saved on that PC.
 
@@ -341,7 +406,7 @@ In the **Sampler Lab.exe** edition (**Settings → Style**) the app greets you w
 
 It starts a new song: the one you had open stays saved in **My songs**. The whole recording or file stays in Samples, in case you want to cut another piece.
 
-**Accident** (above the pattern) does something to your sound at random: it comes out backwards, gets stuck, runs out of batteries or breaks into pieces. You hear it right away. If you don't like it, press again for another one, or **Put it back**. It happens to the channel you have selected, and the original audio is never touched.
+**Accident** (above the pattern) does something to your sound at random: it comes out backwards, gets stuck, runs out of batteries or breaks into pieces. You hear it right away. If you don't like it, press again for another one, or **Fix** (it says the name of the sound) to leave it as it was. It happens to the channel you have selected, and the original audio is never touched.
 
 ## Visuals
 
@@ -371,9 +436,11 @@ The visuals follow what plays in the Studio, not what you listen to in the Sampl
 
 The **Settings** button (at the top) opens the app's settings on this computer. In **App color** pick the color of the main buttons and of what's picked: Orange, Yellow, Green, Teal, Light blue, Violet, Pink, Red or **Other color…** (any). It shows instantly and is saved. If you pick a very dark color, the app lightens it a bit so it's readable. **Back to orange** brings back the usual one.
 
-To turn **only Sampler Lab** up or down (without touching the whole computer's volume), use the **Windows volume mixer**: the app shows up there with its name and icon while it's playing. In **Settings → App volume**, the **Open the Windows mixer** button takes you straight there. (It used to show up as "Microsoft Edge WebView2"; now it's called Sampler Lab.)
+To turn **only Sampler Lab** up or down (without touching the whole computer's volume), use the **Windows volume mixer**: the app shows up there with its name and icon while it's playing. In **Settings → General**, the **Open the Windows mixer** button takes you straight there. (It used to show up as "Microsoft Edge WebView2"; now it's called Sampler Lab.)
 
 **Language**: **Español** or **English**. It changes the whole app at once, including this manual, the error messages and the tray icon's menu. The first time, the app picks the language of your Windows. New recordings are named in the chosen language ("Recording …" or "Grabación …"). The phone uses its browser's language.
+
+**New versions**: once a day the app checks GitHub for a new version and, if there is one, shows a notice at the top. **Go download it** opens the download page in your browser; **Not now** hides it until the next version. It sends no data about you and installs nothing by itself, and you can turn it off in **Settings → General → Tell me when there's a new version**.
 
 ## On a Mac
 
@@ -381,6 +448,7 @@ The app is the same. These things change:
 
 - **The recording icon** is in the menu bar, at the top, near the clock: one click records, another click stops. When you close the window the app stays there; to come back, click its icon in the Dock. To really quit: **Cmd+Q**.
 - **The first time you record**, macOS asks for permission to record the sound: click **Allow**. If you said no, you can change it in **System Settings → Privacy & Security → Screen & System Audio Recording**.
+- **The first time you record your voice**, macOS asks for permission to use the microphone. If you said no, you can change it in **System Settings → Privacy & Security → Microphone**.
 - **Shortcuts** use **Cmd** instead of Ctrl (Cmd+Z undoes, Cmd+C copies).
 - **Separating instruments** has a single version. With an Apple chip (M1 or newer) it's fast; on an Intel Mac it takes longer.
 - **The app's volume** follows the Mac's main volume: macOS doesn't have one per program.
@@ -395,6 +463,7 @@ You need macOS 14.6 or newer.
 - **Esc**: clear the selection (also the song's track selection).
 - **Del**: delete the picked clip in the song.
 - **A W S E D F T G Y H U J K**, **Z / X**: piano on the keyboard (piano roll open).
+- In the step grid (reach it with **Tab**): **arrows** move from step to step and **Enter** adds or removes the hit.
 - In the step grid, with a bar picked: **Ctrl+C / V** (copy, paste), **Del** (clear) and **Esc** (let go).
 - In the piano roll, with notes picked: **Ctrl+A / C / X / V / D** (pick all, copy, cut, paste, duplicate), **Del** (delete), **arrows** (move) and **Esc** (let go).
 - In the piano roll with the **Curve** tool: **Del** deletes the picked point, **Esc** lets it go, **Shift** while dragging fine-tunes.
@@ -403,6 +472,7 @@ You need macOS 14.6 or newer.
 ## If something doesn't work
 
 - **Nothing was recorded**: something has to be playing on the PC. Some protected videos (Netflix) record as silence.
+- **The microphone doesn't work**: on Windows, check in **Settings → Privacy & security → Microphone** that desktop apps can use it. Then click **Try again**.
 - **A sound has a warning triangle**: the original file of that sample was moved or deleted.
 - **The export says it clipped**: turn down the main volume or a sound's.
 - **The phone won't connect**: see the phone section of this manual.
@@ -414,6 +484,10 @@ You need macOS 14.6 or newer.
 - **The room dropped**: you go back to your song. Click **Reconnect** when the other PC is back.
 - **The separator setup was interrupted**: click **Retry**. It picks up where it left off, it doesn't download everything again.
 - **The separator won't start**: click **Retry**. If it keeps failing, **Reinstall the separator**.
+
+## Special thanks
+
+To **Andrés (andrusio)**, for the inspiration and for being such a great help in making this app. The rhythms of the 21 styles come from his pattern library: **andrusio.github.io/drums-patterns**.
 
 # On the phone
 
@@ -451,7 +525,34 @@ In the **Steps** tab:
 3. If the pattern has more than one bar, pick which one at the bottom.
 4. **Listen** plays the sound, **Clear** removes all its hits in this pattern, **Mute** silences it and the slider is its volume in this pattern.
 
-Sounds with melody (piano roll) are edited on the PC; in **Steps** the phone shows a drawing of their notes, with the glides.
+If the sound has a melody, in **Steps** you see a drawing of its notes and the **Edit its notes** button.
+
+## Playing and editing notes
+
+In the **Notes** tab, pick a sound at the top:
+
+1. **Tap an empty square** to add a note. **Note length** says how long it lasts.
+2. **Tap a note** to choose it: arrows to move it, **Shorter**, **Longer** and the trash can show up.
+3. Swipe to see more bars or lower and higher notes.
+
+**In the scale** shows only the notes that fit your song; **All** shows them all. With **Chords** on, each tap adds or plays a whole chord.
+
+At the bottom there's a **keyboard**: tap **Record** and what you play is written down, with its length. **−** and **+** change the octave.
+
+## Building the song
+
+The **Song** tab has the tracks and bars. Here Play plays the whole song.
+
+1. Pick a pattern at the top and **tap an empty bar** to put it there.
+2. **Tap a block** to move it with the arrows, make it **Shorter** or **Longer**, **Repeat**, **Mute** or **Clear** it.
+3. **Tap a number** at the top so the song starts from that bar.
+4. **Tap a track's name** to mute it, solo it, rename it or delete it. **Track** adds one.
+
+Bars painted with **×2**, **×4**… are repeats: they're changed on the PC.
+
+## Changing how it sounds
+
+The **How … sounds** button (in Pads, Steps and Notes) opens the options of the chosen sound; in **Pads** it's the last one you hit. **Effects** has the presets, volume, reverb, delay, pan, **Lows**, **Mids** and **Highs** (they open with a tap), compressor and **More effects**, and they apply in that pattern. **Sound** has mute, solo and pitch, which apply to the whole song. The play button at the top lets you hear it while you change it. In **Sound** you can also rename it or take it out of the pattern.
 
 ## Adding sounds
 
@@ -459,6 +560,16 @@ The **Sounds** tab has the built-in drums, the synthesizer, your samples and the
 
 - Tap the **name** to hear it.
 - Tap **Add** to put it on your pads.
+
+## Tidying up patterns
+
+The three dots on the patterns row are for the open pattern: **Start from zero**, **Duplicate**, **Rename** and **Delete**. When you delete or take something out, the notice has **Undo** for a few seconds. A whole recording is undone in one go.
+
+## Sending an audio from the phone
+
+In **Sounds**, tap **Bring an audio from the phone** and pick the file. To record something new, use the phone's recorder and then pick it here. 15 minutes at most.
+
+Once it's on the PC you choose where it goes: **On the pads**, to play it like any other sound, or **In the song**, on a new track. It stays on the PC, in the **Audio from the phone** pack.
 
 ## Patterns and tempo
 

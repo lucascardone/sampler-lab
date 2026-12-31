@@ -60,7 +60,7 @@
 :root[data-edition="exe"] .dialog-head .icon-btn:hover { background: var(--exe-red); color: #000; }
 :root[data-edition="exe"] .backdrop { background: conic-gradient(#000 25%, transparent 0) 0 0 / 4px 4px, rgba(0, 0, 0, 0.6); }
 :root[data-edition="exe"] .menu-panel { border-color: #fff; box-shadow: 5px 5px 0 var(--exe-blue); }
-:root[data-edition="exe"] .toast { border: 1px solid #fff; background: var(--exe-blue); color: #fff; }
+:root[data-edition="exe"] .toast { border: 1px solid #fff; background: var(--exe-blue); color: #fff; box-shadow: 5px 5px 0 #000; }
 :root[data-edition="exe"] .toast.error { background: var(--exe-red); border-color: #000; color: #000; }
 
 /* Studio: flat ink, no glow; the sounding step inverts. */
@@ -76,9 +76,25 @@
 :root[data-edition="exe"] .pr-row.tonic { background: #262626 !important; }
 :root[data-edition="exe"] .knob-tile.on, :root[data-edition="exe"] .sound-chip.on { box-shadow: none; }
 
-/* Start screen: the invitation is a big stretched line, like type over a wallpaper. */
-:root[data-edition="exe"] .drop-target { border-color: #fff; }
-:root[data-edition="exe"] .drop-target h2 { font: 700 30px/1 "Times New Roman", Times, serif; transform: scaleY(1.6); margin: var(--sp-4) 0; }
+/* Start screen: the question is a big stretched line, next to the way in that only this edition has. */
+:root[data-edition="exe"] .home-one { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 var(--sp-5); padding: var(--sp-5); border: 1px solid #fff; background: var(--surface-1); box-shadow: 8px 8px 0 var(--exe-blue); }
+:root[data-edition="exe"] .home-one h2 { font: 700 42px/1 "Times New Roman", Times, serif; letter-spacing: -0.5px; transform: scaleY(1.6); transform-origin: 0 50%; margin: var(--sp-4) 0 var(--sp-5); }
+:root[data-edition="exe"] .home-one p { grid-row: 2; margin: 0; color: var(--text-muted); }
+:root[data-edition="exe"] .home-one button { grid-row: 1 / 3; grid-column: 2; min-height: 52px; padding-inline: var(--sp-5); font-size: var(--fs-lg); }
+:root[data-edition="exe"] .home-resume { flex-wrap: nowrap; }
+:root[data-edition="exe"] .home-resume button { flex: 0 1 auto; min-width: 0; display: block; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-edition="exe"] .home-resume .icon-svg { vertical-align: -3px; margin-right: 6px; }
+:root[data-edition="exe"] .home-resume .all-songs { flex: none; }
+/* A style is drawn with its own steps, flat: no glow, no gradient. */
+:root[data-edition="exe"] .mood-pad { background: var(--surface-2); border-color: transparent; box-shadow: none; }
+:root[data-edition="exe"] .mood-pad:hover:not(:disabled) { background: var(--surface-3); border-color: #fff; }
+:root[data-edition="exe"] .mood-pad:active:not(:disabled) { background: #fff; color: #000; box-shadow: none; }
+.pad-steps { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; width: 100%; margin-bottom: auto; }
+.pad-steps i { height: 9px; background: var(--groove); }
+.pad-steps i.on { background: #fff; }
+.mood-pad:active .pad-steps i.on { background: #000; }
+:root[data-edition="exe"] .home-beat { border: 1px solid #8a8a8a; }
+:root[data-edition="exe"] .home-more button { border-color: #8a8a8a; }
 
 /* ---- the desk: the app is a few windows open in a living place ----------------------
    The windows are made of the place's own colour, nearly solid, so what you read stays still.
@@ -107,12 +123,15 @@
 
 .app.on-desk { position: relative; z-index: 0; isolation: isolate; }
 .app.on-desk .studio-main { gap: 12px; padding: 12px; }
-.app.on-desk .splitter { margin: -10px 0; }
-.app.on-desk .splitter::after { background: none; }
+.app.on-desk .splitter:not(.splitter-v) { margin: -10px 0; }
+.app.on-desk .splitter::after { background: #fff; box-shadow: 0 0 0 1px rgb(var(--ink)); }
 .app.on-desk .splitter:hover::after { background: #fff; }
-.app.on-desk :is(.sidebar, .inspector) { margin: 12px 0; border: 1px solid #fff; }
-.app.on-desk .sidebar { margin-left: 12px; }
-.app.on-desk .inspector { margin-right: 12px; }
+/* The frame goes round the whole panel, with its "Mover" on top. */
+.app.on-desk :is(.side-panel, .workspace > .sidebar) { margin: 12px 0 12px 12px; border: 1px solid #fff; background: var(--surface-1); }
+.app.on-desk .flipped > .sidebar { margin: 12px 12px 12px 0; }
+.app.on-desk .on-right .side-panel { margin: 12px 12px 12px 0; }
+.app.on-desk .col-inspector:not(.closed) { margin: 12px 12px 12px 0; border: 1px solid #fff; background: var(--surface-1); }
+.app.on-desk .col-inspector.on-left:not(.closed) { margin: 12px 0 12px 12px; }
 .app.on-desk :is(.pane, .transport-bar) { border-color: #fff; }
 .app.on-desk .pane { background: none; }
 .app.on-desk .pane[data-title]::before {
@@ -148,14 +167,12 @@
 .app.on-desk .transport-bar > .undo-pair { order: -1; }
 .app.on-desk .transport-bar > :is(.song-btn, .play-btn) { order: -2; }
 .app.on-desk .undo-pair { gap: 0; }
-.app.on-desk .editor-pane .pattern-current button { max-width: 132px; }
+.app.on-desk .editor-pane .pattern-current button { max-width: 150px; }
 .app.on-desk .tl-toolbar .picker-btn { max-width: 250px; }
 @media (max-width: 1400px) {
   .app.on-desk .transport-bar .tb-field output { display: none; }
-  .app.on-desk .editor-pane .pattern-current button { max-width: 104px; }
 }
 @media (max-width: 1500px) {
-  .app.on-desk .inspector { width: 236px; }
   .app.on-desk .inspector button { padding-inline: 8px; }
   .app.on-desk .transport-bar .screen { gap: 10px; padding-inline: 6px; min-width: 0; }
   .app.on-desk .transport-bar .song-btn-name { max-width: 84px; }
@@ -167,16 +184,15 @@
 .app.on-desk .editor-pane .view-switch { order: -1; margin-left: 0; }
 
 /* Samples. */
-.app.on-desk .empty { justify-content: safe center; }
-.app.on-desk .drop-target { background: var(--surface-1); border-style: solid; box-shadow: 8px 8px 0 rgb(var(--ink-low)); }
-.app.on-desk .drop-target .primary { margin: 0 var(--sp-2); }
+.app.on-desk .home-one { box-shadow: 8px 8px 0 rgb(var(--ink-low)); }
+.app.on-desk .home-beat { background: var(--surface-1); border-color: #fff; }
 .app.on-desk :is(.empty-recordings, .legal) { background: var(--surface-1); padding: var(--sp-3); }
 .app.on-desk .legal { margin: 0; padding-block: var(--sp-2); }
 .app.on-desk .editor { background: var(--surface-1); margin: 12px; border: 1px solid #fff; }
 .app.asking > :not(.desk) { visibility: hidden; }
 /* Coming back from the show, the windows open over the same picture. Only then. */
 @media (prefers-reduced-motion: no-preference) {
-  .app.opening :is(.transport-bar, .pane, .sidebar, .inspector) { animation: desk-open 0.22s steps(4) backwards; }
+  .app.opening :is(.transport-bar, .pane, .side-panel, .col-inspector) { animation: desk-open 0.22s steps(4) backwards; }
   .app.opening .pane { animation-delay: 0.08s; }
   .app.opening .song-pane { animation-delay: 0.16s; }
 }
@@ -208,13 +224,12 @@
 
 /* ---- small windows: the name and Visuales keep their place ------------------------- */
 @media (max-width: 1240px) {
-  :root[data-edition="exe"] .desk-pick .picker-prefix { display: none; }
   :root[data-edition="exe"] .topbar { gap: 6px; padding-inline: var(--sp-2); }
 }
 :root[data-edition="exe"] .transport-bar { flex-wrap: wrap; overflow-x: visible; }
 
 /* ---- leftovers of the classic look: rounded corners, glow, cream keys --------------- */
-:root[data-edition="exe"] :is(.drop-target, .clip, .empty-recordings .recordings) { border-radius: 0; }
+:root[data-edition="exe"] :is(.home-beat, .mood-pad, .home-more button, .clip, .tl-clip, .style-btn, .songs-list li, .empty-recordings .recordings) { border-radius: 0; }
 :root[data-edition="exe"] ::-webkit-scrollbar-thumb { border-radius: 0; }
 :root[data-edition="exe"] :is(.pr-glides path, .pr-glide-start, .pr-glide-end, .pr-bend-dot, .eq-led) { filter: none !important; }
 :root[data-edition="exe"] .pr-note.selected .pr-note-body { filter: none; box-shadow: 0 0 0 1px #000, 0 0 0 3px #fff; }
@@ -223,7 +238,23 @@
 :root[data-edition="exe"] .pr-key.in-scale.black { background: #444; }
 :root[data-edition="exe"] .pr-key.tonic { background: var(--exe-blue); color: #fff; }
 
+/* Styles of the beat: filled shapes like every other button, white for the chosen one. */
+:root[data-edition="exe"] .style-btn { background: var(--surface-2); border-color: transparent; }
+:root[data-edition="exe"] .style-btn:hover:not(:disabled, .on) { background: var(--surface-3); border-color: #fff; }
+:root[data-edition="exe"] .style-btn.on { background: #fff; border-color: #fff; color: #000; }
+
 /* ---- Accidente ---------------------------------------------------------------------- */
+/* The button nobody else has: framed like Visuales. */
+:root[data-edition="exe"] .editor-pane .accident-btn { box-shadow: inset 0 0 0 1px #fff; font-weight: 600; order: -1; }
+:root[data-edition="exe"] .editor-pane .view-switch { order: -2; }
+/* Mending lives on the title bar of the window: it comes and goes without moving the grid. */
+.app.on-desk .editor-pane { position: relative; }
+.app.on-desk .editor-pane .mend-btn { position: absolute; top: 0; right: 0; min-height: 0; height: 23px; padding: 0 var(--sp-2); border: 0; background: var(--exe-blue); color: #fff; font-size: var(--fs-sm); }
+.app.on-desk .editor-pane .mend-btn:hover { background: #000; color: #fff; }
+.hurt-mark { display: inline-flex; flex-shrink: 0; color: var(--rec, #ff8a7a); }
+.hurt-mark svg { width: 13px; height: 13px; }
+.mend-btn { max-width: 170px; }
+.mend-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- "Un sonido": a black room with one window in it --------------------------------- */
 .onesound { position: fixed; inset: 0; z-index: 48; background: #000; display: grid; place-items: center; padding: var(--sp-4); overflow: auto; }
@@ -242,6 +273,10 @@
 .letter pre { margin: 0; white-space: pre-wrap; font: 15px/1.6 "Lucida Console", Consolas, monospace; max-width: 58ch; }
 @media (max-width: 1180px) {
   :root[data-edition="exe"] .topbar { flex-wrap: wrap; height: auto; padding-block: 6px; }
+  /* The names stay, the drawings go: everything fits in one line. */
+  :root[data-edition="exe"] .topbar button { padding-inline: 8px; }
+  :root[data-edition="exe"] .topbar > button > .icon-svg { display: none; }
+  :root[data-edition="exe"] .topbar > .spacer { min-width: 0; }
 }
 /* With a desk, the question floats on it. */
 body:has(.app.asking) > .onesound { background: none; }

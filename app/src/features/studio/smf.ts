@@ -10,7 +10,7 @@ export const PPQ = 96; // ticks per quarter note
 const TICKS_PER_STEP = PPQ / 4;
 
 /** General MIDI drum notes, so the built-in kit maps to any drum plugin. */
-export const GM_DRUMS: Record<BuiltinDrum, number> = { kick: 36, rim: 37, snare: 38, clap: 39, hat: 42, openHat: 46 };
+export const GM_DRUMS: Record<BuiltinDrum, number> = { kick: 36, rim: 37, snare: 38, clap: 39, hat: 42, openHat: 46, ride: 51, shaker: 70, tom: 45, congaLow: 64, congaHigh: 63, cowbell: 56 };
 
 function vlq(n: number): number[] {
   const out = [n & 0x7f];

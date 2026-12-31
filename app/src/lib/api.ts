@@ -257,6 +257,13 @@ export interface SongEntry {
   open: boolean;
 }
 
+/** What "Traer" or "Grabar voz" just added: every pack, and the new sounds in order. */
+export interface Brought {
+  packs: PackInfo[];
+  packId: string;
+  items: PackItem[];
+}
+
 export interface MidiDevice {
   name: string;
   connected: boolean;
@@ -397,6 +404,17 @@ export const api = {
   /** Download + install a catalog pack (progress: "pack-progress" events). Returns every pack. */
   packInstall: (id: string) => invoke<PackInfo[]>("pack_install", { id }),
   packCancel: (id: string) => invoke<void>("pack_cancel", { id }),
+  // ---- bringing your own music in (src-tauri/src/bring_in.rs) ----
+  /** Copy audio files (a song's stems) as a new pack. Items come in the order of `paths`. */
+  stemsImport: (paths: string[]) => invoke<Brought>("stems_import", { paths }),
+  midiFileRead: (path: string) => invoke<ArrayBuffer>("midi_file_read", { path }),
+  /** Keep a recorded take (mono) in the "Voces grabadas" pack. */
+  voiceSave: (name: string, sampleRate: number, samples: Float32Array) =>
+    invoke<Brought>("voice_save", exportPayload(name, { sampleRate, channels: [samples] }, "pcm24", "stereo")),
+  /** Phone only: keep an audio of the phone in the PC's "Audios del celu" pack. */
+  phoneAudioSave: (name: string, audio: ExportAudio) => invoke<Brought>("phone_audio_save", exportPayload(name, audio, "pcm24", "stereo")),
+  /** The page where new versions are downloaded, in the browser. */
+  openDownloadPage: () => invoke<void>("open_download_page"),
   saveFile: (path: string, data: Uint8Array) => invoke<void>("save_file", filePayload(path, data)),
   /** Listen to every plugged-in MIDI device except `off`; returns them all. */
   midiSync: (off: string[], retry = false) => invoke<MidiDevice[]>("midi_sync", { off, retry }),
@@ -442,8 +460,8 @@ export const api = {
   jamGuestCall: <T>(cmd: string, args: Record<string, unknown> = {}) => invoke<T>("jam_guest_call", { cmd, args }),
   /** A host sound file, copied to this PC: the local path. */
   jamGuestFetch: (path: string) => invoke<string>("jam_guest_fetch", { path }),
-  /** Bring one of your sound files to the room. */
-  jamGuestUpload: (path: string) => invoke<{ packId: string; itemId: string }>("jam_guest_upload", { path }),
+  /** Bring one of your sound files to the room (`name`: what to call it there). */
+  jamGuestUpload: (path: string, name?: string) => invoke<{ packId: string; itemId: string }>("jam_guest_upload", { path, name: name ?? null }),
   jamLeave: () => invoke<void>("jam_leave"),
   exportSong: (path: string, audio: ExportAudio, format: WavFormat, channelMode: ChannelMode) =>
     invoke<void>("export_song", exportPayload(path, audio, format, channelMode)),

@@ -15,6 +15,7 @@ import {
   removeChannel,
   removePattern,
   setPatternLength,
+  growClips,
   setStep,
   stepSeconds,
   stepVelocity,
@@ -856,5 +857,15 @@ describe("repeats (Repetir)", () => {
   it("pattern mode ignores repeats", () => {
     const s = addLoop(song10(), 0, 32, 4);
     expect(playLength(s, "pattern")).toBe(16);
+  });
+});
+
+describe("growClips", () => {
+  it("whole blocks of a longer pattern grow, without stepping on the next one", () => {
+    const s = newSong(names);
+    const [pid, trackId] = [s.currentPatternId, s.tracks[0].id];
+    const at = (start: number, track = trackId) => ({ kind: "pattern" as const, patternId: pid, trackId: track, start, length: 16 });
+    const song = [at(0), at(32), at(0, s.tracks[1].id)].reduce(addClip, { ...s, clips: [] } as Song);
+    expect(growClips(song, pid, 16, 64).clips.map((c) => c.length)).toEqual([32, 64, 64]);
   });
 });

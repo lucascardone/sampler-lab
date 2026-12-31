@@ -83,25 +83,54 @@ export const REVERB_LENGTH: Record<ReverbSize, number> = { room: 0.8, hall: 2.4,
 /** The default (hall) reverb length. */
 export const REVERB_SECONDS = REVERB_LENGTH.hall;
 
-/** Stereo reverb impulse: decaying noise, darker as it fades. Seeded: same every time. */
-export function reverbImpulse(sampleRate: number, seconds = REVERB_SECONDS): AudioBuffer {
+/** First reflections of the walls: when (ms, for the hall) and how loud, left and right. */
+const WALLS = [
+  [[7.3, 0.8], [13.1, -0.62], [19.7, 0.5], [28.9, 0.42], [41.3, -0.3], [57.1, 0.22]],
+  [[9.1, -0.74], [15.9, 0.66], [22.3, 0.46], [33.7, -0.38], [45.9, 0.3], [61.3, 0.18]],
+];
+
+/**
+ * Stereo reverb impulse. First the walls (they tell you how big the place is), then a tail
+ * that builds up instead of starting at full, in three bands: the highs die first and the
+ * lows are thinned out so they don't muddy the mix. Seeded: same every time.
+ */
+export function reverbChannels(sampleRate: number, seconds: number): Float32Array[] {
   const length = Math.round(sampleRate * seconds);
-  const ir = new AudioBuffer({ length, sampleRate, numberOfChannels: 2 });
-  for (let ch = 0; ch < 2; ch++) {
+  const size = Math.sqrt(seconds / REVERB_LENGTH.hall);
+  const pre = Math.round(sampleRate * 0.01 * size); // pre-delay: keeps the dry sound clear
+  const build = 0.025 * size;
+  const pole = (hz: number) => 1 - Math.exp((-2 * Math.PI * hz) / sampleRate);
+  const [kLow, kMid, kTop] = [pole(260), pole(2200), pole(9000)];
+  return WALLS.map((walls, ch) => {
+    const data = new Float32Array(length);
     let seed = 1234 + ch * 777;
-    const data = ir.getChannelData(ch);
-    let lp = 0;
-    const pre = Math.round(sampleRate * 0.012); // pre-delay: keeps the dry sound clear
+    let low = 0;
+    let mid = 0;
+    let top = 0;
     for (let i = pre; i < length; i++) {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       const n = seed / 4294967296 - 0.5;
       const t = (i - pre) / sampleRate;
-      // One-pole low-pass closing over time: high frequencies die first, like a real room.
-      const k = Math.max(0.05, 0.9 - t / seconds);
-      lp += k * (n - lp);
-      data[i] = lp * Math.exp((-6.9 * t) / seconds);
+      low += kLow * (n - low);
+      mid += kMid * (n - mid);
+      top += kTop * (n - top);
+      const bands = low * 0.5 * Math.exp((-6.9 * t) / (seconds * 0.8)) + (mid - low) * Math.exp((-6.9 * t) / seconds) + (top - mid) * 0.8 * Math.exp((-6.9 * t) / (seconds * 0.42));
+      data[i] = bands * (1 - Math.exp(-t / build)) * Math.min(1, (length - i) / (sampleRate * 0.02));
     }
-  }
+    // Each wall gives back a slightly duller copy: a few samples wide, not a click.
+    const width = Math.round(sampleRate * 0.00025);
+    for (const [ms, gain] of walls) {
+      const at = pre + Math.round((ms / 1000) * size * sampleRate);
+      for (let k = 0; k < width && at + k < length; k++) data[at + k] += (gain * 0.55 * (1 - Math.cos((2 * Math.PI * (k + 0.5)) / width))) / 2;
+    }
+    return data;
+  });
+}
+
+export function reverbImpulse(sampleRate: number, seconds = REVERB_SECONDS): AudioBuffer {
+  const channels = reverbChannels(sampleRate, seconds);
+  const ir = new AudioBuffer({ length: channels[0].length, sampleRate, numberOfChannels: 2 });
+  channels.forEach((x, i) => ir.copyToChannel(x as Float32Array<ArrayBuffer>, i));
   return ir;
 }
 
@@ -172,7 +201,7 @@ export class Mixer {
     this.conv = ctx.createConvolver();
     this.conv.buffer = impulseFor(ctx.sampleRate, this.reverbSize);
     const revOut = ctx.createGain();
-    revOut.gain.value = 0.9;
+    revOut.gain.value = 0.62;
     this.reverbIn.connect(this.conv).connect(revOut).connect(this.master);
 
     // Normal delay: each repeat a little darker.

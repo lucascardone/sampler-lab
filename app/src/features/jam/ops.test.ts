@@ -123,6 +123,17 @@ describe("diffSong / applyOps", () => {
     expect(undone.channels[1].pan).toBe(-1);
   });
 
+  it("undoing here keeps what the other device changed since", () => {
+    const before = base();
+    const mine = setStep(before, pat(before), ch(before, 0), 3, 1);
+    const both = setStep(mine, pat(mine), ch(mine, 1), 5, 1);
+    // What useSong.replace does with each undo step.
+    const undone = applyOps(before, diffSong(mine, both));
+    const row = (i: number) => undone.patterns[0].rows[ch(undone, i)] ?? [];
+    expect(row(0)[3] ?? 0).toBe(0);
+    expect(row(1)[5]).toBe(1);
+  });
+
   it("tells which channels and patterns an edit touched", () => {
     const s = base();
     const n = updateChannel(setStep(s, pat(s), ch(s, 2), 0, 1), ch(s, 4), { mute: true });

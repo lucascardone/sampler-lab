@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { copyOf, exportFileName, freshSong, importedSong, songFileBytes } from "./songFiles";
+import { copyOf, exportFileName, freeTitle, freshSong, importedSong, songFileBytes } from "./songFiles";
 import { SONG_UID, type DrumNames } from "./song";
 
 const names: DrumNames = { kick: "Bombo", snare: "Caja", clap: "Palmas", hat: "Hi-hat", openHat: "Hi-hat abierto", rim: "Aro" };
@@ -23,6 +23,13 @@ describe("Mis canciones", () => {
     expect(b.title).toBe("Mi tema");
     expect(importedSong({ ...raw, title: "Propio" }, "otro.json")!.title).toBe("Propio");
     expect(importedSong({ hola: 1 }, "x.json")).toBeNull();
+  });
+
+  it("a new song takes the first name that's free", () => {
+    expect(freeTitle("Canción nueva", [])).toBe("Canción nueva");
+    expect(freeTitle("Canción nueva", ["Otra", "Canción nueva"])).toBe("Canción nueva 2");
+    expect(freeTitle("Canción nueva", ["canción nueva ", "Canción nueva 2", "Canción nueva 4"])).toBe("Canción nueva 3");
+    expect(freeTitle("Canción nueva", ["Canción nueva 2"])).toBe("Canción nueva");
   });
 
   it("export file names drop characters Windows refuses", () => {

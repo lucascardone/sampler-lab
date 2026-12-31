@@ -1,4 +1,5 @@
 import md from "./manual.md?raw";
+import es from "../../i18n/es.json";
 import { describe, expect, it } from "vitest";
 import { blocks } from "./Markdown";
 import { parseManual } from "./manual";
@@ -30,6 +31,8 @@ describe("manual", () => {
   it("mentions every phone control the UI shows", () => {
     const phone = parseManual(md)[1].sections.map((s) => s.body).join("\n");
     for (const word of ["Pads", "Grabar", "Pasos", "Sonidos", "Agregar", "Escuchar", "Borrar", "deshacer"]) expect(phone).toContain(word);
+    for (const key of ["tabNotes", "tabSong", "tabSounds", "editNotes", "noteLength", "shorter", "longer", "scaleRows", "allRows", "chords", "again", "track", "low", "mid", "high", "audioBring", "audioPads", "audioSong"] as const)
+      expect(phone).toContain(`**${es.mobile[key]}**`);
   });
 
   it("explains picking several notes with the words the UI shows", () => {
@@ -54,7 +57,7 @@ describe("manual", () => {
   it("explains starting from one sound with the words the UI shows", () => {
     const sec = parseManual(md)[0].sections.find((s) => s.title === "Empezar con un sonido");
     expect(sec).toBeDefined();
-    for (const word of ["Dame un sonido", "Grabar lo que suena en la compu", "Elegir un archivo", "Empezar con uno de la app", "Ahora no", "Parar y usar esto", "Accidente", "Dejarlo como era"]) expect(sec!.body).toContain(word);
+    for (const word of ["Dame un sonido", "Grabar lo que suena en la compu", "Elegir un archivo", "Empezar con uno de la app", "Ahora no", "Parar y usar esto", "Accidente", "Arreglar"]) expect(sec!.body).toContain(word);
   });
 
   it("explains playing from different homes with the words the UI shows", () => {
@@ -63,11 +66,18 @@ describe("manual", () => {
     for (const word of ["Amigos en otra casa", "Invitar a alguien de otra casa", "Copiar la invitación", "Me mandaron una invitación (otra casa)", "SL-"]) expect(home!.body).toContain(word);
   });
 
+  it("explains recording a voice and bringing files in with the words the UI shows", () => {
+    const sec = (title: string) => parseManual(md)[0].sections.find((s) => s.title === title)!.body;
+    for (const key of ["button", "mic", "fromBar", "record", "stop", "listen", "again", "save", "more", "nudge"] as const)
+      expect(sec("Grabar tu voz")).toContain(`**${es.voice[key]}**`);
+    for (const key of ["button", "bpm", "accept"] as const) expect(sec("Traer stems o un MIDI")).toContain(`**${es.bring[key]}**`);
+  });
+
   it('explains "Tocar juntos" with the words the UI shows', () => {
     const pc = parseManual(md)[0];
     const jam = pc.sections.find((s) => s.title === "Tocar con amigos");
     expect(jam).toBeDefined();
-    for (const word of ["Tocar juntos", "Abrir una sala", "Unirme a una sala", "Que suene este", "Traer un sonido mío", "Retraso de mis parlantes", "Salir de la sala", "Cerrar la sala"])
+    for (const word of ["Tocar juntos", "Abrir una sala", "Unirme a una sala", "Que suene este", "Traer un sonido mío", es.jam.mySounds, es.jam.theirSounds, "Retraso de mis parlantes", "Salir de la sala", "Cerrar la sala"])
       expect(jam!.body).toContain(word);
   });
 });

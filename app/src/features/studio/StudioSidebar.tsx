@@ -5,6 +5,9 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "../../ui/Icon";
+import { Splitter } from "../../ui/Splitter";
+import { Grip } from "../../ui/Grip";
+import { sideOf, useLayout } from "../../lib/layout";
 
 export type SidebarView = "sounds" | "patterns";
 
@@ -41,6 +44,8 @@ interface Props {
 export function StudioSidebar({ sounds, patterns, patternCount }: Props) {
   const { t } = useTranslation();
   const [state, setState] = useState<Saved>(load);
+  const layout = useLayout();
+  const on = sideOf(layout, "side");
   const set = (s: Saved) => {
     setState(s);
     store(s);
@@ -65,7 +70,7 @@ export function StudioSidebar({ sounds, patterns, patternCount }: Props) {
   };
 
   return (
-    <>
+    <div className={`col col-side on-${on}`} data-dock-item="side" style={{ order: layout.columns.indexOf("side") }}>
       <nav className="activity-bar" aria-label={t("studio.side.label")}>
         {item("sounds", "note", t("studio.side.sounds"))}
         {item("patterns", "steps", t("studio.side.patterns"), patternCount)}
@@ -79,10 +84,14 @@ export function StudioSidebar({ sounds, patterns, patternCount }: Props) {
         </button>
       </nav>
       {state.open && (
-        <div className="side-panel">
-          {state.view === "sounds" ? sounds : patterns}
-        </div>
+        <>
+          <div className="side-panel" style={{ width: layout.side }}>
+            <Grip label={t("layout.moveSide")} />
+            {state.view === "sounds" ? sounds : patterns}
+          </div>
+          <Splitter panel="side" side={on} label={t("studio.splitterSide")} />
+        </>
       )}
-    </>
+    </div>
   );
 }

@@ -11,11 +11,14 @@ import "./App.css";
 import "./edition-exe.css";
 import { MobileApp } from "./features/mobile/MobileApp";
 import { applyEdition, loadEdition } from "./lib/edition";
+import { ErrorScreen } from "./ui/ErrorScreen";
 
 // The style and colour the user picked (Ajustes), before the first paint. The phone page
 // always wears the classic one.
 applyEdition(isRemote ? "classic" : loadEdition());
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>{isRemote ? <MobileApp /> : <App />}</React.StrictMode>,
+  <React.StrictMode>
+    <ErrorScreen>{isRemote ? <MobileApp /> : <App />}</ErrorScreen>
+  </React.StrictMode>,
 );

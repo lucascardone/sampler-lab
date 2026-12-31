@@ -1,3 +1,5 @@
+import { Splitter } from "./ui/Splitter";
+import { useLayout } from "./lib/layout";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -18,6 +20,7 @@ import { JamDialog } from "./features/jam/JamDialog";
 import { jamRoom } from "./features/jam/room";
 import { useJam } from "./features/jam/useJam";
 import { HelpDialog } from "./features/help/HelpDialog";
+import { StylePads } from "./features/studio/BeatBar";
 import { SettingsDialog } from "./features/settings/SettingsDialog";
 import type { RemoteInfo } from "./lib/api";
 import { currentEdition, useEdition } from "./lib/edition";
@@ -28,18 +31,22 @@ import { DESKS, type DeskId } from "./features/visuals/scenes";
 import { useVisualsPrefs } from "./features/visuals/useVisuals";
 import { useVisualWords } from "./features/visuals/useVisualWords";
 import { OneSound, oneSoundSeen, type Incoming } from "./features/onesound/OneSound";
+import { UpdateBar } from "./features/updates/UpdateBar";
 import { formatShort } from "./lib/format";
-import { Icon } from "./ui/Icon";
+import { Icon, IconButton } from "./ui/Icon";
 import { isTextEntry } from "./ui/keys";
 import "./App.css";
 
-type Toast = { kind: "error" | "info"; text: string };
+type Toast = { kind: "error" | "info"; text: string; action?: { label: string; run: () => void } };
 
 export default function App() {
+  const layout = useLayout();
   const { t, i18n } = useTranslation();
   const [session, setSession] = useState<Session | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [lastSession, setLastSession] = useState<{ name: string; samples: number } | null>(null);
+  /** The Studio's song, once it has music (the start screen offers going back to it). */
+  const [songName, setSongName] = useState<string | null>(null);
   const [sourceSelection, setSourceSelection] = useState<TimeRange | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -81,7 +88,11 @@ export default function App() {
   const [remote, setRemote] = useState<RemoteInfo | null>(null);
 
   const showError = useCallback((e: unknown) => setToast({ kind: "error", text: String(e) }), []);
-  const showInfo = useCallback((text: string) => setToast({ kind: "info", text }), []);
+  const showInfo = useCallback((text: string, action?: Toast["action"]) => {
+    const mine: Toast = { kind: "info", text, action };
+    setToast(mine);
+    return () => setToast((now) => (now === mine ? null : now));
+  }, []);
 
   const closeVisuals = useCallback(() => {
     setVisualsOpen(false);
@@ -112,7 +123,7 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const id = setTimeout(() => setToast(null), toast.kind === "error" ? 7000 : 3500);
+    const id = setTimeout(() => setToast(null), toast.kind === "error" ? 7000 : toast.action ? 12000 : Math.max(3500, toast.text.length * 65));
     return () => clearTimeout(id);
   }, [toast]);
 
@@ -147,14 +158,19 @@ export default function App() {
         v && (v.kind === "source" ? s.sources.some((x) => x.id === v.id) : s.samples.some((x) => x.id === v.id));
       if (exists) return v;
       const file = s.sources.find((x) => x.kind.kind === "file");
-      return file ? { kind: "source", id: file.id } : null;
+      if (file) return { kind: "source", id: file.id };
+      // The original file is gone but its samples aren't: show one, not an empty screen.
+      return s.samples.length ? { kind: "sample", id: s.samples[0].id } : null;
     });
   }, []);
 
+  /** On the start screen, a change to the session that was open doesn't bring it back. */
+  const sessionOpen = useRef(false);
+  sessionOpen.current = !!session;
   // The studio can rename/delete samples of the open session too (or a recording rename
   // can relink it): keep the Samples tab in step.
   useEffect(() => {
-    const un = listen<Session>("session-changed", (e) => applySession(e.payload));
+    const un = listen<Session>("session-changed", (e) => sessionOpen.current && applySession(e.payload));
     return () => {
       un.then((f) => f()).catch(() => {});
     };
@@ -332,6 +348,19 @@ export default function App() {
     return t("sample.from", { source: src.name });
   };
 
+  /** Back to the start screen. What's open is saved: "Seguir con…" brings it back. */
+  const goHome = () => {
+    setTab("samples");
+    setToast(null);
+    if (!session) return;
+    setSession(null);
+    setView(null);
+    setSourceSelection(null);
+    api.lastSession().then(setLastSession).catch(() => {});
+  };
+  /** Nothing open in Samples: the start screen. */
+  const home = tab === "samples" && !session;
+
   const openPaths = new Set(session?.sources.map((s) => s.path) ?? []);
   const recordingsList = (limit: number) => (
     <RecordingsList
@@ -355,8 +384,10 @@ export default function App() {
       {desk && !visualsOpen && <VisualsCanvas className="desk" lines={300} fps={30} scene={desk} soft={visuals.soft} title="" words={words} />}
       <header className="topbar">
         <h1>
-          {t("app.title")}
-          {edition === "exe" && <i>.exe</i>}
+          <button className="brand" onClick={goHome} title={t("app.home")}>
+            {t("app.title")}
+            {edition === "exe" && <i>.exe</i>}
+          </button>
         </h1>
         <nav className="tabs">
           <button className={tab === "samples" ? "on" : ""} onClick={() => setTab("samples")}>
@@ -368,12 +399,15 @@ export default function App() {
         </nav>
         <div className="spacer" />
         {busy && <span className="muted small">{t("status.working")}</span>}
-        <RecordButton
-          recording={recorder.status.recording}
-          seconds={recorder.status.seconds}
-          level={recorder.level}
-          onToggle={recorder.toggle}
-        />
+        {/* On the start screen recording has its own big button; while recording, the time is here. */}
+        {(!home || recorder.status.recording) && (
+          <RecordButton
+            recording={recorder.status.recording}
+            seconds={recorder.status.seconds}
+            level={recorder.level}
+            onToggle={recorder.toggle}
+          />
+        )}
         <button className="help-btn" onClick={() => setSettingsOpen(true)} title={t("settings.buttonHint")}>
           <Icon name="settings" /> {t("settings.button")}
         </button>
@@ -416,12 +450,16 @@ export default function App() {
             <Icon name="download" /> {t("studio.exportButton")}
           </button>
         )}
-        {tab === "samples" && (
+        {tab === "samples" && session && (
+          <button onClick={goHome}>{t("app.homeButton")}</button>
+        )}
+        {tab === "samples" && session && (
           <button onClick={pickFile} disabled={busy}>
-            {session ? t("toolbar.open") : t("toolbar.openFirst")}
+            {t("toolbar.open")}
           </button>
         )}
       </header>
+      <UpdateBar onError={showError} />
 
       {/* Always mounted (hidden on the other tab) so the beat keeps playing while you cut samples. */}
       <div className="studio-host" hidden={tab !== "studio"}>
@@ -433,48 +471,90 @@ export default function App() {
           setExportSettings={setExportSettings}
           onError={showError}
           onInfo={showInfo}
+          onSong={setSongName}
         />
       </div>
 
       {tab !== "samples" ? null : !session ? (
-        <main className="empty">
-          <div className="drop-target" onClick={pickFile}>
-            <div className="drop-icon">
-              <Icon name="note" size={44} />
-            </div>
-            <h2>{t("empty.title")}</h2>
-            <p className="muted">{t("empty.or")}</p>
-            {edition === "exe" && (
+        <main className="home">
+          <div className="home-col">
+            {(lastSession || songName) && (
+              <section className="home-resume" aria-label={t("empty.resumeTitle")}>
+                {songName && (
+                  <button onClick={() => setTab("studio")}>
+                    <Icon name="steps" /> {t("empty.resumeSong", { name: songName })}
+                  </button>
+                )}
+                <button
+                  className="all-songs"
+                  onClick={() => {
+                    setTab("studio");
+                    studioRef.current?.openSongs();
+                  }}
+                >
+                  <Icon name="folder" /> {t("songs.title")}
+                </button>
+                {lastSession && (
+                  <button disabled={busy} onClick={() => run(() => api.restoreSession())}>
+                    <Icon name="scissors" /> {t("empty.resume", { name: lastSession.name, count: lastSession.samples })}
+                  </button>
+                )}
+              </section>
+            )}
+            {edition === "exe" ? (
+              <section className="home-one">
+                <h2>{t("onesound.title")}</h2>
+                <p>{t("onesound.homeLead")}</p>
+                <button className="primary" disabled={jam.role !== "off"} onClick={openOneSound}>
+                  <Icon name="record" /> {t("onesound.open")}
+                </button>
+              </section>
+            ) : (
+              <h2>{t("empty.title")}</h2>
+            )}
+            <section className="home-beat">
+              <h3>{t("empty.startTitle")}</h3>
+              <p>{t("empty.beatLead")}</p>
+              <StylePads
+                onPick={(m) => {
+                  setTab("studio");
+                  studioRef.current?.startBeat(m);
+                }}
+              />
+            </section>
+            <div className="home-more">
               <button
-                className="primary"
-                disabled={jam.role !== "off"}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openOneSound();
+                onClick={() => {
+                  setTab("studio");
+                  studioRef.current?.startBeat(null);
                 }}
               >
-                <Icon name="record" /> {t("onesound.open")}
+                <Icon name="steps" size={20} />
+                <strong>{t("empty.blank")}</strong>
+                <span>{t("empty.blankLead")}</span>
               </button>
+              <button onClick={pickFile} disabled={busy}>
+                <Icon name="folder" size={20} />
+                <strong>{busy ? t("status.loading") : t("empty.open")}</strong>
+                <span>{t("empty.openLead")}</span>
+              </button>
+              <button onClick={recorder.toggle} title={t("recording.hint")}>
+                <span className="rec-dot" />
+                <strong>{recorder.status.recording ? t("recording.stop") : t("empty.record")}</strong>
+                <span>{t("empty.recordLead")}</span>
+              </button>
+            </div>
+            {recorder.files.length > 0 && (
+              <section className="empty-recordings">
+                <h3>{t("recording.title")}</h3>
+                {recordingsList(3)}
+              </section>
             )}
-            <button className={edition === "exe" ? "" : "primary"} disabled={busy}>
-              {busy ? t("status.loading") : t("empty.open")}
-            </button>
-            <p className="muted small">{t("empty.formats")}</p>
+            <p className="legal muted small">{t("app.legal")}</p>
           </div>
-          <section className="empty-recordings">
-            <h3>{t("recording.title")}</h3>
-            <p className="muted small">{t(isMac ? "recording.trayHintMac" : "recording.trayHint")}</p>
-            {recordingsList(8)}
-          </section>
-          <p className="legal muted small">{t("app.legal")}</p>
-          {lastSession && (
-            <button className="resume" disabled={busy} onClick={() => run(() => api.restoreSession())}>
-              <Icon name="refresh" /> {t("empty.resume", { name: lastSession.name, count: lastSession.samples })}
-            </button>
-          )}
         </main>
       ) : (
-        <div className="workspace">
+        <div className={`workspace ${layout.samplesOn === "right" ? "flipped" : ""}`} data-dock="samples">
           <Sidebar
             session={session}
             view={view ?? { kind: "source", id: "" }}
@@ -486,6 +566,7 @@ export default function App() {
             exportLabel={exportLabel}
             recordings={recordingsList(6)}
           />
+          <Splitter panel="samples" side={layout.samplesOn} label={t("sidebar.splitter")} />
           {currentSource && (
             <SourceView
               ref={viewRef}
@@ -554,8 +635,19 @@ export default function App() {
       {phoneOpen && <PhoneDialog info={remote} setInfo={setRemote} onClose={() => setPhoneOpen(false)} onError={showError} />}
 
       {toast && (
-        <div className={`toast ${toast.kind}`} onClick={() => setToast(null)}>
-          {toast.text}
+        <div className={`toast ${toast.kind}`} role="status">
+          <span>{toast.text}</span>
+          {toast.action && (
+            <button
+              onClick={() => {
+                setToast(null);
+                toast.action!.run();
+              }}
+            >
+              {toast.action.label}
+            </button>
+          )}
+          <IconButton icon="x" tone="ghost" label={t("app.closeNotice")} onClick={() => setToast(null)} />
         </div>
       )}
     </div>

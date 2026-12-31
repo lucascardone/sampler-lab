@@ -20,6 +20,7 @@ import { limit } from "./limiter";
 import { bendCents, bendIsFlat, type NoteBend } from "./bend";
 import { synthNoteOn, synthRelease, synthVoice, type Glide } from "./synth";
 import {
+  DEFAULT_MIX,
   allHits,
   audibleChannels,
   clipLevel,
@@ -174,6 +175,20 @@ function applyBend(param: AudioParam, bend: NoteBend, when: number, seconds: num
 }
 
 /**
+ * A soft hit on a drum is darker, not just quieter. Full hits go straight through.
+ * Returns where to plug the hit in.
+ */
+function softTouch(ctx: BaseAudioContext, velocity: number, dest: AudioNode): AudioNode {
+  if (velocity >= 0.95) return dest;
+  const f = ctx.createBiquadFilter();
+  f.type = "lowpass";
+  f.Q.value = 0; // dB for a low-pass: no bump
+  f.frequency.value = Math.min(ctx.sampleRate * 0.45, 4500 * Math.pow(4.6, Math.max(0, velocity)));
+  f.connect(dest);
+  return f;
+}
+
+/**
  * Play a note on a channel: synths generate it; samples and drums are repitched by the
  * distance to the channel's root note (sampler-style: higher = faster and shorter).
  * `duration` 0 = one-shot (the whole sound plays).
@@ -192,9 +207,9 @@ function playNote(
   if (opts.clip) dest = clipEnvelope(ctx, opts.clip, dest, when);
   if (ch.sound.kind === "synth" && !ch.accident) {
     const glide = opts.glide && { ...opts.glide, from: opts.glide.from + ch.pitch };
-    const oscs = synthVoice(ctx, ch.sound.preset, dest, when, duration || 0.25, note + ch.pitch, velocity, glide);
+    const { oscs, sources } = synthVoice(ctx, ch.sound.preset, dest, when, duration || 0.25, note + ch.pitch, velocity, glide);
     if (opts.bend) for (const o of oscs) applyBend(o.detune, opts.bend, when, duration);
-    return oscs;
+    return sources;
   }
   const voice = voiceFor(ch, source, note);
   if (!voice) return [];
@@ -212,7 +227,7 @@ function playNote(
   if (opts.bend) applyBend(src.detune, opts.bend, when, duration);
   const g = ctx.createGain();
   g.gain.value = level;
-  src.connect(g).connect(dest);
+  src.connect(g).connect(ch.sound.kind === "builtin" ? softTouch(ctx, velocity, dest) : dest);
   src.start(when, offset);
   if (duration > 0 && (ch.gate || opts.forceGate)) {
     const off = when + duration;
@@ -226,7 +241,7 @@ function playNote(
 
 const soundId = (s: SoundRef) =>
   s.kind === "builtin"
-    ? `builtin:${s.id}`
+    ? `builtin:${s.id}${s.kit ? `/${s.kit}` : ""}`
     : s.kind === "synth"
       ? `synth:${s.preset}`
       : s.kind === "sample"
@@ -295,6 +310,12 @@ export class StudioEngine {
   private queued: Song | null = null;
   /** Channels kept quiet on this PC only (a friend's part, in a room). */
   private hushed = new Set<string>();
+
+  /**
+   * "Grabar voz": what plays while a take is recorded or listened to, instead of the song
+   * (no repeats, never wraps to the start). Null = normal playback.
+   */
+  private take: Song | null = null;
 
   private worker: Worker;
   private playing = false;
@@ -487,7 +508,7 @@ export class StudioEngine {
   private async recordSynth(ch: Pick<Channel, "sound" | "rootNote" | "accident">) {
     const key = synthTake(ch);
     if (ch.sound.kind !== "synth" || !ch.accident || this.buffers.has(key)) return;
-    const off = new OfflineAudioContext(1, Math.ceil(this.ctx.sampleRate * 1.2), this.ctx.sampleRate);
+    const off = new OfflineAudioContext(2, Math.ceil(this.ctx.sampleRate * 1.2), this.ctx.sampleRate);
     synthVoice(off, ch.sound.preset, off.destination, 0, 0.8, ch.rootNote, 1);
     this.buffers.set(key, await off.startRendering());
   }
@@ -502,9 +523,9 @@ export class StudioEngine {
         if (sound.kind === "synth") {
           this.resolved.set(id, id); // generated live, nothing to load
         } else if (sound.kind === "builtin") {
-          const data = synthDrum(sound.id, this.ctx.sampleRate);
-          const b = new AudioBuffer({ length: data.length, sampleRate: this.ctx.sampleRate, numberOfChannels: 1 });
-          b.copyToChannel(data as Float32Array<ArrayBuffer>, 0);
+          const data = synthDrum(sound.id, this.ctx.sampleRate, sound.kit);
+          const b = new AudioBuffer({ length: data[0].length, sampleRate: this.ctx.sampleRate, numberOfChannels: data.length });
+          data.forEach((x, i) => b.copyToChannel(x as Float32Array<ArrayBuffer>, i));
           this.buffers.set(id, b);
           this.resolved.set(id, id);
         } else if (sound.kind === "pack" || sound.kind === "instrument") {
@@ -590,6 +611,44 @@ export class StudioEngine {
   }
 
   /**
+   * Play `song` from `fromStep` for a voice take, after a bar of clicks if `countIn`. With
+   * `voice` (a take already recorded) it sounds along, starting on that same step.
+   * Returns the context time of the first step: where the take starts.
+   */
+  async playTake(song: Song, fromStep: number, countIn: boolean, voice?: AudioBuffer): Promise<number> {
+    if (this.playing) this.stop();
+    await this.ctx.resume();
+    const dur = stepSeconds(song.bpm);
+    const start = this.ctx.currentTime + START_DELAY + (countIn ? STEPS_PER_BAR * dur : 0);
+    if (countIn) {
+      for (let s = 0; s < STEPS_PER_BAR; s += STEPS_PER_BEAT) {
+        this.track(click(this.ctx, this.clicks[s === 0 ? 0 : 1], this.ctx.destination, start - (STEPS_PER_BAR - s) * dur));
+      }
+    }
+    if (voice) {
+      const g = this.ctx.createGain();
+      g.gain.value = DEFAULT_MIX.volume; // as it will sound in the song
+      g.connect(this.mixer.master);
+      const src = this.ctx.createBufferSource();
+      src.buffer = voice;
+      src.connect(g);
+      src.start(start);
+      this.track(src);
+    }
+    this.take = song;
+    this.playing = true;
+    this.nextAbs = fromStep;
+    this.resume = fromStep > 0;
+    this.nextTime = start;
+    this.queue = [];
+    this.lastHead = null;
+    this.schedule();
+    this.worker.postMessage(TICK_MS);
+    this.emit();
+    return start;
+  }
+
+  /**
    * Room playback: song step `fromStep` is heard at context time `at` (which may already
    * have passed: then we join in the middle, on the right step). `follow` keeps us there.
    */
@@ -657,6 +716,7 @@ export class StudioEngine {
 
   stop() {
     this.follow = null;
+    this.take = null;
     this.takeQueued();
     if (!this.playing) return;
     this.playing = false;
@@ -673,6 +733,20 @@ export class StudioEngine {
     this.queue = [];
     this.lastHead = null;
     this.emit();
+  }
+
+  /** Audition a file of this PC, also in a room, where the song's sounds are the host's. */
+  async previewFile(path: string) {
+    await this.ctx.resume();
+    const data = await fetch(convertFileSrc(path)).then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.arrayBuffer();
+    });
+    const src = this.ctx.createBufferSource();
+    src.buffer = await this.ctx.decodeAudioData(data);
+    src.connect(this.mixer.master);
+    src.start();
+    this.track(src);
   }
 
   /** Audition a sound right now (library click). */
@@ -715,7 +789,7 @@ export class StudioEngine {
     src.playbackRate.value = voice.rate;
     const g = this.ctx.createGain();
     g.gain.value = level;
-    src.connect(g).connect(dest);
+    src.connect(g).connect(ch.sound.kind === "builtin" ? softTouch(this.ctx, velocity, dest) : dest);
     this.wheels(src, src.detune);
     src.start(now);
     // Gated channels stop when the key is released; one-shots (drums) ring out.
@@ -797,9 +871,10 @@ export class StudioEngine {
   }
 
   private schedule() {
-    let song = this.song;
+    let song = this.take ?? this.song;
     if (!this.playing || !song) return;
-    let total = playLength(song, this.mode);
+    const mode = this.take ? "song" : this.mode;
+    let total = this.take ? Infinity : playLength(song, mode);
     if (!total) return;
     let chById = new Map(song.channels.map((c) => [c.id, c]));
     const dur = stepSeconds(song.bpm);
@@ -827,12 +902,12 @@ export class StudioEngine {
       if (this.queued && (this.nextAbs % total) % STEPS_PER_BAR === 0) {
         this.takeQueued();
         song = this.song!;
-        total = playLength(song, this.mode);
+        total = playLength(song, mode);
         if (!total) return;
         chById = new Map(song.channels.map((c) => [c.id, c]));
       }
       const step = this.nextAbs % total;
-      const { hits, pos } = eventsAt(song, this.mode, step, this.resume);
+      const { hits, pos } = eventsAt(song, mode, step, this.resume);
       const stepTime = this.nextTime;
       this.resume = false;
       for (const hit of hits) {
