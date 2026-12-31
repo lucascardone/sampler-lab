@@ -2,6 +2,7 @@
 #[macro_use]
 mod i18n;
 pub mod audio;
+mod bring_in;
 mod capture;
 mod catalog;
 mod commands;
@@ -96,6 +97,10 @@ pub fn run() {
             library::library_analyze,
             library::library_rename_sample,
             library::library_delete_sample,
+            bring_in::stems_import,
+            bring_in::midi_file_read,
+            bring_in::voice_save,
+            bring_in::open_download_page,
             packs::packs_list,
             packs::pack_import_folder,
             packs::pack_delete,

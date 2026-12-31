@@ -45,7 +45,7 @@ export const SourceView = forwardRef<ViewHandle, Props>(function SourceView(
   );
 
   return (
-    <main className="editor">
+    <main className="editor" data-dock-item="view">
       <div className="view-title">
         <h2>{source.name}</h2>
         <span className="muted">

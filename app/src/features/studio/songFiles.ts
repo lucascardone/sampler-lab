@@ -8,6 +8,14 @@ export function freshSong(drumNames: DrumNames, patternName: string, title: stri
   return { ...newSong(drumNames, patternName, trackLabel), uid: newSongUid(), title };
 }
 
+/** "Canción nueva", or "Canción nueva 2", 3…: the first one no other song is called. */
+export function freeTitle(base: string, titles: string[]): string {
+  const taken = new Set(titles.map((x) => x.trim().toLowerCase()));
+  let title = base;
+  for (let n = 2; taken.has(title.toLowerCase()); n++) title = `${base} ${n}`;
+  return title;
+}
+
 /** The same music as a separate song ("Guardar una copia"). */
 export function copyOf(song: Song, title: string): Song {
   return { ...song, uid: newSongUid(), title };

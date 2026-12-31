@@ -37,7 +37,7 @@ describe("i18n", () => {
   it("no English string is left empty or in Spanish by mistake", () => {
     const spanish = /[áéíóúñ¿¡]/;
     // Names that stay as they are in both languages.
-    const allowed = new Set(["settings.languages.es"]);
+    const allowed = new Set(["settings.languages.es", "beat.credit", "thanks.andres"]);
     const left = [...enL].filter(([k, v]) => !v.trim() || (spanish.test(v) && !allowed.has(k))).map(([k]) => k);
     expect(left).toEqual([]);
   });

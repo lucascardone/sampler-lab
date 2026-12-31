@@ -22,9 +22,11 @@ interface MenuProps {
   actions?: MenuAction[];
   /** Borrar shown but greyed out (e.g. the last pattern can't go). */
   deleteDisabled?: boolean;
+  /** Instead of "Borrar", when it doesn't really delete it. */
+  deleteLabel?: string;
 }
 
-export function ItemMenu({ name, onRename, onDelete, disabled, actions = [], deleteDisabled }: MenuProps) {
+export function ItemMenu({ name, onRename, onDelete, disabled, actions = [], deleteDisabled, deleteLabel }: MenuProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -59,7 +61,7 @@ export function ItemMenu({ name, onRename, onDelete, disabled, actions = [], del
             <Icon name="pencil" size={14} /> {t("items.rename")}
           </button>
           <button role="menuitem" className="danger" disabled={deleteDisabled} onClick={pick(onDelete)}>
-            <Icon name="trash" size={14} /> {t("items.delete")}
+            <Icon name="trash" size={14} /> {deleteLabel ?? t("items.delete")}
           </button>
         </Popover>
       )}

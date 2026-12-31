@@ -1,4 +1,6 @@
 // Session sidebar: the original file(s) and every sample cut from them.
+import { Grip } from "../../ui/Grip";
+import { useLayout } from "../../lib/layout";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../ui/Icon";
@@ -30,7 +32,8 @@ export function Sidebar({ session, view, busy, onSelect, onRename, onDelete, onE
   const sourceOf = (id: string) => session.sources.find((s) => s.id === id);
 
   return (
-    <nav className="sidebar">
+    <nav className="sidebar" data-dock-item="samples" style={{ width: useLayout().samples }}>
+      <Grip label={t("layout.moveSamples")} />
       <h3>{t("sidebar.original")}</h3>
       <ul>
         {files.map((f) => (

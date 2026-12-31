@@ -1,4 +1,5 @@
 // UI check driver (dev only, no deps): headless Edge over CDP with Node 24 WebSocket. node shoot.mjs <steps.json> <outDir>
+// MIC=voice.wav node shoot.mjs …: that file plays as the microphone (permission granted).
 // steps: [{url, w, h}] then [{eval: "js"}, {wait: ms}, {shot: "name"}]
 import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -11,7 +12,9 @@ mkdirSync(outDir, { recursive: true });
 const port = 9333 + Math.floor(Math.random() * 500);
 const edge = spawn("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", [
   "--headless=new", `--remote-debugging-port=${port}`, "--disable-gpu", "--no-first-run",
-  `--user-data-dir=${join(tmpdir(), "sl-edge-" + port)}`, "--autoplay-policy=no-user-gesture-required", "about:blank",
+  `--user-data-dir=${join(tmpdir(), "sl-edge-" + port)}`, "--autoplay-policy=no-user-gesture-required",
+  ...(process.env.MIC ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${process.env.MIC}`] : []),
+  "about:blank",
 ], { stdio: "ignore" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let targets;

@@ -13,7 +13,7 @@ interfaz usa los tipos de `app/src/lib/api.ts` (`PackInfo`, `PackItem`).
   "license": "CC0-1.0",              // CC0-1.0 | CC-BY-3.0 | CC-BY-4.0 | CC-BY-NC-… | own (tuyo)
   "licenseUrl": "https://…",         // opcional
   "sourceUrl": "https://…",          // opcional
-  "origin": "folder",                // folder | catalog | zip | freesound | online
+  "origin": "folder",                // folder | catalog | zip | freesound | online | voice
   "installedAt": "2026-11-12T20:00:00",
   "plan": 2,                         // cómo se armó la lista de ítems (ver abajo)
   "items": [
@@ -79,6 +79,13 @@ paquete con id `sonidos-de-internet`, `origin: "online"` y `license: "mixed"`. L
 real está en el `credit` de cada ítem (`author`, `license` CC0-1.0 / CC-BY-x.y / PDM, y `url` =
 la página del sonido en su origen). El id del ítem es `ov-` + el comienzo del id de Openverse,
 así que agregar el mismo sonido dos veces no lo duplica.
+
+## Paquete "Voces grabadas"
+
+Las tomas de **Grabar voz** van todas a un paquete con id `app_voces`, `origin: "voice"` y
+`license: "own"`: un WAV mono de 24 bits por toma (`voz-AAAAMMDD-HHMMSS.wav`). El guion bajo del
+id no sale nunca de un nombre de carpeta, así que una carpeta importada no lo puede pisar. Los
+stems que se traen de otro programa son un paquete común (`origin: "folder"`), uno por vez.
 
 ## Catálogo en línea
 

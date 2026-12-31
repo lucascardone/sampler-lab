@@ -1,5 +1,7 @@
 // Edit one sample: add effects (on the selection or the whole sample), manage the effect
 // list, export, and separate into stems.
+import { useLayout } from "../../lib/layout";
+import { Splitter } from "../../ui/Splitter";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { Analysis } from "../../lib/api";
 import { LATIN_NAMES, NOTE_NAMES, noteName } from "../studio/theory";
@@ -43,6 +45,7 @@ export const SampleEditor = forwardRef<ViewHandle, Props>(function SampleEditor(
   ref,
 ) {
   const { t } = useTranslation();
+  const { effectsOn } = useLayout();
   const [rendered, setRendered] = useState<Rendered | null>(null);
   const [selection, setSelection] = useState<TimeRange | null>(null);
   const [gainDb, setGainDb] = useState(-3);
@@ -107,8 +110,8 @@ export const SampleEditor = forwardRef<ViewHandle, Props>(function SampleEditor(
   const disabled = busy || !rendered;
 
   return (
-    <main className="editor with-effects">
-      <div className="editor-main">
+    <main className={`editor with-effects ${effectsOn === "left" ? "effects-left" : ""}`} data-dock-item="view" data-dock="effects">
+      <div className="editor-main" data-dock-item="edit">
         <div className="view-title">
           <div className="title-block">
             <h2>{sample.name}</h2>
@@ -188,6 +191,7 @@ export const SampleEditor = forwardRef<ViewHandle, Props>(function SampleEditor(
         )}
       </div>
 
+      <Splitter panel="effects" side={effectsOn} label={t("effects.splitter")} />
       <EffectsList
         sample={sample}
         disabled={busy}

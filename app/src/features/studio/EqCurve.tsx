@@ -444,7 +444,10 @@ function EqPanel({ eq, onChange, analyser, big = false }: Props & { big?: boolea
           options={(["narrow", "normal", "wide"] as MidWidth[]).map((m) => ({ value: m, label: t(`fx.eqWidths.${m}`), hint: t("fx.eqWidthHint") }))}
         />
       </div>
-      <p className="insp-note muted">{t(big ? "fx.eqHintBig" : "fx.eqHint")}</p>
+      <details className="eq-how">
+        <summary>{t("timeline.howTo")}</summary>
+        <p className="insp-note muted">{t(big ? "fx.eqHintBig" : "fx.eqHint")}</p>
+      </details>
     </div>
   );
 }

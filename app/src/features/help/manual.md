@@ -11,12 +11,32 @@ Tiene dos pestañas, arriba a la izquierda:
 
 Todo se guarda solo. Si cerrás la ventana, la app sigue en la bandeja de Windows (al lado del reloj); para salir de verdad: clic derecho en el ícono → Salir.
 
+## Empezar rápido
+
+Al abrir la app te pregunta **¿Qué querés hacer?** Arriba tenés un botón para **seguir con tu canción** y otro, **Mis canciones**, para abrir cualquiera de las que guardaste.
+
+- **¿No sabés por dónde empezar?**: tocá un estilo (house, lo-fi, reggaetón, rock…) y ya suena un ritmo con su tempo y su swing. **Ver todos los estilos** muestra los 21.
+- **Canción vacía**: la armás vos, paso por paso, sin ningún ritmo puesto.
+- **Abrir un audio**: para cortarlo en samples.
+- **Grabar lo que suena en la PC**: un video, la radio, lo que sea.
+
+Para volver a esta pantalla, tocá **Sampler Lab** arriba a la izquierda. Lo que tenías abierto queda guardado.
+
+Arriba de los pasos hay siempre una barra para cambiar de idea. **Elegir estilo** te trae un ritmo; si ya habías puesto algo, va a otro patrón y lo tuyo no se toca. Si tu canción ya tiene música, el ritmo va al tempo de tu canción, y un aviso te lo dice. Con un estilo elegido:
+
+- **Sumar** agrega el instrumento que dice el botón (por ejemplo, **Sumar: Hi-hat**). En los estilos que ya vienen completos, ahí dice **Otra variación**.
+- La lista del **Ritmo** te deja elegir cualquiera del estilo.
+- **Empezar de cero** (a la derecha) vacía el patrón, venga de un estilo o lo hayas hecho vos. El aviso trae **Deshacer**.
+- Son pasos comunes: cambiá lo que quieras. Si ya lo tocaste, **Sumar** respeta lo tuyo y agrega solo el instrumento nuevo; los demás botones arman otro patrón.
+
+Si tenías otra canción abierta, el beat empieza una nueva y la anterior queda guardada: el aviso trae **Volver a la anterior**, y siempre la encontrás tocando el nombre de la canción (arriba, en el Estudio), en **Mis canciones**.
+
 ## Conseguir audio
 
 Hay dos formas:
 
 1. **Abrir un archivo**: arrastrá un MP3, WAV, FLAC, etc. a la ventana, o tocá **Abrir archivo**.
-2. **Grabar lo que suena en la PC** (YouTube, Spotify, lo que sea): tocá **Grabar audio** arriba a la derecha, poné la canción, y volvé a tocar para parar. También se puede desde el ícono de la bandeja: un clic empieza, otro clic para.
+2. **Grabar lo que suena en la PC** (YouTube, Spotify, lo que sea): tocá **Grabar la PC** arriba a la derecha (o **Grabar lo que suena en la PC** al empezar), poné la canción, y volvé a tocar para parar. También se puede desde el ícono de la bandeja: un clic empieza, otro clic para.
 
 Las grabaciones quedan en `Música\Sampler Lab` y aparecen en la lista **Grabaciones**. Un clic en una la abre.
 
@@ -89,33 +109,51 @@ Los samples que recortaste no viajan dentro del archivo: en otra compu esos soni
   - Los paquetes empiezan cerrados. Los grandes se ordenan solos en carpetas: **Instrumentos** primero y después una carpeta por tipo de sonido (Baterías, Bajos, Efectos…) o por las carpetas que trae el paquete. Al abrir un paquete ves su licencia y su autor.
   - Las listas largas muestran 40 sonidos y un botón **Mostrar más**.
   - El botón de las dos flechitas (al lado de Actualizar) **cierra todas las carpetas**. La app se acuerda de qué dejaste abierto.
-- **Arriba, transporte**: el botón con el nombre de tu canción (abre **Mis canciones**), reproducir/parar, la pantalla con la posición y el **BPM** (escribís el número y Enter), modo **Patrón** o **Canción**, swing, metrónomo y deshacer.
+- **Arriba, transporte**: el botón con el nombre de tu canción (abre **Mis canciones**), reproducir/parar, la pantalla con la posición y el **BPM** (escribís el número y Enter), modo **Patrón** o **Canción** y deshacer. En **Más** están el swing, el metrónomo y el MIDI; el botón te dice si están prendidos, y un puntito avisa que hay un teclado MIDI.
 - **Panel Patrones**: todos tus patrones, uno abajo del otro, con su color y su largo. Un clic elige cuál editar (queda resaltado); un puntito verde marca los que están sonando y el ícono de canción, los que ya pusiste en la canción. **Nuevo patrón** crea uno; **⋯** lo duplica, lo pone en la canción, lo renombra o lo borra.
 - **Centro, editor**: arriba dice qué patrón estás editando (el menú con su color: también sirve para cambiar de patrón con el panel oculto) y abajo la grilla de pasos (o el piano roll).
 - **Abajo, canción**: la línea de tiempo donde ordenás los patrones. La línea entre el editor y la canción se arrastra para darle más lugar a uno u otro.
-- **Derecha, inspector**: las opciones de lo que tengas elegido. Un clic en el nombre de un sonido muestra sus opciones; un clic en un clip de la canción, las del clip; **Esc** vuelve al master.
+- **Derecha, inspector**: las opciones de lo que tengas elegido. Un clic en el nombre de un sonido muestra sus opciones; un clic en un clip de la canción, las del clip; **Esc** vuelve al master. **Ocultar** lo guarda para tener más lugar y **Opciones** lo vuelve a abrir. Se abre solo la primera vez que elegís un sonido; en una ventana chica, con **Opciones**.
 
 Cada sonido tiene un color, y lo mantiene en todos lados.
 
+## Acomodar la pantalla
+
+**Mover un panel:** agarralo de **Mover**, los puntitos que tiene arriba, y arrastralo. Un recuadro (**Va acá**) muestra dónde va a caer; soltalo ahí, o tocá **Esc** para dejarlo donde estaba. Los sonidos y las opciones van a la izquierda o a la derecha, y también pueden ir los dos del mismo lado. La canción (los puntitos al lado de su título) va arriba o abajo del editor. En **Samples** se mueven la lista de samples y los efectos. Con el teclado: **Tab** hasta los puntitos y **flechas**.
+
+**Cambiar el tamaño:** entre los paneles hay una línea con una marquita en el medio. **Arrastrala** para agrandar o achicar el panel: sirve para la biblioteca, las opciones de la derecha, la canción y, en **Samples**, la lista de samples y los efectos. Con **doble clic** ese panel vuelve a su tamaño de siempre. También podés llegar a la línea con **Tab** y moverla con las **flechas**.
+
+Lo mismo se hace sin arrastrar en **Ajustes → Paneles**:
+
+- **Sonidos y patrones**: a la **Izquierda** o a la **Derecha** (la lista de samples también cambia).
+- **Opciones**: a la **Izquierda** o a la **Derecha**.
+- **Canción**: **Arriba** o **Abajo** del editor.
+- **Paneles de los costados**: **Chicos**, **Normales** o **Grandes**, sin arrastrar nada.
+- **Dejar todo como venía**.
+
+La app se acuerda de cómo la dejaste. En una ventana chica los paneles se achican solos para que el editor siempre tenga lugar.
+
 ## Hacer un beat
 
-1. Tocá los cuadraditos de la grilla para poner golpes. Arrastrá para pintar varios. **Clic derecho** cambia la intensidad.
-2. **Espacio** para escuchar. Cambiá el BPM y el swing mientras suena.
+1. Tocá los cuadraditos de la grilla para poner golpes. Arrastrá para pintar varios. Abajo, **Fuerza** (**Fuerte**, **Medio** o **Suave**) elige qué tan fuerte suenan los que ponés; con **clic derecho** le cambiás la fuerza a uno que ya está.
+2. **Espacio** para escuchar. Cambiá el BPM y el swing (en **Más**) mientras suena.
 3. **M** silencia un sonido, **S** lo deja solo. El deslizador es su volumen en este patrón.
 4. Para usar tus samples, agregalos desde la biblioteca con **+**: aparecen como una fila más, en el patrón que estás editando.
 5. **+** al lado del patrón (o **Nuevo patrón** en el panel Patrones) crea uno nuevo; el botón de copiar lo duplica para hacer una variación. **Largo** (botones 1, 2, 4, 8) cambia la cantidad de compases. Un patrón nuevo arranca con los mismos sonidos, el mismo volumen y paneo que el que estabas editando, pero sin golpes ni efectos; uno duplicado se lleva todo.
 6. **Copiar un compás**: tocá el número del compás en la regla de arriba (1, 2, 3…). Se marca y abajo aparece una barra con **Copiar**, **Pegar**, **Repetir en todo el patrón** y **Vaciar**. Copiar se lleva ese compás de todos los sonidos; después elegí otro compás (o andá a otro patrón) y tocá **Pegar**: lo reemplaza por la copia. **Repetir en todo el patrón** hace que todos los compases queden iguales a ese. **Quitar selección** (o **Esc**) lo suelta. Atajos: **Ctrl+C**, **Ctrl+V**, **Supr** vacía.
 
-**Cada patrón tiene sus propios sonidos.** Si en el inspector tocás **Quitar de este patrón**, el sonido sale solo de ese patrón: los otros patrones no cambian. Para usar en este patrón un sonido que está en otro, tocá **Traer sonido** abajo de la grilla y elegilo (llega con el mismo volumen y efectos que tenía allá). Si un sonido no queda en ningún patrón ni en la línea de tiempo, se borra de la canción. Borrar un patrón también se lleva los sonidos que solo usaba él.
+**La fuerza cambia el sonido, no solo el volumen.** Con la batería incluida y el sintetizador, un golpe **Suave** suena más apagado y uno **Fuerte**, más brillante. Alternar fuerzas en el hi-hat hace que el ritmo parezca tocado por una persona.
+
+**Cada patrón tiene sus propios sonidos.** Si en el inspector, pestaña **Sonido**, tocás **Quitar el sonido** (o los tres puntos de su fila → **Quitar del patrón**), el sonido sale solo de ese patrón: los otros patrones no cambian. Para usar en este patrón un sonido que está en otro, tocá **Traer sonido** abajo de la grilla y elegilo (llega con el mismo volumen y efectos que tenía allá). Si un sonido no queda en ningún patrón ni en la línea de tiempo, se borra de la canción. Borrar un patrón también se lleva los sonidos que solo usaba él.
 
 ## Melodías y acordes
 
 1. Elegí un sonido (clic en su nombre) y tocá **Piano roll**.
 2. **Clic** en un lugar vacío pone una nota, **arrastrar una nota** la mueve, el borde derecho la alarga y **clic derecho** la borra. Clic en el teclado de la izquierda la escucha.
 3. **Tonalidad** (por ejemplo "La menor"): abre un tecladito para elegir la nota y la lista de escalas, cada una con cómo suena (alegre, triste, rockera…). Las notas que combinan quedan resaltadas. Con la herramienta **Acorde**, un clic pone un acorde entero que combina; al lado elegís **Tríada** o **Con séptima** y la inversión. **Largo** abre los largos de nota (de 1/16 a 2 compases), cada uno explicado.
-4. El menú **Acordes y arpegios** inserta progresiones listas (por ejemplo Am F C G), las convierte en arpegios o las sube y baja de octava.
+4. El menú **Acordes y arpegios** inserta progresiones listas (por ejemplo Am F C G), las convierte en arpegios o las sube y baja de octava. La progresión reemplaza las notas que había y, si no entra, alarga el patrón; el aviso trae **Deshacer**.
 5. **Deslizar** (la tercera herramienta, al lado de Nota y Acorde): clic en una nota y llega deslizándose desde la nota anterior, como un bajo de sinte o un tobogán. Otro clic se lo saca. Clic en un lugar vacío pone una nota que ya se desliza. En **Llega** elegís cuánto tarda: **Rápido** (1/16), **Medio** (1/8), **Lento** (1/4) o **Toda la nota**. Las notas se ven como tubos de luz: cuando una se desliza, el tubo se curva desde la nota anterior, con un punto blanco donde arranca el deslizamiento.
-6. **Tamaño** (arriba a la derecha del piano roll): **Normal**, **Grande** o **Enorme** agranda la grilla, para ver mejor las notas y las curvas. Con Grande o Enorme el teclado de la izquierda muestra el nombre de cada nota.
+6. **−** y **+** (arriba a la derecha del piano roll) achican o agrandan la grilla, para ver mejor las notas y las curvas. Agrandada, el teclado de la izquierda muestra el nombre de cada nota.
 7. El menú **Transformar** cambia todas las notas del sonido en este patrón con un clic (o solo las que elegiste, si hay alguna elegida). Si no te gusta, **Deshacer** (Ctrl+Z).
 
 Lo que trae **Transformar**:
@@ -129,7 +167,7 @@ El deslizamiento suena en la app y en el WAV exportado; el archivo MIDI exportad
 
 Si querés que una nota tiemble, suba o se caiga mientras suena, mirá **Curvas de afinación**, acá abajo.
 
-Tus samples también se tocan en distintas notas, como en un sampler. Para que queden afinados, en el inspector revisá **Nota del sample** (abre un tecladito con la octava arriba) o tocá **Detectar**.
+Tus samples también se tocan en distintas notas, como en un sampler. Para que queden afinados, en el inspector, pestaña **Sonido**, revisá **Nota del sample** (abre un tecladito con la octava arriba) o tocá **Detectar**.
 
 ## Curvas de afinación
 
@@ -169,8 +207,8 @@ Atajos: **Ctrl+A** elige todas, **Ctrl+C** copia, **Ctrl+X** corta, **Ctrl+V** p
 ## Armar la canción
 
 - **Poner en la canción** (arriba del editor) agrega el patrón actual al final.
-- **Doble clic** en una pista pega lo elegido en **Pegar**: un patrón o un sample tal cual.
-- Los clips se **arrastran** para moverlos, se **estiran** desde el borde derecho (un patrón estirado se repite) y se borran con **clic derecho** o **Supr**.
+- **Doble clic** en una pista pone lo elegido en **Doble clic pone**: un patrón o un sample tal cual.
+- Los clips se **arrastran** para moverlos, se **estiran** desde el borde derecho (un patrón estirado se repite) y se borran con **clic derecho** o **Supr** (el aviso trae **Deshacer**).
 - Clic en la regla de arriba pone la marca **▼**: desde ahí arranca la reproducción.
 - Pasá a modo **Canción** para escuchar el tema entero.
 - Cada pista tiene **M** (silenciarla) y **S** (escuchar solo esa). Lo que está en una pista silenciada se ve apagado.
@@ -182,11 +220,37 @@ Atajos: **Ctrl+A** elige todas, **Ctrl+C** copia, **Ctrl+X** corta, **Ctrl+V** p
 Para que una parte del tema suene varias veces seguidas sin copiar clips (por ejemplo, del compás 4 al 7, cuatro veces):
 
 1. Poné la marca **▼** de la regla en el compás donde empieza (clic en la regla).
-2. Tocá **Repetir** en la barra de la canción. Aparece una franja **×2** abajo de la regla, sobre esos compases.
+2. Tocá **Agregar** en la barra de la canción y elegí **Repetición**. Aparece una franja **×2** abajo de la regla, sobre esos compases.
 3. En la barra que se abre elegí **Del compás** y **al** (los dos incluidos: al lado dice cuántos compases son) y cuántas **Veces** suena: **×2**, **×3**, **×4**, **×8**, o escribí otro número (hasta 16).
 4. **Quitar repetición** la borra; la **✕** cierra la barra. Para cambiarla después, tocá la franja.
 
 Las repeticiones suenan en modo **Canción** y en lo que exportes (WAV, pistas y MIDI): el tema dura más, pero los clips no se mueven. Mientras suena, la franja dice por qué vuelta va («2 de 4»). Dos repeticiones no se pueden pisar: si armás una encima de otra, la nueva reemplaza a la vieja.
+
+## Grabar tu voz
+
+Cantá, rapeá o tocá algo con el micrófono arriba de tu tema:
+
+1. Ponete **auriculares**. Si la música sale por los parlantes, el micrófono también la graba.
+2. Tocá **Grabar voz** en la barra de la canción. La primera vez, el sistema pregunta si la app puede usar el micrófono: decile que sí.
+3. Elegí el **Micrófono** y hablá: la barra se tiene que mover sin ponerse roja.
+4. En **Desde el compás** poné dónde empieza (arranca en el compás de la marca **▼**) y tocá **Grabar**. Cuenta un compás y empieza la canción.
+5. Tocá **Parar** (o **Espacio**). **Escuchar** la reproduce con la música, **Grabar de nuevo** descarta esa toma y empieza otra, y **Guardar en la canción** la pone en su propia pista, como un sonido más: le podés cambiar el volumen y los efectos.
+
+Si tu canción es un solo patrón, suena dando vueltas mientras cantás y al guardar se alarga hasta donde llega tu voz. Los compases con **Repetir** suenan una sola vez mientras grabás. Cada toma puede durar hasta 10 minutos, y si entró bajita la app le sube el volumen.
+
+Si tu voz queda corrida, en **Más** mové **Mi voz suena corrida** y volvé a **Escuchar**: a la derecha si queda atrasada, a la izquierda si queda adelantada. Se guarda para ese micrófono. Con auriculares Bluetooth casi siempre hay que corregirla; con cable, a veces también hace falta un poquito.
+
+Las tomas guardadas quedan en la biblioteca, en el paquete **Voces grabadas**. Mientras grabás no te escuchás por los auriculares. Dentro de una sala de **Tocar juntos** no se puede grabar voz.
+
+## Traer stems o un MIDI
+
+Para seguir acá un tema que empezaste en otro programa (BandLab, por ejemplo), tocá **Agregar** en la barra de la canción y elegí **Traer stems o MIDI**.
+
+**Stems** (un archivo de audio por instrumento): elegilos todos juntos en la ventana. Poné el **Tempo de la canción** que tenía en el otro programa y tocá **Poner en la canción**. Cada uno va en su propia pista, todos desde el compás 1. Si vienen en un .zip, descomprimilo antes. Lo mejor es WAV. Cambiá el tempo ahí y no después: el audio no se estira, y si subís el tempo los clips terminan antes.
+
+**MIDI** (.mid, las notas sin el sonido): elegí uno solo. La app te muestra qué partes tiene y las arma como patrones, uno atrás del otro. La batería usa la de la app y el resto suena con el sintetizador. Las notas se acomodan a la semicorchea más cercana, y te avisa cuántas se movieron. No se traen las curvas de afinación ni los cambios de tempo.
+
+Esto no abre proyectos de otros programas: los efectos y los instrumentos no vienen. Todo se deshace de una con **Ctrl+Z**. Los audios que traés se copian a la app, así que podés borrar o mover los originales.
 
 ## Volumen y fades de un clip
 
@@ -200,9 +264,9 @@ Sobre el clip se dibuja la curva de volumen.
 
 ## Efectos y mezcla
 
-Elegí un sonido y en el inspector, sección **Efectos**.
+Elegí un sonido y mirá el inspector. Tiene dos pestañas: **Efectos** (volumen, paneo y efectos, que valen en un patrón) y **Sonido** (silenciar, tono, afinación y tempo, que valen en toda la canción).
 
-**Cada patrón tiene su propia mezcla.** El volumen, el paneo y los efectos de un sonido valen solo en un patrón: si le ponés reverb al bombo en el estribillo, el bombo de la intro sigue seco. Arriba del inspector, en **Volumen y efectos**, **En el patrón** dice cuál estás cambiando (de entrada, el que estás editando; podés elegir otro). **Usar en todos los patrones** copia el volumen, el paneo y los efectos de ese patrón a todos los demás. Si el sonido está puesto directo en la línea de tiempo, la opción **Clips de audio** tiene su propia mezcla. **Silenciar**, **Solo** y **Tono** (en **Todo el instrumento**) valen en todos los patrones.
+**Cada patrón tiene su propia mezcla.** El volumen, el paneo y los efectos de un sonido valen solo en un patrón: si le ponés reverb al bombo en el estribillo, el bombo de la intro sigue seco. Arriba de la pestaña **Efectos**, **Cambiás** dice cuál estás cambiando (de entrada, el que estás editando; podés elegir otro). **Usar en todos los patrones** copia el volumen, el paneo y los efectos de ese patrón a todos los demás. Si el sonido está puesto directo en la línea de tiempo, la opción **Clips de audio** tiene su propia mezcla. Los deslizadores de los efectos se encienden cuando están puestos: gris es sin efecto. El **Ecualizador** se abre con un clic.
 
 **Preset**: la forma más rápida. Tocá el botón y elegí uno (cada uno dice cómo suena) (Lo-fi, Radio vieja, Bajo gordo, Voz con aire, Espacial, Sucio, Wobble, Fase, Brillante, Bombeo con el bombo) y el sonido cambia de una. **Sin efectos** vuelve todo a cero. Si llegaste a un sonido que te gusta, **Guardar como preset** y lo tenés en la lista para cualquier sonido. Los presets cambian solo los efectos, nunca el volumen ni el paneo.
 
@@ -256,14 +320,14 @@ Con el **⋯** de cada paquete lo renombrás o lo borrás (va a la papelera). Si
 
 ## Samples al tempo de la canción
 
-Si un loop está a otro BPM que tu canción, elegí su sonido y en el inspector, sección **Tempo del sample**:
+Si un loop está a otro BPM que tu canción, elegí su sonido y en el inspector, pestaña **Sonido**, sección **Tempo del sample**:
 
 - Tildá **Seguir el tempo de la canción**: se estira o acorta sin cambiar el tono.
 - O tocá **Usar … BPM en la canción** para que la canción tome el tempo del sample.
 
 ## Tocar en vivo
 
-- **Teclado o controlador MIDI**: enchufalo por USB y se conecta solo (aunque la app ya esté abierta). El botón **MIDI** de arriba, al lado del metrónomo, muestra cuántos hay conectados. Con un piano roll abierto toca ese sonido; si no, las teclas o pads desde C2 disparan los sonidos en orden, como pads.
+- **Teclado o controlador MIDI**: enchufalo por USB y se conecta solo (aunque la app ya esté abierta). Arriba, en **Más**, el botón **MIDI** muestra cuántos hay conectados. Con un piano roll abierto toca ese sonido; si no, las teclas o pads desde C2 disparan los sonidos en orden, como pads.
 - **Ruedas y pedal**: la rueda de pitch dobla la nota hasta 2 semitonos, la de modulación le da vibrato y el pedal de sustain sostiene las notas.
 - **Play, Stop y Grabar** del aparato manejan la app, si los manda (la mayoría de los controladores lo hacen).
 - **Sin teclado MIDI**: con un piano roll abierto, las teclas A W S E D F T G Y H U J K de la compu son un piano. Z y X cambian de octava.
@@ -300,7 +364,8 @@ Mientras están en la sala:
 - Cada uno puede mirar un patrón distinto. Si en la sala suena otro, aparece **Que suene este**: lo hace sonar para todos sin perder el ritmo. **Patrón / Canción** también cambia para todos.
 - **Deshacer** (Ctrl+Z) deshace solo lo tuyo, no lo de tus amigos.
 - Los sonidos de la biblioteca y los paquetes de la PC que abrió la sala les llegan solos a los demás (la primera vez tardan un poco). En la biblioteca dice **Sonidos de la sala de …**.
-- **Traer un sonido mío** (en la barra) lleva un archivo tuyo a la sala: queda en el paquete **Sonidos de la sala** y se agrega como sonido.
+- **Usar tus propios samples en la sala de otro.** Si entraste como invitado, arriba de la biblioteca elegís **Mis sonidos** (los de tu PC: tus samples y tus paquetes) o **De la sala** (los del que la abrió). Escuchá los tuyos tranquilo, solo suenan en tu PC. Al tocar **+** el sonido viaja a la sala, se agrega a la canción y lo escuchan todos; queda en el paquete **Sonidos de la sala**. Los instrumentos de muchas notas (como un piano) todavía no viajan.
+- **Traer un sonido mío** (en la barra) hace lo mismo con un archivo suelto que no está en tu biblioteca.
 - **Más → Retraso de mis parlantes**: si en tu PC el ritmo suena atrasado (pasa con parlantes o auriculares Bluetooth), subilo de a poco hasta que suenen juntas.
 - **Salir de la sala** te devuelve a tu propia canción, tal cual la dejaste. **Cerrar la sala** (quien la abrió) termina la sala para todos; la canción queda guardada en esa PC.
 
@@ -334,9 +399,11 @@ En modo **Patrón** se exporta el patrón; en modo **Canción**, el tema entero.
 
 El botón **Ajustes** (arriba) abre los ajustes de la app en esta compu. En **Color de la app** elegí el color de los botones principales y de lo elegido: Naranja, Amarillo, Verde, Turquesa, Celeste, Violeta, Rosa, Rojo u **Otro color…** (cualquiera). Se ve al instante y queda guardado. Si elegís un color muy oscuro, la app lo aclara un poco para que se lea bien. **Volver al naranja** deja el de siempre.
 
-Para subir o bajar **solo Sampler Lab** (sin tocar el volumen de toda la compu), usá el **mezclador de volumen de Windows**: ahí la app aparece con su nombre y su ícono mientras está sonando. En **Ajustes → Volumen de la app**, el botón **Abrir el mezclador de Windows** te lleva directo. (Antes aparecía como "Microsoft Edge WebView2"; ahora se llama Sampler Lab.)
+Para subir o bajar **solo Sampler Lab** (sin tocar el volumen de toda la compu), usá el **mezclador de volumen de Windows**: ahí la app aparece con su nombre y su ícono mientras está sonando. En **Ajustes → General**, el botón **Abrir el mezclador de Windows** te lleva directo. (Antes aparecía como "Microsoft Edge WebView2"; ahora se llama Sampler Lab.)
 
 **Idioma**: **Español** o **English**. Cambia toda la app de una, también este manual, los mensajes de error y el menú del ícono de la bandeja. La primera vez, la app elige el idioma de tu Windows. Las grabaciones nuevas se llaman según el idioma elegido ("Grabación …" o "Recording …"). El celu usa el idioma de su navegador.
+
+**Versiones nuevas**: una vez por día la app se fija en GitHub si salió una versión nueva y, si hay, te muestra un aviso arriba. **Ir a descargarla** abre la página de descarga en el navegador; **Ahora no** lo saca hasta la próxima versión. No manda datos tuyos ni instala nada sola, y se apaga en **Ajustes → General → Avisarme cuando haya una versión nueva**.
 
 ## En una Mac
 
@@ -344,6 +411,7 @@ La app es la misma. Cambian estas cosas:
 
 - **El ícono para grabar** está en la barra de menús, arriba, cerca del reloj: un clic graba, otro clic para. Al cerrar la ventana la app sigue ahí; para volver, tocá su ícono en el Dock. Para salir de verdad: **Cmd+Q**.
 - **La primera vez que grabás**, macOS pide permiso para grabar el sonido: tocá **Permitir**. Si dijiste que no, se cambia en **Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y audio del sistema**.
+- **La primera vez que grabás tu voz**, macOS pide permiso para el micrófono. Si dijiste que no, se cambia en **Ajustes del Sistema → Privacidad y seguridad → Micrófono**.
 - **Los atajos** van con **Cmd** en lugar de Ctrl (Cmd+Z deshace, Cmd+C copia).
 - **Separar instrumentos** tiene una sola versión. Con chip Apple (M1 o más nuevo) va rápido; en una Mac con Intel tarda más.
 - **El volumen de la app** se cambia con el volumen general de la Mac: macOS no tiene uno por programa.
@@ -358,6 +426,7 @@ Hace falta macOS 14.6 o más nuevo.
 - **Esc**: quitar la selección (también la de pistas de la canción).
 - **Supr**: borrar el clip elegido de la canción.
 - **A W S E D F T G Y H U J K**, **Z / X**: piano con el teclado (piano roll abierto).
+- En la grilla de pasos (llegás con **Tab**): **flechas** se mueven de paso en paso y **Enter** pone o saca el golpe.
 - En la grilla de pasos, con un compás elegido: **Ctrl+C / V** (copiar, pegar), **Supr** (vaciar) y **Esc** (soltar).
 - En el piano roll, con notas elegidas: **Ctrl+A / C / X / V / D** (elegir todas, copiar, cortar, pegar, duplicar), **Supr** (borrar), **flechas** (mover) y **Esc** (soltar).
 - En el piano roll con la herramienta **Curva**: **Supr** borra el punto elegido, **Esc** lo suelta, **Shift** mientras arrastrás ajusta fino.
@@ -366,6 +435,7 @@ Hace falta macOS 14.6 o más nuevo.
 ## Si algo no funciona
 
 - **No se grabó nada**: tiene que estar sonando algo en la PC. Algunos videos protegidos (Netflix) se graban en silencio.
+- **No anda el micrófono**: en Windows, fijate en **Configuración → Privacidad y seguridad → Micrófono** que las aplicaciones de escritorio lo puedan usar. Después tocá **Probar de nuevo**.
 - **Un sonido tiene un triángulo de aviso**: se movió o borró el archivo original de ese sample.
 - **La exportación dice que saturó**: bajá el volumen general o el de algún sonido.
 - **El celu no conecta**: mirá la sección del celu de este manual.
@@ -377,6 +447,10 @@ Hace falta macOS 14.6 o más nuevo.
 - **Se cortó la sala**: volvés a tu canción. Tocá **Reconectar** cuando la otra PC esté de nuevo.
 - **La preparación del separador se cortó**: tocá **Reintentar**. Sigue desde donde quedó, no baja todo de nuevo.
 - **El separador no arranca**: tocá **Reintentar**. Si sigue fallando, **Reinstalar el separador**.
+
+## Agradecimientos especiales
+
+A **Andrés (andrusio)**, por la inspiración y por ser de gran ayuda para hacer esta app. Los ritmos de los 21 estilos son de su biblioteca de patrones: **andrusio.github.io/drums-patterns**.
 
 # En el celu
 
@@ -414,7 +488,34 @@ En la pestaña **Pasos**:
 3. Si el patrón tiene más de un compás, elegí cuál abajo.
 4. **Escuchar** reproduce el sonido, **Borrar** saca todos sus golpes de este patrón, **Silenciar** lo calla y el deslizador es su volumen en este patrón.
 
-Los sonidos con melodía (piano roll) se editan en la PC; en **Pasos** el celu te muestra un dibujo de sus notas, con los deslizamientos.
+Si el sonido tiene una melodía, en **Pasos** ves un dibujo de sus notas y el botón **Editar sus notas**.
+
+## Tocar y editar notas
+
+En la pestaña **Notas**, elegí arriba un sonido:
+
+1. **Tocá un cuadro vacío** para poner una nota. **Largo de las notas** dice cuánto dura.
+2. **Tocá una nota** para elegirla: aparecen flechas para moverla, **Más corto**, **Más largo** y el tachito.
+3. Deslizá con el dedo para ver más compases o notas más graves y agudas.
+
+**De la escala** muestra solo las notas que combinan con tu canción; **Todas** las muestra todas. Con **Acordes** prendido, cada toque pone o toca un acorde entero.
+
+Abajo hay un **teclado**: tocá **Grabar** y lo que toques queda escrito, con su duración. Con **−** y **+** cambiás de octava.
+
+## Armar la canción
+
+En la pestaña **Canción** están las pistas y los compases. Acá Play hace sonar la canción entera.
+
+1. Arriba elegí un patrón y **tocá un compás vacío** para ponerlo ahí.
+2. **Tocá un bloque** para moverlo con las flechas, hacerlo **Más corto** o **Más largo**, **Repetir**, **Silenciar** o **Borrar**.
+3. **Tocá un número** de arriba para que la canción empiece desde ese compás.
+4. **Tocá el nombre de una pista** para silenciarla, dejarla sola, cambiarle el nombre o borrarla. **Pista** agrega una.
+
+Los compases pintados con **×2**, **×4**… son repeticiones: se cambian en la PC.
+
+## Cambiar cómo suena
+
+El botón **Cómo suena…** (en Pads, Pasos y Notas) abre las opciones del sonido elegido; en **Pads** es el último que tocaste. En **Efectos** tenés los presets, volumen, reverb, delay, paneo, **Graves**, **Medios** y **Agudos** (se abren con un toque), compresor y **Más efectos**, y valen en ese patrón. En **Sonido**, silenciar, solo y tono, que valen en toda la canción. Con el play de arriba lo escuchás mientras lo cambiás. En **Sonido** también podés cambiarle el nombre o quitarlo del patrón.
 
 ## Agregar sonidos
 
@@ -422,6 +523,16 @@ En la pestaña **Sonidos** están la batería incluida, el sintetizador, tus sam
 
 - Tocá el **nombre** para escucharlo.
 - Tocá **Agregar** para sumarlo a tus pads.
+
+## Ordenar los patrones
+
+Los tres puntos de la fila de patrones son para el patrón abierto: **Empezar de cero**, **Duplicar**, **Renombrar** y **Borrar**. Cuando borrás o sacás algo, el aviso trae **Deshacer** unos segundos. Una grabación entera se deshace de una vez.
+
+## Mandar un audio del celu
+
+En **Sonidos**, tocá **Traer un audio del celu** y elegí el archivo. Para grabar algo nuevo, usá la grabadora del celu y después elegilo acá. Dura como mucho 15 minutos.
+
+Cuando llega a la PC elegís dónde va: **En los pads**, para tocarlo como un sonido más, o **En la canción**, en una pista nueva. Queda guardado en la PC, en el paquete **Audios del celu**.
 
 ## Patrones y tempo
 

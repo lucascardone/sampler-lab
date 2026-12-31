@@ -186,6 +186,19 @@ export function useSong(onError: (e: unknown) => void, onSaved?: (result: unknow
     const now = current.current;
     const view = now && next.patterns.some((p) => p.id === now.currentPatternId) ? { ...next, currentPatternId: now.currentPatternId } : next;
     skipSave.current = true;
+    // What the other device changed goes into your undo steps too: undoing takes back only
+    // what you did here. Another song: there's nothing of it to undo.
+    if (now && now.uid === next.uid) {
+      const theirs = diffSong(now, next);
+      if (theirs.length) {
+        past.current = past.current.map((s) => applyOps(s, theirs));
+        future.current = future.current.map((s) => applyOps(s, theirs));
+      }
+    } else {
+      past.current = [];
+      future.current = [];
+    }
+    lastKey.current = undefined;
     // The phone saved on the host of a room: its edit goes to the guests too.
     if (now && jamRoom().role === "host") jamRoom().localEdit(now, view);
     current.current = view;

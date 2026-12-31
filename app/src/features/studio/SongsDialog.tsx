@@ -10,7 +10,7 @@ import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { ItemMenu, RenameInput } from "../../ui/ItemMenu";
 import { BUILTIN_DRUMS, normalizeSong, type DrumNames, type Song } from "./song";
-import { copyOf, exportFileName, freshSong, importedSong, songFileBytes } from "./songFiles";
+import { copyOf, exportFileName, freeTitle, freshSong, importedSong, songFileBytes } from "./songFiles";
 import type { SongStore } from "./useSong";
 
 interface Props {
@@ -59,11 +59,17 @@ export function SongsDialog({ song, store, inRoom, onBeforeSwitch, onInfo, onErr
       onBeforeSwitch();
       store.reset(next);
       onInfo(t("songs.opened", { name: nameOf(next.title) }));
+      onClose();
     });
 
-  const makeNew = () => {
+  const makeNew = async () => {
     const names = Object.fromEntries(BUILTIN_DRUMS.map((d) => [d, t(`studio.drums.${d}`)])) as DrumNames;
-    start(freshSong(names, t("studio.patternName", { n: 1 }), t("songs.newTitle"), (n) => t("timeline.trackName", { n })));
+    try {
+      const title = freeTitle(t("songs.newTitle"), [song.title, ...(await api.songsList()).map((e) => e.title)]);
+      await start(freshSong(names, t("studio.patternName", { n: 1 }), title, (n) => t("timeline.trackName", { n })));
+    } catch (e) {
+      onError(e);
+    }
   };
 
   const openSong = (id: string) =>

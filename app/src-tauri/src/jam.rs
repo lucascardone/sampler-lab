@@ -922,21 +922,45 @@ pub async fn jam_guest_fetch(app: AppHandle, path: String) -> CmdResult<String> 
     .map_err(err)?
 }
 
-/// Bring one of your sounds (a file on this PC) to the room: `{packId, itemId}`.
+/// The bytes of a sound to send to the room. A recording over the limit goes as 16-bit WAV
+/// (library samples are rendered as 32-bit float, so that halves them).
+fn sound_to_send(p: &Path, limit: usize) -> CmdResult<Vec<u8>> {
+    if std::fs::metadata(p).map_err(err)?.len() as usize <= limit {
+        return std::fs::read(p).map_err(err);
+    }
+    let too_big = || err(tr!("Ese sonido pesa demasiado para la sala (máximo {} MB).", "That sound is too big for the room ({} MB max).", limit / 1024 / 1024));
+    if !p.extension().is_some_and(|e| e.eq_ignore_ascii_case("wav")) {
+        return Err(too_big());
+    }
+    let audio = crate::audio::decode::decode_file(p).map_err(err)?;
+    let tmp = tempfile_path();
+    let bytes = crate::audio::wav::write_wav(&tmp, &audio, crate::audio::wav::WavFormat::Pcm16).map_err(err).and_then(|_| std::fs::read(&tmp).map_err(err));
+    let _ = std::fs::remove_file(&tmp);
+    let bytes = bytes?;
+    if bytes.len() > limit { Err(too_big()) } else { Ok(bytes) }
+}
+
+fn tempfile_path() -> PathBuf {
+    std::env::temp_dir().join(format!("sampler-lab-sala-{}-{}.wav", std::process::id(), chrono::Local::now().timestamp_nanos_opt().unwrap_or_default()))
+}
+
+/// Bring one of your sounds (a file on this PC) to the room: `{packId, itemId}`. `name`:
+/// what to call it there (library samples live in files with internal names).
 #[tauri::command]
-pub async fn jam_guest_upload(app: AppHandle, path: String) -> CmdResult<Value> {
+pub async fn jam_guest_upload(app: AppHandle, path: String, name: Option<String>) -> CmdResult<Value> {
     let g = current_guest(&app)?;
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<Value> {
         let p = Path::new(&path);
         if !crate::packs::is_audio(p) {
             return Err(err(tr!("Ese archivo no es un sonido (WAV, FLAC, OGG, MP3 o AIFF).", "That file isn't a sound (WAV, FLAC, OGG, MP3 or AIFF).")));
         }
-        let size = std::fs::metadata(p).map_err(err)?.len() as usize;
-        if size > MAX_UPLOAD {
-            return Err(err(tr!("Ese sonido pesa demasiado para la sala (máximo {} MB).", "That sound is too big for the room ({} MB max).", MAX_UPLOAD / 1024 / 1024)));
-        }
-        let bytes = std::fs::read(p).map_err(err)?;
-        let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "sonido.wav".into());
+        let bytes = sound_to_send(p, MAX_UPLOAD)?;
+        let ext = p.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_else(|| "wav".into());
+        let name = match name.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
+            // The host takes what follows the last slash: "Voz 1/2" must stay whole.
+            Some(n) => format!("{}.{ext}", crate::commands::safe_file_name(n)),
+            None => p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "sonido.wav".into()),
+        };
         g.upload(&name, &bytes).map_err(err)
     })
     .await
@@ -1116,6 +1140,20 @@ mod tests {
         assert!(got_a.lock().unwrap().iter().any(|m| m.as_ref().is_some_and(|m| m["reason"] == "closed")));
         a.leave();
         b.leave();
+    }
+
+    #[test]
+    fn a_long_recording_is_sent_lighter_instead_of_refused() {
+        let tmp = tempfile::tempdir().unwrap();
+        let p = tmp.path().join("largo.wav");
+        let audio = crate::audio::AudioBuffer::new(8000, vec![vec![0.25; 8000]]);
+        crate::audio::wav::write_wav(&p, &audio, crate::audio::wav::WavFormat::Float32).unwrap();
+        let full = std::fs::metadata(&p).unwrap().len() as usize;
+        assert_eq!(sound_to_send(&p, full).unwrap().len(), full, "fits: as it is");
+        let light = sound_to_send(&p, full - 1).unwrap();
+        assert!(light.len() < full * 6 / 10 && light.starts_with(b"RIFF"));
+        assert!(sound_to_send(&p, 1000).is_err(), "too big either way");
+        assert!(p.exists(), "the original stays");
     }
 
     #[test]

@@ -8,7 +8,8 @@ import type { LibrarySession, PackInfo, PackItem } from "../../lib/api";
 import { prettyName } from "../recording/RecordingsList";
 import { Icon, IconButton, type IconName } from "../../ui/Icon";
 import { ItemMenu, RenameInput } from "../../ui/ItemMenu";
-import { BUILTIN_DRUMS, SYNTH_PRESETS, type SoundRef } from "./song";
+import { Segmented } from "../../ui/Segmented";
+import { ALL_DRUMS, SYNTH_PRESETS, type SoundRef } from "./song";
 import { PAGE, groupItems, loadOpen, matches, saveOpen, visibleItems, type ItemGroup, type OpenState } from "./libraryTree";
 
 interface Props {
@@ -34,7 +35,11 @@ interface Props {
    * They can be used, not renamed, deleted or added to.
    */
   roomName?: string;
+  /** Guest: which sounds to list, their own (added = sent to the room) or the room's. */
+  roomTab?: RoomTab;
+  onRoomTab?: (tab: RoomTab) => void;
 }
+export type RoomTab = "mine" | "room";
 
 /** Short license label: what you can do with it, in plain words. */
 export function licenseKind(license: string): "own" | "free" | "credit" | "personal" | "mixed" | "other" {
@@ -82,7 +87,7 @@ export function LibraryPanel(props: Props) {
 
   // ---- rows ----
 
-  const builtinRows: Row[] = BUILTIN_DRUMS.map((d) => ({ key: d, sound: { kind: "builtin", id: d }, name: t(`studio.drums.${d}`), icon: "drum" }));
+  const builtinRows: Row[] = ALL_DRUMS.map((d) => ({ key: d, sound: { kind: "builtin", id: d }, name: t(`studio.drums.${d}`), icon: "drum" }));
   const synthRows: Row[] = SYNTH_PRESETS.map((p) => ({
     key: `synth-${p}`,
     sound: { kind: "synth", preset: p },
@@ -309,7 +314,19 @@ export function LibraryPanel(props: Props) {
           <IconButton icon="refresh" tone="ghost" label={t("studio.refresh")} onClick={onRefresh} />
         </span>
       </h3>
-      {props.roomName && <p className="lib-room-note">{t("jam.roomSounds", { name: props.roomName })}</p>}
+      {props.roomName && props.roomTab && props.onRoomTab && (
+        <Segmented
+          block
+          label={t("jam.whoseSounds")}
+          value={props.roomTab}
+          options={[
+            { value: "mine", label: t("jam.mySounds") },
+            { value: "room", label: t("jam.theirSounds") },
+          ]}
+          onChange={props.onRoomTab}
+        />
+      )}
+      {props.roomName && <p className="lib-room-note">{t(props.roomTab === "mine" ? "jam.mySoundsNote" : "jam.roomSounds", { name: props.roomName })}</p>}
       <label className="lib-search">
         <Icon name="search" size={14} />
         <input
@@ -357,7 +374,7 @@ export function LibraryPanel(props: Props) {
                 <button onClick={props.onImportFolder}>
                   <Icon name="folder" size={14} /> {t("packs.importFolder")}
                 </button>
-                <button className="primary" onClick={props.onGetMore}>
+                <button onClick={props.onGetMore}>
                   <Icon name="download" size={14} /> {t("packs.getMore")}
                 </button>
               </div>}

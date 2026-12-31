@@ -3,7 +3,7 @@
 // its checkbox picks it, and a bar acts on every picked track at once.
 // Under the ruler, "Repetir" brackets: bars that play several times in a row (song.ts
 // `Loop`). "Repetir compases" adds one at the start marker; clicking a bracket edits it.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   STEPS_PER_BAR,
@@ -13,7 +13,6 @@ import {
   addTrack,
   audibleTracks,
   clipLevel,
-  removeClip,
   removeLoop,
   removeTrack,
   renameTrack,
@@ -30,7 +29,7 @@ import {
 } from "./song";
 import type { SongStore } from "./useSong";
 import { ItemMenu, RenameInput } from "../../ui/ItemMenu";
-import { Picker } from "../../ui/Picker";
+import { Dropdown, Picker } from "../../ui/Picker";
 import { Segmented } from "../../ui/Segmented";
 import { Icon, IconButton } from "../../ui/Icon";
 import { NumberField } from "../../ui/NumberField";
@@ -65,6 +64,12 @@ interface Props {
   onEditPattern: (patternId: string) => void;
   selectedClipId: string | null;
   onSelectClip: (id: string | null) => void;
+  onRemoveClip: (id: string) => void;
+  /** "Grabar voz" and "Traer stems o MIDI". */
+  onVoice: () => void;
+  onBring: () => void;
+  /** The handle that moves this panel. */
+  grip?: ReactNode;
 }
 
 type Drag = { kind: "move" | "resize" | "fadeIn" | "fadeOut"; id: string; x0: number; start: number; length: number; trackIdx: number; key: string };
@@ -82,6 +87,10 @@ export function Timeline({
   onEditPattern,
   selectedClipId,
   onSelectClip,
+  onRemoveClip,
+  onVoice,
+  onBring,
+  grip,
 }: Props) {
   const { t } = useTranslation();
   const [zoom, setZoom] = useState(4);
@@ -100,6 +109,14 @@ export function Timeline({
     window.addEventListener("pointerup", end);
     return () => window.removeEventListener("pointerup", end);
   }, []);
+
+  // A clip just added (a take, stems, a MIDI) may be on a track further down: show it.
+  // One already in view (a click on it) doesn't move anything.
+  useEffect(() => {
+    if (!selectedClipId) return;
+    const el = [...(lanesRef.current?.querySelectorAll<HTMLElement>("[data-clip]") ?? [])].find((e) => e.dataset.clip === selectedClipId);
+    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [selectedClipId]);
 
   // Esc drops the picked tracks (like it drops the inspector selection).
   const anyPicked = picked.size > 0;
@@ -192,7 +209,7 @@ export function Timeline({
   const onContext = (e: React.MouseEvent) => {
     e.preventDefault();
     const el = (e.target as HTMLElement).closest<HTMLElement>("[data-clip]");
-    if (el) update((s) => removeClip(s, el.dataset.clip!));
+    if (el) onRemoveClip(el.dataset.clip!);
   };
 
   const clipLabel = (c: Clip) =>
@@ -224,11 +241,11 @@ export function Timeline({
   // ---- repeats ----
   const editing = song.loops.find((l) => l.id === loopId) ?? null;
   const barOf = (step: number) => Math.floor(step / STEPS_PER_BAR) + 1;
-  /** A new repeat at the start marker: 4 bars (less if another repeat comes first), twice. */
+  /** A new repeat, twice: from the start marker to the end of the song (or the next repeat). */
   const addRepeat = () => {
     const start = Math.floor(startStep / STEPS_PER_BAR) * STEPS_PER_BAR;
     const next = song.loops.find((l) => l.start > start)?.start ?? Infinity;
-    const end = Math.min(start + NEW_LOOP_BARS * STEPS_PER_BAR, next);
+    const end = Math.min(songLength(song) > start ? songLength(song) : start + NEW_LOOP_BARS * STEPS_PER_BAR, next);
     const id = `loop${song.nextId}`; // the id addLoop is about to assign
     update((s) => addLoop(s, start, end, 2));
     setLoopId(id);
@@ -239,6 +256,7 @@ export function Timeline({
   return (
     <section className="timeline">
       <header className="tl-toolbar">
+        {grip}
         <strong>{t("timeline.title")}</strong>
         <Picker
           prefix={t("timeline.brush")}
@@ -257,10 +275,49 @@ export function Timeline({
             setBrush(k === "p" ? { kind: "pattern", patternId: id } : { kind: "audio", channelId: id });
           }}
         />
-        <span className="tb-field">
-          {t("timeline.snap")}
-          <Segmented label={t("timeline.snap")} value={snap} options={SNAPS.map((s) => ({ value: s, label: t(`timeline.snaps.${s}`) }))} onChange={setSnap} />
-        </span>
+        <button className="voice-btn" onClick={onVoice} title={t("voice.buttonHint")}>
+          <span className="rec-dot" /> {t("voice.button")}
+        </button>
+        <Dropdown icon="plus" display={t("timeline.add")} label={t("timeline.addHint")} panelClass="add-panel">
+          {(close) => (
+            <div className="add-list">
+              <button
+                onClick={() => {
+                  close();
+                  update((s) => addTrack(s, t("timeline.trackName", { n: s.tracks.length + 1 })));
+                }}
+              >
+                <strong>{t("timeline.addTrack")}</strong>
+                <span className="muted small">{t("timeline.addTrackDesc")}</span>
+              </button>
+              <button
+                onClick={() => {
+                  close();
+                  addRepeat();
+                }}
+              >
+                <strong>{t("timeline.addRepeatName")}</strong>
+                <span className="muted small">{t("timeline.addRepeatDesc")}</span>
+              </button>
+              <button
+                onClick={() => {
+                  close();
+                  onBring();
+                }}
+              >
+                <strong>{t("bring.button")}</strong>
+                <span className="muted small">{t("bring.buttonHint")}</span>
+              </button>
+            </div>
+          )}
+        </Dropdown>
+        <div className="spacer" />
+        {song.tracks.some((tr) => tr.mute || tr.solo) && (
+          <button className="link" onClick={() => setMix(song.tracks, { mute: false, solo: false })} title={t("timeline.allOnHint")}>
+            {t("timeline.allOn")}
+          </button>
+        )}
+        <Picker prefix={t("timeline.snap")} label={t("timeline.snap")} title={t("timeline.snap")} value={snap} columns={3} align="end" groups={[{ options: SNAPS.map((x) => ({ value: x, label: t(`timeline.snaps.${x}`) })) }]} onPick={setSnap} />
         <span className="zoom-btns">
           <button className="zoom-btn" disabled={zoom === ZOOMS[0]} onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) - 1])} aria-label={t("timeline.zoomOut")} title={t("timeline.zoomOut")}>
             −
@@ -269,21 +326,15 @@ export function Timeline({
             +
           </button>
         </span>
-        <button className="link" onClick={() => update((s) => addTrack(s, t("timeline.trackName", { n: s.tracks.length + 1 })))}>
-          {t("timeline.addTrack")}
-        </button>
-        <button className="link" onClick={addRepeat} title={t("timeline.addRepeatHint")}>
-          <Icon name="repeat" /> {t("timeline.addRepeat")}
-        </button>
-        <div className="spacer" />
-        {song.tracks.some((tr) => tr.mute || tr.solo) && (
-          <button className="link" onClick={() => setMix(song.tracks, { mute: false, solo: false })} title={t("timeline.allOnHint")}>
-            {t("timeline.allOn")}
-          </button>
-        )}
-        <span className="help-dot" tabIndex={0} role="note" aria-label={t("timeline.help")} title={t("timeline.help")}>
-          ?
-        </span>
+        <Dropdown display={t("timeline.howToShort")} label={t("timeline.howTo")} align="end" panelClass="howto-panel">
+          {() => (
+            <ul>
+              {t("timeline.help").split(" · ").map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          )}
+        </Dropdown>
       </header>
         {sel.length > 0 && (
           <div className="tl-selbar" role="group" aria-label={t("timeline.picked", { count: sel.length })}>

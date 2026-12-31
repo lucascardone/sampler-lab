@@ -9,11 +9,14 @@ import "./i18n";
 import App from "./App";
 import "./App.css";
 import { MobileApp } from "./features/mobile/MobileApp";
+import { ErrorScreen } from "./ui/ErrorScreen";
 import { applyAccent, loadAccent } from "./lib/theme";
 
 // The app colour the user picked (Ajustes), before the first paint.
 applyAccent(loadAccent());
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>{isRemote ? <MobileApp /> : <App />}</React.StrictMode>,
+  <React.StrictMode>
+    <ErrorScreen>{isRemote ? <MobileApp /> : <App />}</ErrorScreen>
+  </React.StrictMode>,
 );

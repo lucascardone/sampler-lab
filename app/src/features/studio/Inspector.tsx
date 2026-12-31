@@ -50,18 +50,28 @@ const CLIPS = "__clips";
 // Building blocks
 // ---------------------------------------------------------------------------
 
-function Section({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
+function Section({ title, children, aside }: { title?: string; children: ReactNode; aside?: ReactNode }) {
   return (
     <section className="insp-section">
-      <h3>
-        <span>{title}</span>
-        {aside}
-      </h3>
+      {(title || aside) && (
+        <h3>
+          <span>{title}</span>
+          {aside}
+        </h3>
+      )}
       {children}
     </section>
   );
 }
 
+
+type Tab = "fx" | "sound";
+const TABS: Tab[] = ["fx", "sound"];
+/** The tab you were on stays when picking another sound. */
+let lastTab: Tab = "fx";
+/** Same for the equalizer, folded until you open it. */
+let lastEqOpen = false;
+const eqOn = (fx: ChannelFx) => fx.low !== 0 || fx.mid !== 0 || fx.high !== 0 || fx.lowCut !== NO_FX.lowCut || fx.highCut !== NO_FX.highCut;
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -107,6 +117,21 @@ function ChannelPanel(p: ChannelProps) {
   // Which pattern's mix is shown: follows the pattern being edited unless you pick another.
   const [picked, setPicked] = useState<MixScope>(song.currentPatternId);
   useEffect(() => setPicked(song.currentPatternId), [song.currentPatternId]);
+  // "Efectos" is about one pattern; "Sonido" is about the instrument everywhere.
+  const [eqOpen, setEqOpen] = useState(lastEqOpen);
+  const [tab, setTabState] = useState<Tab>(lastTab);
+  const setTab = (x: Tab) => {
+    lastTab = x;
+    setTabState(x);
+  };
+  const onTabKey = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    e.stopPropagation();
+    const next = tab === "fx" ? "sound" : "fx";
+    setTab(next);
+    e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]")[TABS.indexOf(next)]?.focus();
+  };
   const hasAudioClips = song.clips.some((c) => c.kind === "audio" && c.channelId === base.id);
   const scope: MixScope =
     picked === null ? (hasAudioClips ? null : song.currentPatternId) : song.patterns.some((x) => x.id === picked) ? picked : song.currentPatternId;
@@ -152,11 +177,21 @@ function ChannelPanel(p: ChannelProps) {
         </button>
       </div>
 
-      <Section title={t("insp.scope")}>
-        <div className="field-stack">
-          <span className="field-label">{t("insp.scopeLabel")}</span>
+      <div className="insp-tabs" role="tablist" aria-label={t("insp.label")} onKeyDown={onTabKey}>
+        {TABS.map((x) => (
+          <button key={x} role="tab" aria-selected={tab === x} tabIndex={tab === x ? 0 : -1} className={tab === x ? "on" : ""} onClick={() => setTab(x)}>
+            {t(`insp.tabs.${x}`)}
+            {x === "fx" && hasFx(ch) && <i className="fx-dot" title={t("studio.hasFx")} />}
+          </button>
+        ))}
+      </div>
+
+      {tab === "fx" && (
+        <div role="tabpanel" aria-label={t("insp.tabs.fx")}>
+          <div className="insp-scope">
           <Picker
             className="block"
+            prefix={t("insp.scopeIn")}
             label={t("insp.scopeLabel")}
             title={t("insp.scopeLabel")}
             value={scope ?? CLIPS}
@@ -166,7 +201,8 @@ function ChannelPanel(p: ChannelProps) {
                 options: [
                   ...song.patterns.map((x) => ({
                     value: x.id,
-                    label: x.id === song.currentPatternId ? t("insp.scopeCurrent", { name: x.name }) : x.name,
+                    label: x.name,
+                    desc: x.id === song.currentPatternId ? t("insp.scopeCurrent") : undefined,
                     color: patternColor(x.id),
                   })),
                   ...(hasAudioClips ? [{ value: CLIPS, label: t("insp.scopeClips") }] : []),
@@ -175,9 +211,21 @@ function ChannelPanel(p: ChannelProps) {
             ]}
             onPick={(v) => setPicked(v === CLIPS ? null : v)}
           />
-        </div>
-        <p className="insp-note">{scope === null ? t("insp.scopeClipsNote") : t("insp.scopeNote", { name: scopeName })}</p>
-        <Slider label={t("studio.volume")} value={ch.volume} min={0} max={1.25} step={0.01} reset={0.8} format={pct} onChange={(v) => mix({ volume: v }, "vol")} />
+          </div>
+          {scope !== song.currentPatternId && <p className="insp-note">{scope === null ? t("insp.scopeClipsNote") : t("insp.scopeNote", { name: scopeName })}</p>}
+      <Section
+        aside={
+          hasFx(ch) ? (
+            <button className="link" onClick={() => mix({ fx: { ...NO_FX } }, "fx-reset")}>
+              {t("fx.reset")}
+            </button>
+          ) : undefined
+        }
+      >
+        <FxPresetPicker song={song} ch={ch} fx={fx} onError={p.onError} />
+        <Slider plain label={t("studio.volume")} value={ch.volume} min={0} max={1.25} step={0.01} reset={0.8} format={pct} onChange={(v) => mix({ volume: v }, "vol")} />
+        <Slider label={t("fx.reverb")} value={ch.fx.reverb} min={0} max={1} step={0.01} reset={0} format={pct} hint={t("fx.reverbHint")} onChange={(v) => fx({ reverb: v }, "rev")} />
+        <Slider label={t("fx.delay")} value={ch.fx.delay} min={0} max={1} step={0.01} reset={0} format={pct} hint={t("fx.delayHint")} onChange={(v) => fx({ delay: v }, "dly")} />
         <Slider
           label={t("studio.pan")}
           value={ch.pan}
@@ -188,13 +236,33 @@ function ChannelPanel(p: ChannelProps) {
           format={(v) => (Math.abs(v) < 0.01 ? t("insp.center") : `${v < 0 ? t("insp.left") : t("insp.right")} ${Math.round(Math.abs(v) * 100)}`)}
           onChange={(v) => mix({ pan: v }, "pan")}
         />
+        <details className="insp-more" open={eqOpen} onToggle={(e) => setEqOpen((lastEqOpen = e.currentTarget.open))}>
+          <summary>
+            {t("fx.eq")}
+            {eqOn(ch.fx) && <i className="fx-dot" title={t("fx.moreActive")} />}
+          </summary>
+          {eqOpen && (
+        <EqCurve
+          eq={{ low: ch.fx.low, mid: ch.fx.mid, high: ch.fx.high, midFreq: ch.fx.midFreq, midQ: ch.fx.midQ, lowCut: ch.fx.lowCut, highCut: ch.fx.highCut }}
+          onChange={(patch, stroke) => fx(patch, stroke)}
+          analyser={() => p.analyser?.(ch.id, scope)}
+        />
+          )}
+        </details>
+        <Slider label={t("fx.comp")} value={ch.fx.comp} min={0} max={1} step={0.01} reset={0} format={pct} hint={t("fx.compHint")} onChange={(v) => fx({ comp: v }, "comp")} />
+        <MoreFx song={song} ch={ch} fx={fx} />
         <button onClick={() => update((s) => copyMixEverywhere(s, scope, ch.id))} title={t("insp.copyMixHint")}>
           <Icon name="copy" /> {t("insp.copyMix")}
         </button>
       </Section>
 
+        </div>
+      )}
+
+      {tab === "sound" && (
+        <div role="tabpanel" aria-label={t("insp.tabs.sound")}>
+          <p className="insp-note insp-scope">{t("insp.instrumentNote")}</p>
       <Section title={t("insp.instrument")}>
-        <p className="insp-note">{t("insp.instrumentNote")}</p>
         <div className="insp-row">
           <button className={`toggle ${ch.mute ? "active" : ""}`} aria-pressed={ch.mute} onClick={() => set({ mute: !ch.mute }, "mute")}>
             {t("insp.mute")}
@@ -279,29 +347,7 @@ function ChannelPanel(p: ChannelProps) {
         </Section>
       )}
 
-      <Section
-        title={t("insp.effectsIn", { name: scopeName })}
-        aside={
-          hasFx(ch) ? (
-            <button className="link" onClick={() => mix({ fx: { ...NO_FX } }, "fx-reset")}>
-              {t("fx.reset")}
-            </button>
-          ) : undefined
-        }
-      >
-        <FxPresetPicker song={song} ch={ch} fx={fx} onError={p.onError} />
-        <EqCurve
-          eq={{ low: ch.fx.low, mid: ch.fx.mid, high: ch.fx.high, midFreq: ch.fx.midFreq, midQ: ch.fx.midQ, lowCut: ch.fx.lowCut, highCut: ch.fx.highCut }}
-          onChange={(patch, stroke) => fx(patch, stroke)}
-          analyser={() => p.analyser?.(ch.id, scope)}
-        />
-        <Slider label={t("fx.comp")} value={ch.fx.comp} min={0} max={1} step={0.01} reset={0} format={pct} hint={t("fx.compHint")} onChange={(v) => fx({ comp: v }, "comp")} />
-        <Slider label={t("fx.reverb")} value={ch.fx.reverb} min={0} max={1} step={0.01} reset={0} format={pct} hint={t("fx.reverbHint")} onChange={(v) => fx({ reverb: v }, "rev")} />
-        <Slider label={t("fx.delay")} value={ch.fx.delay} min={0} max={1} step={0.01} reset={0} format={pct} hint={t("fx.delayHint")} onChange={(v) => fx({ delay: v }, "dly")} />
-        <MoreFx song={song} ch={ch} fx={fx} />
-      </Section>
-
-      <Section title={t("insp.channelActions")}>
+      <Section title={t("insp.channelActions", { name: song.patterns.find((x) => x.id === song.currentPatternId)?.name ?? "" })}>
         <div className="insp-row">
           <button onClick={p.onClearPattern}>
             <Icon name="eraser" /> {t("insp.clearPattern")}
@@ -311,6 +357,8 @@ function ChannelPanel(p: ChannelProps) {
           </button>
         </div>
       </Section>
+        </div>
+      )}
     </>
   );
 }
