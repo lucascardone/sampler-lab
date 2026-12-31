@@ -1,0 +1,107 @@
+# Copies a published release's installers to its itch.io page, with butler (itch's official uploader).
+# - On its own: when a release is published. Both installers must be attached BEFORE publishing.
+# - By hand: Actions tab -> "Subir a itch.io" -> tag. "Solo probar" is on by default and uploads nothing.
+# Needs the repository secret BUTLER_API_KEY (https://itch.io/user/settings/api-keys).
+# butler can't touch the page text, the screenshots or the devlog: those stay manual.
+name: Subir a itch.io
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Versión a subir (por ejemplo v0.5.0 o se-ninajirachi-v0.5.0)"
+        required: true
+        type: string
+      solo_probar:
+        description: "Solo probar: revisa todo y no sube nada"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itch
+
+jobs:
+  subir:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      DRY_RUN: ${{ inputs.solo_probar || false }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Pick the itch page
+        run: |
+          case "$TAG" in
+            se-ninajirachi-v*) page=lucascardone/sampler-lab-exe; version=${TAG#se-ninajirachi-v} ;;
+            v*)                page=lucascardone/sampler-lab;     version=${TAG#v} ;;
+            *) echo "::error::No sé a qué página de itch va '$TAG'."; exit 1 ;;
+          esac
+          if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' no termina en una versión como 0.5.0."; exit 1
+          fi
+          echo "PAGE=$page" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # Both or nothing: the page never ends up with Windows and Mac on different versions.
+      - name: Download the installers from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p files/windows files/mac
+          gh release download "$TAG" --pattern "*_${VERSION}_x64-setup.exe" --dir files/windows || true
+          gh release download "$TAG" --pattern "*_${VERSION}_universal.dmg" --dir files/mac || true
+          for os in windows mac; do
+            n=$(find "files/$os" -type f | wc -l)
+            if [ "$n" -ne 1 ]; then
+              echo "::error::La versión $TAG tiene $n instaladores de $os y tiene que haber uno. No se subió nada: adjuntalo en GitHub y corré esto a mano desde Actions."
+              exit 1
+            fi
+          done
+          ls -l files/*
+
+      # Pinned version + checksum: this program gets the itch key.
+      - name: Install butler
+        env:
+          BUTLER_VERSION: 15.32.0
+          BUTLER_SHA256: 2335971394ef6596f95ded0833e85ee28755e13761716ef4c91d6b11f69162f5
+        run: |
+          curl -fsSL --retry 3 -o butler.zip "https://broth.itch.zone/butler/linux-amd64/$BUTLER_VERSION/archive/default"
+          echo "$BUTLER_SHA256  butler.zip" | sha256sum --check
+          unzip -q butler.zip -d butler
+          chmod +x butler/butler
+          butler/butler -V
+
+      - name: Upload to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          flags=(--userversion "$VERSION")
+          if [ "$DRY_RUN" = true ]; then
+            flags+=(--dry-run)
+          elif [ -z "$BUTLER_API_KEY" ]; then
+            echo "::error::Falta el secreto BUTLER_API_KEY en Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          # A single file (not its folder), so people download the installer itself and not a .zip.
+          for os in windows mac; do
+            butler/butler push "${flags[@]}" "$(find "files/$os" -type f)" "$PAGE:$os"
+          done
+          if [ "$DRY_RUN" = true ]; then
+            echo "Prueba de **$TAG** lista: no se subió nada a itch." >> "$GITHUB_STEP_SUMMARY"
+          else
+            butler/butler status "$PAGE"
+            {
+              echo "**$TAG** ya está en https://${PAGE%%/*}.itch.io/${PAGE##*/}"
+              echo
+              echo "Falta a mano, si querés: el devlog, con las [notas de la versión](https://github.com/$GH_REPO/releases/tag/$TAG)."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
